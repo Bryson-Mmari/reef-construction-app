@@ -1,0 +1,208 @@
+import { GraphQLError } from 'graphql';
+import { z } from 'zod';
+import { Context } from '../../context.js';
+import { signToken, hashPassword, checkPassword } from '../../lib/auth.js';
+import { generateCode, hashCode } from '../../lib/invite.js';
+import { verifyGoogleToken } from '../../lib/google.js';
+
+const fail = (message: string, code = 'BAD_REQUEST') =>
+  new GraphQLError(message, { extensions: { code } });
+
+const tokenFor = (u: { id: string; companyId: string; role: string }) =>
+  signToken({ userId: u.id, companyId: u.companyId, role: u.role });
+
+const ADMIN_ROLES = ['OWNER', 'ENGINEER'];
+
+const registerSchema = z.object({
+  companyName: z.string().min(2),
+  fullName: z.string().min(2),
+  phone: z.string().min(9),
+  email: z.string().email().optional().nullable(),
+  password: z.string().min(8),
+});
+
+export const authResolvers = {
+  Mutation: {
+    // 1. First user creates a company and becomes OWNER
+    registerCompany: async (_: unknown, { input }: any, ctx: Context) => {
+      const data = registerSchema.parse(input);
+
+      const existing = await ctx.prisma.user.findFirst({
+        where: { phone: data.phone },
+      });
+      if (existing) throw fail('This phone is already registered');
+
+      const passwordHash = await hashPassword(data.password);
+
+      const user = await ctx.prisma.$transaction(async (tx) => {
+        const company = await tx.company.create({
+          data: { name: data.companyName, phone: data.phone, email: data.email },
+        });
+        return tx.user.create({
+          data: {
+            companyId: company.id,
+            fullName: data.fullName,
+            phone: data.phone,
+            email: data.email,
+            passwordHash,
+            role: 'OWNER',
+          },
+        });
+      });
+
+      return { token: tokenFor(user), user };
+    },
+
+    // 2. Phone and password login
+    login: async (_: unknown, { phone, password }: any, ctx: Context) => {
+      const user = await ctx.prisma.user.findFirst({ where: { phone } });
+      if (!user || !user.passwordHash || !user.isActive) {
+        throw fail('Wrong phone or password', 'UNAUTHENTICATED');
+      }
+      const ok = await checkPassword(password, user.passwordHash);
+      if (!ok) throw fail('Wrong phone or password', 'UNAUTHENTICATED');
+      return { token: tokenFor(user), user };
+    },
+
+    // 3. Google login for people who already joined
+    loginWithGoogle: async (_: unknown, { idToken }: any, ctx: Context) => {
+      const g = await verifyGoogleToken(idToken);
+      const user = await ctx.prisma.user.findUnique({
+        where: { googleId: g.googleId },
+      });
+      if (!user || !user.isActive) {
+        throw fail(
+          'No account found. Ask your company for an invitation code.',
+          'UNAUTHENTICATED'
+        );
+      }
+      return { token: tokenFor(user), user };
+    },
+
+    // 4. Admin creates an invitation
+    createInvitation: async (_: unknown, { input }: any, ctx: Context) => {
+      if (!ctx.user) throw fail('Please log in', 'UNAUTHENTICATED');
+      if (!ADMIN_ROLES.includes(ctx.user.role)) {
+        throw fail('Only owners and engineers can invite', 'FORBIDDEN');
+      }
+      if (input.role === 'OWNER') throw fail('Cannot invite an owner', 'FORBIDDEN');
+
+      if (input.projectId) {
+        const project = await ctx.prisma.project.findFirst({
+          where: { id: input.projectId, companyId: ctx.user.companyId },
+        });
+        if (!project) throw fail('Project not found', 'NOT_FOUND');
+      }
+
+      const code = generateCode();
+      const expiresAt = new Date(
+        Date.now() + (input.daysValid ?? 3) * 24 * 60 * 60 * 1000
+      );
+
+      const invite = await ctx.prisma.invitation.create({
+        data: {
+          companyId: ctx.user.companyId,
+          projectId: input.projectId ?? null,
+          role: input.role,
+          codeHash: hashCode(code),
+          maxUses: input.maxUses ?? 1,
+          expiresAt,
+          createdById: ctx.user.userId,
+        },
+      });
+
+      // The plain code is shown only now. It is never stored.
+      return {
+        id: invite.id,
+        code,
+        role: invite.role,
+        expiresAt: invite.expiresAt.toISOString(),
+      };
+    },
+
+    cancelInvitation: async (_: unknown, { id }: any, ctx: Context) => {
+      if (!ctx.user) throw fail('Please log in', 'UNAUTHENTICATED');
+      if (!ADMIN_ROLES.includes(ctx.user.role)) throw fail('Not allowed', 'FORBIDDEN');
+      const result = await ctx.prisma.invitation.updateMany({
+        where: { id, companyId: ctx.user.companyId, status: 'PENDING' },
+        data: { status: 'CANCELLED' },
+      });
+      return result.count > 0;
+    },
+
+    // 5. New person joins with a code, by password or by Google
+    joinWithCode: async (_: unknown, { input }: any, ctx: Context) => {
+      const invite = await ctx.prisma.invitation.findUnique({
+        where: { codeHash: hashCode(input.code) },
+      });
+
+      if (
+        !invite ||
+        invite.status !== 'PENDING' ||
+        invite.expiresAt < new Date() ||
+        invite.usedCount >= invite.maxUses
+      ) {
+        throw fail('This code is invalid or has expired');
+      }
+
+      let googleId: string | null = null;
+      let email: string | null = input.email ?? null;
+      let passwordHash: string | null = null;
+
+      if (input.googleIdToken) {
+        const g = await verifyGoogleToken(input.googleIdToken);
+        googleId = g.googleId;
+        email = g.email ?? email;
+        const taken = await ctx.prisma.user.findUnique({ where: { googleId } });
+        if (taken) throw fail('This Google account is already registered');
+      } else {
+        if (!input.phone || !input.password || input.password.length < 8) {
+          throw fail('Phone and a password of 8 or more characters are required');
+        }
+        const taken = await ctx.prisma.user.findFirst({
+          where: { phone: input.phone },
+        });
+        if (taken) throw fail('This phone is already registered');
+        passwordHash = await hashPassword(input.password);
+      }
+
+      const user = await ctx.prisma.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: {
+            companyId: invite.companyId,
+            fullName: input.fullName,
+            phone: input.phone ?? null,
+            email,
+            passwordHash,
+            googleId,
+            role: invite.role,
+          },
+        });
+
+        // If the invite is tied to one project, add the person to it only
+        if (invite.projectId) {
+          await tx.projectMember.create({
+            data: {
+              projectId: invite.projectId,
+              userId: created.id,
+              role: invite.role,
+            },
+          });
+        }
+
+        const used = invite.usedCount + 1;
+        await tx.invitation.update({
+          where: { id: invite.id },
+          data: {
+            usedCount: used,
+            status: used >= invite.maxUses ? 'USED' : 'PENDING',
+          },
+        });
+
+        return created;
+      });
+
+      return { token: tokenFor(user), user };
+    },
+  },
+};
