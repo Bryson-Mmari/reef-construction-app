@@ -72,8 +72,80 @@ query {
 
 Expected: `{ "data": { "health": "Construction API is running" } }`.
 
-`me` returns the token payload (`id`, `companyId`, `role`) when a valid
-`Authorization: Bearer <token>` header is sent, and `null` otherwise.
+`me` returns the logged-in user when a valid `Authorization: Bearer <token>` header is
+sent, and `null` otherwise.
+
+## 4. Authentication
+
+Authentication follows the auth guide:
+
+- The first user registers a company with `registerCompany` and becomes its `OWNER`.
+- Staff log in with phone and password (`login`) or Google (`loginWithGoogle`).
+- Owners and engineers create short invitation codes (`createInvitation`); only the
+  SHA-256 hash of the code is stored. New people join with `joinWithCode`, and can
+  optionally be scoped to one project.
+- Every authenticated request carries a JWT with `userId`, `companyId` and `role`, which
+  `src/context.ts` resolves for the resolvers.
+
+### Google sign-in
+
+Set `GOOGLE_CLIENT_ID` in `.env` from the Google Cloud Console (APIs & Services →
+Credentials → OAuth client ID). Tests that need a real Google ID token require a valid
+client ID; the rest of the auth flow works without it.
+
+### Test the flow
+
+Run these in order in the Apollo explorer (or over HTTP). Keep the returned token for
+the authenticated steps.
+
+```graphql
+mutation {
+  registerCompany(input: {
+    companyName: "Bryson Builders"
+    fullName: "Test Engineer"
+    phone: "0712345678"
+    password: "password123"
+  }) {
+    token
+    user { id fullName role companyId }
+  }
+}
+```
+
+Add `Authorization: Bearer <token>`, then:
+
+```graphql
+query { me { id fullName role companyId } }
+```
+
+Create an invitation as the owner:
+
+```graphql
+mutation {
+  createInvitation(input: { role: WORKER, daysValid: 3 }) {
+    code role expiresAt
+  }
+}
+```
+
+Remove the header and join as a new worker (using the returned code):
+
+```graphql
+mutation {
+  joinWithCode(input: {
+    code: "PASTE-CODE-HERE"
+    fullName: "Test Worker"
+    phone: "0755000111"
+    password: "worker12345"
+  }) {
+    token
+    user { id fullName role companyId }
+  }
+}
+```
+
+The worker's `companyId` must match the owner's. Log in with the worker's phone and
+password, and reusing the same code must fail with an invalid/expired message.
 
 ## Scripts
 
