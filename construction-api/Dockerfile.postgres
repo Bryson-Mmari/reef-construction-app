@@ -1,0 +1,11 @@
+# PostgreSQL with PostGIS for the construction tracking database.
+# Built from the locally available postgres base image so setup does not depend on
+# pulling the (much larger) prebuilt postgis/postgis image.
+FROM postgres:18.0
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        postgresql-18 \
+        postgresql-client-18 \
+        postgresql-18-postgis-3 \
+    && rm -rf /var/lib/apt/lists/*

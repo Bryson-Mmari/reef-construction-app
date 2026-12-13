@@ -12,7 +12,8 @@ progress reports, and clients get a read-only view of their projects.
 ├── Construction App Prisma Database Schema.pdf      # database design
 ├── Backend Setup Node, Express, TypeScript, Apollo, Prisma.pdf
 └── construction-api/                                # backend (Node/Express/Apollo/Prisma)
-    ├── docker-compose.yml                           # PostgreSQL 16 + PostGIS
+    ├── docker-compose.yml                           # PostgreSQL 18 + PostGIS
+    ├── Dockerfile.postgres                          # PostGIS image built on postgres:18
     ├── prisma/
     │   ├── schema.prisma
     │   └── migrations/                              # includes PostGIS + RLS SQL
@@ -25,7 +26,7 @@ progress reports, and clients get a read-only view of their projects.
 | -------- | --------------------------------------------------- |
 | Backend  | Node.js, Express, Apollo Server, TypeScript         |
 | API      | GraphQL                                             |
-| Database | PostgreSQL 16 with PostGIS, Prisma ORM              |
+| Database | PostgreSQL 18 with PostGIS, Prisma ORM              |
 | Auth     | JWT + bcrypt                                        |
 
 ## Branches

@@ -1,0 +1,24 @@
+services:
+  postgres:
+    build:
+      context: .
+      dockerfile: Dockerfile.postgres
+    image: reef-construction-postgres:18-postgis
+    container_name: reef-construction-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: construction
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - reef_construction_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d construction"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  reef_construction_pgdata:
