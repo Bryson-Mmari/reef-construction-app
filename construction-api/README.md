@@ -23,6 +23,11 @@ File uploads use `STORAGE_DRIVER` (`local` by default), `LOCAL_UPLOAD_DIR`
 (`./uploads`), `MAX_FILE_MB` (25) and `MAX_VIDEO_MB` (150). The upload folder is
 git-ignored.
 
+Push notifications use `PUSH_ENABLED` and `FIREBASE_SERVICE_ACCOUNT` (the path to the
+Firebase service account JSON, kept in the git-ignored `secrets/` folder). While
+developing without Firebase, leave `PUSH_ENABLED` false: notifications are still saved
+and the in-app list works, only the push step is skipped.
+
 ## 2. Database
 
 ```bash
@@ -583,7 +588,38 @@ Supervisors and engineers see reports for their projects; workers see only their
 Clients see approved reports only, with coordinates, distance and flags hidden. Another
 company never sees them.
 
-## 10. Super admin (platform)
+## 10. Notifications
+
+Each important event saves one `Notification` row per person, so the in-app list and
+unread count work even when push fails, and then sends a Firebase push to each of the
+person's registered phones. The event triggers are: a task assigned, a report submitted
+(or submitted unverified), a report reviewed, a document sent/signed/rejected, a project
+phase changed, an invitation accepted, a budget line crossing its plan, and an overdue
+task. The overdue job runs at minute 5 of every hour and marks the task `DELAYED`; a
+daily job removes read notifications after 90 days and any after 180 days.
+
+```graphql
+query {
+  notifications(unreadOnly: true, take: 20) {
+    items { id type title body projectId targetType targetId readAt createdAt }
+    unreadCount
+  }
+  notificationSettings { type push }
+}
+
+mutation {
+  registerDevice(deviceId: "phone-id", token: "firebase-token", platform: "android")
+  markNotificationRead(id: "NOTIFICATION-ID")
+  setNotificationSetting(type: REPORT_SUBMITTED, push: false)
+}
+```
+
+Muting a type only stops the push; the item still appears in the list. Logging out
+removes that device's token, and `logoutAllDevices` removes all of the user's tokens.
+A notification problem never makes the main action fail: `notify` catches its own
+errors and `notifyLater` does not delay the response.
+
+## 11. Super admin (platform)
 
 Super admins live in their own table with no company, so a normal user can never become
 one through the normal user table. They sign in with `superLogin` against
@@ -666,6 +702,7 @@ rights in production.
 | `npm run build`   | Compile TypeScript to `dist/`    |
 | `npm start`       | Run the compiled server          |
 | `npm run super:create` | Create a platform super admin |
+| `npm run job:overdue` | Run the overdue-task job once by hand |
 | `npm run db:migrate` | `prisma migrate dev`          |
 | `npm run db:generate`| `prisma generate`             |
 | `npm run db:studio`  | Open Prisma Studio            |
@@ -676,7 +713,8 @@ rights in production.
 construction-api/
 ├── docker-compose.yml
 ├── scripts/
-│   └── createSuperAdmin.ts      one-time platform admin creation
+│   ├── createSuperAdmin.ts      one-time platform admin creation
+│   └── runOverdueJob.ts         run the overdue job once by hand
 ├── prisma/
 │   ├── schema.prisma
 │   └── migrations/
@@ -688,6 +726,12 @@ construction-api/
     ├── context.ts               request context (user, ability, super admin)
     ├── routes/
     │   └── files.ts             upload and download REST endpoints
+    ├── notifications/
+    │   ├── notify.ts            saves notifications and sends push
+    │   ├── push.ts              Firebase sender and dead-token cleanup
+    │   └── audience.ts          who to tell for a project event
+    ├── jobs/
+    │   └── overdue.ts           hourly overdue reminders and daily cleanup
     ├── storage/
     │   ├── index.ts             picks the driver from STORAGE_DRIVER
     │   ├── types.ts             StorageDriver interface
@@ -710,6 +754,7 @@ construction-api/
     │       ├── documents.ts     document versions and signing
     │       ├── stages.ts        stages, tasks and assignments
     │       ├── reports.ts       report submission, review and reads
+    │       ├── notifications.ts in-app list, devices and settings
     │       ├── superAdmin.ts    platform dashboard and audit log
     │       └── health.ts        first test query
     └── lib/
@@ -733,4 +778,5 @@ construction-api/
 2. Nuxt dashboard, including the super admin section.
 3. Cloud storage move with the S3 driver and `scripts/migrateFilesToCloud.ts` from the
    file storage guide.
-4. Notifications for new reports and new tasks, and PDF progress reports for clients.
+4. PDF progress reports for clients, and the Flutter notification screens
+   (`firebase_messaging`, the bell icon and the settings switches).

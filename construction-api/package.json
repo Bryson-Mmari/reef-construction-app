@@ -9,6 +9,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "super:create": "tsx scripts/createSuperAdmin.ts",
+    "job:overdue": "tsx scripts/runOverdueJob.ts",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio"
@@ -23,10 +24,12 @@
     "dotenv": "^18.0.10",
     "express": "^4.22.3",
     "file-type": "^22.3.0",
+    "firebase-admin": "^14.6.0",
     "google-auth-library": "^11.4.0",
     "graphql": "^16.15.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
+    "node-cron": "^4.6.0",
     "nodemailer": "^10.6.7",
     "zod": "^4.6.7"
   },
@@ -37,6 +40,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.3.0",
     "@types/node": "^26.6.12",
+    "@types/node-cron": "^3.0.11",
     "@types/nodemailer": "^8.0.2",
     "prisma": "^6.19.3",
     "tsx": "^4.23.16",

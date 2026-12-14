@@ -11,6 +11,7 @@ import { issueSession } from '../../lib/session.js';
 import { generateCode, hashCode } from '../../lib/invite.js';
 import { verifyGoogleToken } from '../../lib/google.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
+import { notifyLater } from '../../notifications/notify.js';
 
 const fail = (message: string, code = 'BAD_REQUEST') =>
   new GraphQLError(message, { extensions: { code } });
@@ -322,6 +323,15 @@ export const authResolvers = {
         return created;
       });
 
+      notifyLater({
+        companyId: invite.companyId,
+        userIds: [invite.createdById],
+        type: 'INVITE_ACCEPTED',
+        title: 'Invitation accepted',
+        body: `${user.firstName} joined as ${invite.role.toLowerCase()}`,
+        projectId: invite.projectId ?? undefined,
+      });
+
       const session = await issueSession(ctx.prisma, user, input.device);
       return { token: session.token, refreshToken: session.refreshToken, user };
     },
@@ -368,9 +378,18 @@ export const authResolvers = {
         });
       });
 
-      return ctx.prisma.user.findUniqueOrThrow({
+      const accepted = await ctx.prisma.user.findUniqueOrThrow({
         where: { id: user.userId },
       });
+      notifyLater({
+        companyId: invite.companyId,
+        userIds: [invite.createdById],
+        type: 'INVITE_ACCEPTED',
+        title: 'Invitation accepted',
+        body: `${accepted.firstName} joined as ${invite.role.toLowerCase()}`,
+        projectId: invite.projectId ?? undefined,
+      });
+      return accepted;
     },
 
     // Remove one client link without touching the person's other clients.
@@ -440,10 +459,19 @@ export const authResolvers = {
     },
 
     logout: async (_: unknown, { refreshToken }: any, ctx: Context) => {
+      const stored = await ctx.prisma.refreshToken.findUnique({
+        where: { tokenHash: hashRefreshToken(refreshToken) },
+      });
       const result = await ctx.prisma.refreshToken.updateMany({
         where: { tokenHash: hashRefreshToken(refreshToken), revokedAt: null },
         data: { revokedAt: new Date() },
       });
+      // The device is gone, so stop pushing to it.
+      if (stored && result.count > 0) {
+        await ctx.prisma.deviceToken.deleteMany({
+          where: { userId: stored.userId, deviceId: stored.deviceId },
+        });
+      }
       return result.count > 0;
     },
 
@@ -461,6 +489,9 @@ export const authResolvers = {
       await ctx.prisma.refreshToken.updateMany({
         where: { userId: user.userId, revokedAt: null },
         data: { revokedAt: new Date() },
+      });
+      await ctx.prisma.deviceToken.deleteMany({
+        where: { userId: user.userId },
       });
       return true;
     },

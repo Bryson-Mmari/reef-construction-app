@@ -5,6 +5,12 @@ import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { toDecimal } from '../../lib/money.js';
 import { assertFileInProject } from '../../storage/check.js';
+import { notifyLater } from '../../notifications/notify.js';
+import {
+  projectStaff,
+  companyOwners,
+  companyWideAccountants,
+} from '../../notifications/audience.js';
 
 export const expenseResolvers = {
   Query: {
@@ -87,6 +93,40 @@ export const expenseResolvers = {
           recordedById: user.userId,
         },
       });
+
+      if (input.budgetLineId) {
+        const line = await ctx.prisma.budgetLine.findUnique({
+          where: { id: input.budgetLineId },
+          include: { expenses: { select: { amount: true } } },
+        });
+        if (line) {
+          const spent = line.expenses.reduce(
+            (s, x) => s.add(x.amount),
+            toDecimal(0)
+          );
+          const before = spent.sub(e.amount);
+          // Notify only at the moment the line crosses its plan, not on every
+          // expense after.
+          if (spent.gt(line.plannedAmount) && before.lte(line.plannedAmount)) {
+            notifyLater({
+              companyId: project.companyId,
+              userIds: [
+                ...(await projectStaff(project.id, ['ENGINEER', 'ACCOUNTANT'])),
+                ...(await companyOwners(project.companyId)),
+                ...(await companyWideAccountants(project.companyId)),
+              ],
+              excludeUserId: user.userId,
+              type: 'BUDGET_EXCEEDED',
+              title: 'Budget line is over its plan',
+              body: `${line.category} in ${project.name}`,
+              projectId: project.id,
+              targetType: 'Budget',
+              targetId: line.id,
+            });
+          }
+        }
+      }
+
       return {
         ...e,
         amount: e.amount.toString(),

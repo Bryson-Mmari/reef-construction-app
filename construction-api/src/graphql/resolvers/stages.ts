@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
+import { notifyLater } from '../../notifications/notify.js';
 
 const MANAGERS = ['OWNER', 'ENGINEER', 'SUPERVISOR'];
 
@@ -141,7 +142,7 @@ export const stageResolvers = {
       }
       await assertAssignable(ctx, project.id, data.assigneeId);
 
-      return ctx.prisma.task.create({
+      const task = await ctx.prisma.task.create({
         data: {
           companyId: project.companyId,
           projectId: project.id,
@@ -153,6 +154,21 @@ export const stageResolvers = {
           dueDate: data.dueDate ? new Date(data.dueDate) : null,
         },
       });
+
+      if (task.assigneeId) {
+        notifyLater({
+          companyId: project.companyId,
+          userIds: [task.assigneeId],
+          excludeUserId: user.userId,
+          type: 'TASK_ASSIGNED',
+          title: 'New task',
+          body: `${task.title} in ${project.name}`,
+          projectId: project.id,
+          targetType: 'Task',
+          targetId: task.id,
+        });
+      }
+      return task;
     },
 
     assignTask: async (_: unknown, { id, assigneeId }: any, ctx: Context) => {
@@ -162,12 +178,27 @@ export const stageResolvers = {
         where: { id, companyId: user.companyId },
       });
       if (!task) throw new GraphQLError('Task not found');
-      await loadProject(ctx, task.projectId);
+      const project = await loadProject(ctx, task.projectId);
       await assertAssignable(ctx, task.projectId, assigneeId);
-      return ctx.prisma.task.update({
+      const updated = await ctx.prisma.task.update({
         where: { id },
         data: { assigneeId: assigneeId ?? null },
       });
+
+      if (updated.assigneeId) {
+        notifyLater({
+          companyId: project.companyId,
+          userIds: [updated.assigneeId],
+          excludeUserId: user.userId,
+          type: 'TASK_ASSIGNED',
+          title: 'New task',
+          body: `${updated.title} in ${project.name}`,
+          projectId: project.id,
+          targetType: 'Task',
+          targetId: updated.id,
+        });
+      }
+      return updated;
     },
 
     // Workers may start their own tasks. Finishing needs an approved report.

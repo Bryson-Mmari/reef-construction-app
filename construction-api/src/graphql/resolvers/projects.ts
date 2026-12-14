@@ -6,6 +6,11 @@ import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { toDecimal } from '../../lib/money.js';
+import { notifyLater } from '../../notifications/notify.js';
+import {
+  projectClientUsers,
+  companyOwners,
+} from '../../notifications/audience.js';
 
 const projectSchema = z.object({
   clientId: z.string().uuid(),
@@ -124,7 +129,7 @@ export const projectResolvers = {
 
     // Moves a project one phase at a time, with the signing rule enforced.
     changeProjectPhase: async (_: unknown, { id, phase }: any, ctx: Context) => {
-      const { ability } = requireUser(ctx);
+      const { user, ability } = requireUser(ctx);
       const project = await loadProject(ctx, id);
       if (!ability.can('update', subject('Project', project as any))) {
         throw forbid();
@@ -152,13 +157,37 @@ export const projectResolvers = {
         }
       }
 
-      return ctx.prisma.project.update({
+      const updated = await ctx.prisma.project.update({
         where: { id: project.id },
         data: {
           phase,
           signedAt: phase === 'CONSTRUCTION' ? new Date() : project.signedAt,
         },
       });
+
+      const audience = [
+        ...(await ctx.prisma.projectMember
+          .findMany({
+            where: { projectId: project.id },
+            select: { userId: true },
+          })
+          .then((rows) => rows.map((r) => r.userId))),
+        ...(await projectClientUsers(project.id)),
+        ...(await companyOwners(project.companyId)),
+      ];
+      notifyLater({
+        companyId: project.companyId,
+        userIds: audience,
+        excludeUserId: user.userId,
+        type: 'PHASE_CHANGED',
+        title: `${project.name} moved to ${phase.toLowerCase()}`,
+        body: 'Open the project to see what is next',
+        projectId: project.id,
+        targetType: 'Project',
+        targetId: project.id,
+      });
+
+      return updated;
     },
 
     addProjectMember: async (
