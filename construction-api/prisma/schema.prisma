@@ -99,6 +99,7 @@ model Company {
   email     String?
   currency  String   @default("TZS")
   plan      String   @default("free")
+  isActive  Boolean  @default(true) // a super admin can suspend the whole company
   createdAt DateTime @default(now())
 
   users       User[]
@@ -405,4 +406,55 @@ model Media {
 
   @@index([companyId])
   @@index([reportId])
+}
+
+// ---------- Platform super admins ----------
+// Super admins live in their own table with no company, so a normal user can
+// never become one through the normal user table.
+
+model SuperAdmin {
+  id           String   @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String   @unique
+  passwordHash String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  auditLogs AuditLog[]
+  sessions  SupportSession[]
+}
+
+model SupportSession {
+  id           String    @id @default(uuid())
+  superAdminId String
+  companyId    String
+  reason       String?
+  startedAt    DateTime  @default(now())
+  expiresAt    DateTime
+  endedAt      DateTime?
+
+  superAdmin SuperAdmin @relation(fields: [superAdminId], references: [id])
+
+  @@index([superAdminId])
+  @@index([companyId])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  superAdminId String
+  companyId    String? // empty for platform-level actions
+  sessionId    String?
+  action       String // for example: VIEW_COMPANY, UPDATE_USER, DISABLE_COMPANY
+  targetType   String? // for example: Company, User, Project
+  targetId     String?
+  details      Json? // what changed: old and new values
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  superAdmin SuperAdmin @relation(fields: [superAdminId], references: [id])
+
+  @@index([superAdminId, createdAt])
+  @@index([companyId, createdAt])
 }

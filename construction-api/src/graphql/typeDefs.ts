@@ -52,6 +52,7 @@ export const typeDefs = `#graphql
   type Company {
     id: ID!
     name: String!
+    isActive: Boolean!
   }
 
   type Project {
@@ -100,6 +101,52 @@ export const typeDefs = `#graphql
   type AuthPayload {
     token: String!
     user: User!
+  }
+
+  type PlatformOverview {
+    totalCompanies: Int!
+    activeCompanies: Int!
+    totalUsers: Int!
+    totalProjects: Int!
+    activeProjects: Int!
+    reportsToday: Int!
+    newCompaniesThisMonth: Int!
+    recentActivity: [AuditEntry!]!
+  }
+
+  type CompanySummary {
+    id: ID!
+    name: String!
+    isActive: Boolean!
+    userCount: Int!
+    projectCount: Int!
+    lastActivityAt: String
+  }
+
+  type CompanyDetail {
+    id: ID!
+    name: String!
+    isActive: Boolean!
+    users: [User!]!
+    projects: [Project!]!
+    sessionId: ID!
+  }
+
+  type AuditEntry {
+    id: ID!
+    action: String!
+    companyId: ID
+    targetType: String
+    targetId: String
+    ipAddress: String
+    userAgent: String
+    createdAt: String!
+  }
+
+  type SuperAuthPayload {
+    token: String!
+    firstName: String!
+    lastName: String!
   }
 
   type InvitationResult {
@@ -155,5 +202,17 @@ export const typeDefs = `#graphql
     unlinkClientUser(userId: ID!, clientId: ID!): Boolean!
     setCompanyWideAccess(userId: ID!, enabled: Boolean!): User!
     addExpense(input: AddExpenseInput!): Expense!
+  }
+
+  extend type Query {
+    platformOverview: PlatformOverview!
+    companies(search: String, skip: Int, take: Int): [CompanySummary!]!
+    companyDetail(companyId: ID!, reason: String): CompanyDetail!
+    auditLogs(companyId: ID, skip: Int, take: Int): [AuditEntry!]!
+  }
+
+  extend type Mutation {
+    superLogin(email: String!, password: String!): SuperAuthPayload!
+    setCompanyActive(companyId: ID!, active: Boolean!, reason: String!): Company!
   }
 `;
