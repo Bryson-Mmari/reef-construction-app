@@ -122,9 +122,8 @@ model User {
   language     String   @default("en") // en or sw
   createdAt    DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id])
-  client  Client? @relation(fields: [clientId], references: [id])
-  clientId String? // set when the user is a client login
+  company     Company      @relation(fields: [companyId], references: [id])
+  clientLinks ClientUser[] // a client login can represent several client records
 
   projectMembers ProjectMember[]
   assignedTasks  Task[]           @relation("TaskAssignee")
@@ -141,6 +140,7 @@ model Invitation {
   id          String       @id @default(uuid())
   companyId   String
   projectId   String? // optional: limits the invited person to one project
+  clientId    String? // required for a CLIENT invitation: links the person to a client
   role        Role
   codeHash    String       @unique // store only a hash of the short code
   status      InviteStatus @default(PENDING)
@@ -152,6 +152,7 @@ model Invitation {
 
   company   Company  @relation(fields: [companyId], references: [id])
   project   Project? @relation(fields: [projectId], references: [id])
+  client    Client?  @relation(fields: [clientId], references: [id])
   createdBy User     @relation("InviteCreator", fields: [createdById], references: [id])
 
   @@index([companyId])
@@ -167,11 +168,31 @@ model Client {
   address   String?
   createdAt DateTime   @default(now())
 
-  company  Company   @relation(fields: [companyId], references: [id])
-  projects Project[]
-  users    User[]
+  company     Company      @relation(fields: [companyId], references: [id])
+  projects    Project[]
+  userLinks   ClientUser[]
+  invitations Invitation[]
 
   @@index([companyId])
+}
+
+// Links one login to one client record. A person can represent several
+// clients (for example an office and a private home) with the same account.
+model ClientUser {
+  id        String   @id @default(uuid())
+  companyId String
+  userId    String
+  clientId  String
+  title     String? // for example: Finance manager, Owner
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  client Client @relation(fields: [clientId], references: [id])
+
+  @@unique([userId, clientId])
+  @@index([companyId])
+  @@index([clientId])
 }
 
 // ---------- Projects ----------

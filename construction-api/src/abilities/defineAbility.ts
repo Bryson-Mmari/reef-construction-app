@@ -40,7 +40,7 @@ export type AbilityUser = {
   role: string;
   companyWide: boolean;
   projectIds: string[]; // projects the user is assigned to
-  clientId: string | null; // for client logins
+  clientIds: string[]; // client records this login represents
 };
 
 export function defineAbilityFor(u: AbilityUser): AppAbility {
@@ -108,9 +108,12 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
     return build();
   }
 
-  // Client: read-only on their own projects
-  if (u.role === 'CLIENT' && u.clientId) {
-    can('read', 'Project', { companyId: u.companyId, clientId: u.clientId });
+  // Client: read-only on the projects of every client record they represent
+  if (u.role === 'CLIENT' && u.clientIds.length > 0) {
+    can('read', 'Project', {
+      companyId: u.companyId,
+      clientId: { in: u.clientIds },
+    });
     can('read', 'Stage', inMyProjects);
     can('read', 'Document', { ...inMyProjects, status: 'SIGNED' });
     can('read', 'ProgressReport', { companyId: u.companyId, status: 'APPROVED' });

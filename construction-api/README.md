@@ -168,7 +168,7 @@ Rules live in `src/abilities/defineAbility.ts`:
 | `ENGINEER` | assigned projects: documents, stages, budget lines; can invite into them |
 | `SUPERVISOR` | assigned projects: tasks and reports; no budget amounts |
 | `WORKER` | own tasks and reports; no budget amounts |
-| `CLIENT` | own projects, stages, approved reports and signed documents; no budgets |
+| `CLIENT` | projects of every linked client; stages, approved reports and signed documents; no budgets |
 
 List resolvers filter with `accessibleBy`, and single actions use `ability.can` (see
 `src/abilities/guard.ts`, `src/graphql/resolvers/projects.ts` and `expenses.ts`). Every
@@ -203,6 +203,43 @@ mutation {
 
 Engineers can only invite into projects they are assigned to, and only owners can
 cancel invitations under the current rules.
+
+## 6. Clients and client logins
+
+A client login is linked to one or more client records through `ClientUser`, so one
+person can represent several clients (for example an office and a private home) with a
+single account. `User.clientId` no longer exists; the migration copied existing values
+into `ClientUser` before dropping the column. Links are read on every request, so
+deactivating one takes effect immediately.
+
+Client invitations must name the client record:
+
+```graphql
+mutation {
+  createInvitation(input: { role: CLIENT, clientId: "CLIENT-ID" }) {
+    id code
+  }
+}
+```
+
+A new person joins with the code through `joinWithCode` and is linked automatically. An
+existing person logs in and accepts further client codes with `acceptInvitation`:
+
+```graphql
+mutation { acceptInvitation(code: "CODE") { id firstName lastName } }
+```
+
+Owners and engineers remove only one link, keeping the person's other clients, and the
+row is deactivated instead of deleted:
+
+```graphql
+mutation {
+  unlinkClientUser(userId: "USER-ID", clientId: "CLIENT-ID")
+}
+```
+
+`projects` returns the projects of every active link, which the app groups by client
+name.
 
 ## Scripts
 
