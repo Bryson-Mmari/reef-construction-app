@@ -52,12 +52,38 @@ export const typeDefs = `#graphql
     DELAYED
   }
 
+  enum ReportStatus {
+    PENDING_REVIEW
+    APPROVED
+    REJECTED
+  }
+
+  enum MediaType {
+    PHOTO
+    VIDEO
+    FILE
+  }
+
+  enum LocationFlag {
+    OUTSIDE_RADIUS
+    MOCK_LOCATION
+    POOR_ACCURACY
+    OLD_CAPTURE
+    CLOCK_MISMATCH
+    NO_LOCATION
+  }
+
   type Query {
     health: String!
     me: User
     projects: [Project!]!
     project(id: ID!): Project
     tasks: [Task!]!
+    stages(projectId: ID!): [Stage!]!
+    myTasks(status: WorkStatus): [Task!]!
+    task(id: ID!): Task
+    reports(projectId: ID!, status: ReportStatus, onlyUnverified: Boolean, skip: Int, take: Int): [ProgressReport!]!
+    report(id: ID!): ProgressReport
     clients(search: String): [Client!]!
     client(id: ID!): Client
     budgetSummary(projectId: ID!): BudgetSummary!
@@ -152,6 +178,19 @@ export const typeDefs = `#graphql
     createdAt: String!
   }
 
+  type Stage {
+    id: ID!
+    projectId: ID!
+    name: String!
+    position: Int!
+    status: WorkStatus!
+    startDate: String
+    endDate: String
+    taskCount: Int!
+    doneCount: Int!
+    tasks: [Task!]!
+  }
+
   type Task {
     id: ID!
     companyId: ID!
@@ -161,8 +200,42 @@ export const typeDefs = `#graphql
     title: String!
     description: String
     status: WorkStatus!
+    priority: Int!
     dueDate: String
+    progressPercent: Int!
+    assignee: User
+    reportCount: Int!
     createdAt: String!
+  }
+
+  type Media {
+    id: ID!
+    type: MediaType!
+    fileKey: String!
+    capturedAt: String!
+    lat: Float
+    lng: Float
+  }
+
+  type ProgressReport {
+    id: ID!
+    taskId: ID!
+    projectId: ID!
+    author: User!
+    notes: String
+    capturedAt: String!
+    receivedAt: String!
+    captureLat: Float
+    captureLng: Float
+    accuracyM: Float
+    distanceFromSite: Float
+    locationVerified: Boolean!
+    flags: [LocationFlag!]!
+    status: ReportStatus!
+    reviewNote: String
+    reviewedAt: String
+    progressPercent: Int
+    media: [Media!]!
   }
 
   type Expense {
@@ -327,6 +400,44 @@ export const typeDefs = `#graphql
     fileUrl: String!
   }
 
+  input StageInput {
+    projectId: ID!
+    name: String!
+    position: Int
+    startDate: String
+    endDate: String
+  }
+
+  input TaskInput {
+    stageId: ID!
+    title: String!
+    description: String
+    assigneeId: ID
+    priority: Int
+    dueDate: String
+  }
+
+  input MediaInput {
+    type: MediaType!
+    fileKey: String!
+    capturedAt: String!
+    lat: Float
+    lng: Float
+  }
+
+  input ReportInput {
+    clientReportId: String!
+    taskId: ID!
+    notes: String
+    capturedAt: String!
+    lat: Float
+    lng: Float
+    accuracyM: Float
+    mockLocation: Boolean
+    progressPercent: Int
+    media: [MediaInput!]!
+  }
+
   type Mutation {
     registerCompany(input: RegisterCompanyInput!, device: DeviceInput!): AuthPayload!
     login(phone: String!, password: String!, device: DeviceInput!): AuthPayload!
@@ -349,6 +460,13 @@ export const typeDefs = `#graphql
     addExpense(input: ExpenseInput!): Expense!
     uploadDocument(input: DocumentInput!): Document!
     changeDocumentStatus(id: ID!, status: DocumentStatus!): Document!
+    createStage(input: StageInput!): Stage!
+    updateStage(id: ID!, name: String, status: WorkStatus): Stage!
+    createTask(input: TaskInput!): Task!
+    assignTask(id: ID!, assigneeId: ID): Task!
+    updateTaskStatus(id: ID!, status: WorkStatus!): Task!
+    submitReport(input: ReportInput!): ProgressReport!
+    reviewReport(id: ID!, approve: Boolean!, note: String): ProgressReport!
     refreshSession(refreshToken: String!, device: DeviceInput!): AuthPayload!
     logout(refreshToken: String!): Boolean!
     revokeSession(id: ID!): Boolean!

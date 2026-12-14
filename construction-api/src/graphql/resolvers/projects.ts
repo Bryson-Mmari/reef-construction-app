@@ -219,15 +219,13 @@ export const projectResolvers = {
       return (sum._sum.amount ?? 0).toString();
     },
 
-    // Share of stages that are done, simple and easy to explain.
+    // Average approved task progress, so the number moves smoothly.
     progressPercent: async (p: any, _: unknown, ctx: Context) => {
-      const [total, done] = await Promise.all([
-        ctx.prisma.stage.count({ where: { projectId: p.id } }),
-        ctx.prisma.stage.count({
-          where: { projectId: p.id, status: 'DONE' },
-        }),
-      ]);
-      return total === 0 ? 0 : Math.round((done / total) * 100);
+      const agg = await ctx.prisma.task.aggregate({
+        where: { projectId: p.id },
+        _avg: { progressPercent: true },
+      });
+      return Math.round(agg._avg.progressPercent ?? 0);
     },
   },
 };

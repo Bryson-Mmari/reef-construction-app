@@ -59,6 +59,8 @@ npx prisma studio     # optional: browse the tables
     `companyId`, using the `app.company_id` setting.
 - `stored_files` / `stored_file_rls` — the upload registry and its tenant-isolation
   policy.
+- `reports_location_flags` — task priority/progress, report review fields, `Media.fileKey`
+  and the report location flags.
 
 Row-level security is a second lock behind the server-side company filter. The database
 user in `.env` is the schema owner/superuser, which bypasses RLS; RLS applies when the API
@@ -483,7 +485,105 @@ storage later needs no document, expense or report changes. The S3 driver and mi
 script are described in `DOCS/File Storage Guide Local Now, Cloud Later.md`; while the
 API is local, back up the `uploads` folder with the database.
 
-## 9. Super admin (platform)
+## 9. Stages, tasks and progress reports
+
+A project's work is split into stages (foundation, walls, roofing and finishing), and
+each stage has tasks. Owners and engineers create stages; owners, engineers and
+supervisors create tasks and assign them to project members. Tasks can only be added
+once the project is in `CONSTRUCTION` or `HANDOVER`.
+
+```graphql
+mutation {
+  createStage(input: { projectId: "PROJECT-ID", name: "Foundation" }) {
+    id position status taskCount doneCount
+  }
+}
+
+mutation {
+  createTask(input: {
+    stageId: "STAGE-ID"
+    title: "Pour the foundation"
+    assigneeId: "WORKER-ID"
+    priority: 1
+    dueDate: "2026-12-20"
+  }) { id priority progressPercent assignee { id firstName } reportCount }
+}
+```
+
+`priority` is `1` high, `2` normal and `3` low. `assignTask` changes the assignee and
+`updateTaskStatus` moves the status; only a manager can mark a task `DONE`. A stage
+cannot be marked `DONE` while it still has open tasks.
+
+### Submitting a report
+
+Workers upload photos or videos first, then send a report with the returned keys. The
+phone supplies the capture time, position, accuracy and mock-location flag. Every report
+needs an app-generated `clientReportId`, so retries do not create duplicates.
+
+```graphql
+mutation {
+  submitReport(input: {
+    clientReportId: "phone-generated-random-id"
+    taskId: "TASK-ID"
+    notes: "Foundation poured"
+    capturedAt: "2026-12-14T09:00:00.000Z"
+    lat: -6.7924
+    lng: 39.2083
+    accuracyM: 5
+    progressPercent: 30
+    media: [{
+      type: PHOTO
+      fileKey: "COMPANY-ID/PROJECT-ID/photos/UUID.jpg"
+      capturedAt: "2026-12-14T09:00:00.000Z"
+      lat: -6.7924
+      lng: 39.2083
+    }]
+  }) {
+    id locationVerified flags distanceFromSite status
+    media { type fileKey capturedAt }
+  }
+}
+```
+
+The server compares the position with the project site using PostGIS. A report is
+verified only when it has no flags. Flags never reject a report; they warn the reviewer:
+
+| Flag               | Meaning                                                |
+| ------------------ | ------------------------------------------------------ |
+| `OUTSIDE_RADIUS`   | capture point is beyond the project radius             |
+| `MOCK_LOCATION`    | the phone reported a mocked position                   |
+| `POOR_ACCURACY`    | GPS accuracy is worse than 100 metres                  |
+| `OLD_CAPTURE`      | capture time is more than 48 hours before upload       |
+| `CLOCK_MISMATCH`   | capture time is more than 10 minutes in the future     |
+| `NO_LOCATION`      | the report has no coordinates                          |
+
+### Reviewing and reading reports
+
+```graphql
+query {
+  reports(projectId: "PROJECT-ID", onlyUnverified: true) {
+    id flags distanceFromSite locationVerified status
+    author { firstName lastName }
+    media { type fileKey }
+  }
+}
+
+mutation {
+  reviewReport(id: "REPORT-ID", approve: true, note: "Visited the site") {
+    id status reviewNote reviewedAt
+  }
+}
+```
+
+Rejections always need a note, and so does approving an unverified report. An approved
+report with `progressPercent` updates the task's progress. Project `progressPercent` is
+the average task progress.
+
+Supervisors and engineers see reports for their projects; workers see only their own.
+Clients see approved reports only, with coordinates, distance and flags hidden. Another
+company never sees them.
+
+## 10. Super admin (platform)
 
 Super admins live in their own table with no company, so a normal user can never become
 one through the normal user table. They sign in with `superLogin` against
@@ -608,6 +708,8 @@ construction-api/
     │       ├── budget.ts        budget lines, changes and summary
     │       ├── expenses.ts      expenses per project
     │       ├── documents.ts     document versions and signing
+    │       ├── stages.ts        stages, tasks and assignments
+    │       ├── reports.ts       report submission, review and reads
     │       ├── superAdmin.ts    platform dashboard and audit log
     │       └── health.ts        first test query
     └── lib/
@@ -617,6 +719,8 @@ construction-api/
         ├── mail.ts              SMTP or console mail during development
         ├── money.ts             Decimal parsing and amount checks
         ├── projectAccess.ts     project visibility check for actions
+        ├── geo.ts               PostGIS distance helper
+        ├── locationCheck.ts     report verification flags
         ├── audit.ts             super admin guard and audit writer
         ├── invite.ts            invitation code helpers
         └── google.ts            Google ID token verification
@@ -624,8 +728,9 @@ construction-api/
 
 ## Next steps
 
-1. Stages, tasks and progress reports with location verification, using the upload route
-   for photos and videos.
-2. Flutter mobile app and Nuxt dashboard.
+1. Flutter mobile app screens for login, projects, tasks, the camera and the review
+   queue, using the report flow above.
+2. Nuxt dashboard, including the super admin section.
 3. Cloud storage move with the S3 driver and `scripts/migrateFilesToCloud.ts` from the
    file storage guide.
+4. Notifications for new reports and new tasks, and PDF progress reports for clients.
