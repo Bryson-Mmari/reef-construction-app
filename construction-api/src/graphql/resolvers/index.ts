@@ -1,14 +1,25 @@
 import { Context } from '../../context.js';
 import { authResolvers } from './auth.js';
 import { healthResolvers } from './health.js';
-import { projectResolvers } from './projects.js';
+import {
+  projectResolvers,
+  projectMutations,
+  projectFields,
+} from './projects.js';
+import { clientResolvers } from './clients.js';
+import { budgetResolvers } from './budget.js';
 import { expenseResolvers } from './expenses.js';
+import { documentResolvers } from './documents.js';
 import { superAdminResolvers } from './superAdmin.js';
 
 export const resolvers = {
   Query: {
     ...healthResolvers.Query,
     ...projectResolvers.Query,
+    ...clientResolvers.Query,
+    ...budgetResolvers.Query,
+    ...expenseResolvers.Query,
+    ...documentResolvers.Query,
     ...authResolvers.Query,
     ...superAdminResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
@@ -20,8 +31,13 @@ export const resolvers = {
   },
   Mutation: {
     ...authResolvers.Mutation,
+    ...projectMutations,
+    ...clientResolvers.Mutation,
+    ...budgetResolvers.Mutation,
     ...expenseResolvers.Mutation,
+    ...documentResolvers.Mutation,
     ...superAdminResolvers.Mutation,
   },
-  Project: projectResolvers.Project,
+  Project: projectFields.Project,
+  Client: clientResolvers.Client,
 };

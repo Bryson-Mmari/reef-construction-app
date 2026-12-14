@@ -1,0 +1,152 @@
+import { GraphQLError } from 'graphql';
+import { accessibleBy } from '@casl/prisma';
+import { subject } from '@casl/ability';
+import { Context } from '../../context.js';
+import { requireUser, forbid } from '../../abilities/guard.js';
+import { loadProject } from '../../lib/projectAccess.js';
+
+// Allowed status moves: who may do them is checked below.
+const NEXT: Record<string, string[]> = {
+  DRAFT: ['SENT'],
+  SENT: ['SIGNED', 'REJECTED', 'DRAFT'],
+  REJECTED: ['DRAFT'],
+  SIGNED: [],
+};
+
+export const documentResolvers = {
+  Query: {
+    documents: async (
+      _: unknown,
+      { projectId, category, includeOld }: any,
+      ctx: Context
+    ) => {
+      const { ability } = requireUser(ctx);
+      const project = await loadProject(ctx, projectId);
+      const docs = await ctx.prisma.document.findMany({
+        where: {
+          AND: [
+            { projectId: project.id },
+            accessibleBy(ability, 'read').Document,
+            category ? { category } : {},
+            includeOld ? {} : { isCurrent: true },
+          ],
+        },
+        orderBy: [{ category: 'asc' }, { createdAt: 'desc' }],
+      });
+      return docs.map((d) => ({
+        ...d,
+        signedAt: d.signedAt?.toISOString() ?? null,
+        createdAt: d.createdAt.toISOString(),
+      }));
+    },
+  },
+
+  Mutation: {
+    uploadDocument: async (_: unknown, { input }: any, ctx: Context) => {
+      const { user, ability } = requireUser(ctx);
+      const project = await loadProject(ctx, input.projectId);
+      if (
+        !ability.can(
+          'create',
+          subject('Document', {
+            companyId: project.companyId,
+            projectId: project.id,
+          } as any)
+        )
+      ) {
+        throw forbid();
+      }
+
+      return ctx.prisma.$transaction(async (tx) => {
+        const previous = await tx.document.findFirst({
+          where: {
+            projectId: project.id,
+            category: input.category,
+            title: input.title,
+            isCurrent: true,
+          },
+        });
+        if (previous?.status === 'SIGNED') {
+          throw new GraphQLError(
+            'A signed document cannot be replaced. Upload it with a new title instead.'
+          );
+        }
+        if (previous) {
+          await tx.document.update({
+            where: { id: previous.id },
+            data: { isCurrent: false },
+          });
+        }
+        const d = await tx.document.create({
+          data: {
+            companyId: user.companyId,
+            projectId: project.id,
+            category: input.category,
+            title: input.title,
+            fileUrl: input.fileUrl,
+            version: (previous?.version ?? 0) + 1,
+            uploadedBy: user.userId,
+          },
+        });
+        return {
+          ...d,
+          signedAt: null,
+          createdAt: d.createdAt.toISOString(),
+        };
+      });
+    },
+
+    changeDocumentStatus: async (
+      _: unknown,
+      { id, status }: any,
+      ctx: Context
+    ) => {
+      const { user, ability } = requireUser(ctx);
+      const doc = await ctx.prisma.document.findFirst({
+        where: { id, companyId: user.companyId },
+      });
+      if (!doc) throw new GraphQLError('Document not found');
+      const project = await loadProject(ctx, doc.projectId);
+
+      if (!NEXT[doc.status].includes(status)) {
+        throw new GraphQLError(
+          `A ${doc.status} document cannot become ${status}`
+        );
+      }
+
+      // Staff send documents. The client, or staff on the client's behalf,
+      // signs or rejects them.
+      const isStaff = ['OWNER', 'ENGINEER'].includes(user.role);
+      const isClient = user.role === 'CLIENT';
+      if (['SENT', 'DRAFT'].includes(status) && !isStaff) throw forbid();
+      if (['SIGNED', 'REJECTED'].includes(status) && !(isStaff || isClient)) {
+        throw forbid();
+      }
+      if (
+        !ability.can(
+          'update',
+          subject('Document', {
+            companyId: project.companyId,
+            projectId: project.id,
+            status: doc.status,
+          } as any)
+        )
+      ) {
+        throw forbid();
+      }
+
+      const d = await ctx.prisma.document.update({
+        where: { id },
+        data: {
+          status,
+          signedAt: status === 'SIGNED' ? new Date() : null,
+        },
+      });
+      return {
+        ...d,
+        signedAt: d.signedAt?.toISOString() ?? null,
+        createdAt: d.createdAt.toISOString(),
+      };
+    },
+  },
+};

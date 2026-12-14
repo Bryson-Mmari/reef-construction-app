@@ -114,9 +114,21 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
       companyId: u.companyId,
       clientId: { in: u.clientIds },
     });
+    can('read', 'Client', {
+      companyId: u.companyId,
+      id: { in: u.clientIds },
+    });
     can('read', 'Stage', inMyProjects);
-    can('read', 'Document', { ...inMyProjects, status: 'SIGNED' });
-    can('read', 'ProgressReport', { companyId: u.companyId, status: 'APPROVED' });
+    // Clients must see a sent contract to sign it, plus anything signed.
+    can('read', 'Document', {
+      ...inMyProjects,
+      status: { in: ['SENT', 'SIGNED'] },
+    });
+    can('update', 'Document', { ...inMyProjects, status: 'SENT' });
+    can('read', 'ProgressReport', {
+      companyId: u.companyId,
+      status: 'APPROVED',
+    });
     return build();
   }
 
