@@ -88,6 +88,10 @@ query {
 
 Expected: `{ "data": { "health": "Construction API is running" } }`.
 
+The plain HTTP health address for hosts and uptime monitors is
+`GET /healthz`, which returns `{ "ok": true }` when the database answers, and `503`
+otherwise.
+
 `me` returns the logged-in user when a valid `Authorization: Bearer <token>` header is
 sent, and `null` otherwise.
 
@@ -739,6 +743,33 @@ That stores the PDF through the storage layer and adds it to the document
 library as an `OTHER` document in `DRAFT`, so it can be sent and signed like any
 other document.
 
+## Deployment
+
+The full checklist, backups, release routine and cost notes are in
+`DOCS/Deployment Guide Managed PostgreSQL and Hosting.md`. The short version:
+
+- Three places: local, staging and production. Each has its own database, secrets and
+  Firebase settings; only the environment values differ.
+- Use a managed PostgreSQL that supports PostGIS. Put `sslmode=require` on a cloud
+  `DATABASE_URL`, and keep `prisma migrate dev` for local work only.
+- Generate secrets with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+- The API ships as a container:
+
+```bash
+docker build -t construction-api .
+docker run --env-file .env -p 4000:4000 construction-api
+```
+
+`npm run build` now runs `prisma generate` first, `npm start` runs the compiled server,
+and `npm run migrate:deploy` applies saved migrations. The image runs the migrations
+and then the API. Set the host's health check to `/healthz`.
+- With `STORAGE_DRIVER=local`, uploaded files must live on a persistent volume (or move
+  to cloud storage first), and they need their own backup.
+- Keep `NODE_ENV=production`, `ALLOWED_ORIGINS` and `TRUST_PROXY` right on the host.
+- Back up the database daily, practise one restore, and watch uptime, errors and logs.
+  Error reporting to Sentry is described in the deployment guide and can be added when
+  you have an account.
+
 ## Testing
 
 The tests call the real GraphQL server in memory against a separate PostgreSQL test
@@ -784,6 +815,8 @@ one file.
 ```
 construction-api/
 ├── docker-compose.yml
+├── Dockerfile                   API image for hosting
+├── .dockerignore
 ├── vitest.config.ts             test runner configuration
 ├── tests/
 │   ├── setup.ts                 test database guard and table clearing
