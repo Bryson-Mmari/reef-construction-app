@@ -118,6 +118,7 @@ model User {
   googleId     String?  @unique
   role         Role
   isActive     Boolean  @default(true)
+  companyWideAccess Boolean @default(false) // owner grants this to an accountant
   language     String   @default("en") // en or sw
   createdAt    DateTime @default(now())
 
@@ -199,12 +200,15 @@ model Project {
   members     ProjectMember[]
   documents   Document[]
   stages      Stage[]
+  tasks       Task[]
+  reports     ProgressReport[]
   budgetLines BudgetLine[]
   expenses    Expense[]
   invitations Invitation[]
 
   @@index([companyId])
   @@index([clientId])
+  @@index([sitePoint], type: Gist, map: "Project_sitePoint_gist_idx")
 }
 
 model ProjectMember {
@@ -318,6 +322,7 @@ model Stage {
 model Task {
   id          String     @id @default(uuid())
   companyId   String
+  projectId   String
   stageId     String
   assigneeId  String?
   title       String
@@ -326,11 +331,13 @@ model Task {
   dueDate     DateTime?
   createdAt   DateTime   @default(now())
 
+  project  Project        @relation(fields: [projectId], references: [id])
   stage    Stage          @relation(fields: [stageId], references: [id])
   assignee User?          @relation("TaskAssignee", fields: [assigneeId], references: [id])
   reports  ProgressReport[]
 
   @@index([companyId])
+  @@index([projectId])
   @@index([stageId])
   @@index([assigneeId])
 }
@@ -338,6 +345,7 @@ model Task {
 model ProgressReport {
   id               String       @id @default(uuid())
   companyId        String
+  projectId        String
   taskId           String
   authorId         String
   notes            String?
@@ -352,11 +360,14 @@ model ProgressReport {
   status           ReportStatus @default(PENDING_REVIEW)
 
   task   Task   @relation(fields: [taskId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
   author User   @relation(fields: [authorId], references: [id])
   media  Media[]
 
   @@index([companyId])
+  @@index([projectId])
   @@index([taskId])
+  @@index([capturePoint], type: Gist, map: "ProgressReport_capturePoint_gist_idx")
 }
 
 model Media {

@@ -1,17 +1,27 @@
 import { GraphQLError } from 'graphql';
+import { subject } from '@casl/ability';
 import { z } from 'zod';
 import { Context } from '../../context.js';
 import { signToken, hashPassword, checkPassword } from '../../lib/auth.js';
 import { generateCode, hashCode } from '../../lib/invite.js';
 import { verifyGoogleToken } from '../../lib/google.js';
+import { requireUser, forbid } from '../../abilities/guard.js';
 
 const fail = (message: string, code = 'BAD_REQUEST') =>
   new GraphQLError(message, { extensions: { code } });
 
-const tokenFor = (u: { id: string; companyId: string; role: string }) =>
-  signToken({ userId: u.id, companyId: u.companyId, role: u.role });
-
-const ADMIN_ROLES = ['OWNER', 'ENGINEER'];
+const tokenFor = (u: {
+  id: string;
+  companyId: string;
+  role: string;
+  companyWideAccess: boolean;
+}) =>
+  signToken({
+    userId: u.id,
+    companyId: u.companyId,
+    role: u.role,
+    companyWide: u.companyWideAccess,
+  });
 
 const registerSchema = z.object({
   companyName: z.string().min(2),
@@ -83,17 +93,29 @@ export const authResolvers = {
 
     // 4. Admin creates an invitation
     createInvitation: async (_: unknown, { input }: any, ctx: Context) => {
-      if (!ctx.user) throw fail('Please log in', 'UNAUTHENTICATED');
-      if (!ADMIN_ROLES.includes(ctx.user.role)) {
-        throw fail('Only owners and engineers can invite', 'FORBIDDEN');
+      const { user, ability } = requireUser(ctx);
+      if (
+        !ability.can(
+          'create',
+          subject('Invitation', { companyId: user.companyId } as any)
+        )
+      ) {
+        throw forbid();
       }
       if (input.role === 'OWNER') throw fail('Cannot invite an owner', 'FORBIDDEN');
 
       if (input.projectId) {
         const project = await ctx.prisma.project.findFirst({
-          where: { id: input.projectId, companyId: ctx.user.companyId },
+          where: { id: input.projectId, companyId: user.companyId },
         });
         if (!project) throw fail('Project not found', 'NOT_FOUND');
+      }
+
+      // Engineers may only invite into projects they are assigned to.
+      if (user.role === 'ENGINEER') {
+        if (!input.projectId || !user.projectIds.includes(input.projectId)) {
+          throw forbid();
+        }
       }
 
       const code = generateCode();
@@ -103,13 +125,13 @@ export const authResolvers = {
 
       const invite = await ctx.prisma.invitation.create({
         data: {
-          companyId: ctx.user.companyId,
+          companyId: user.companyId,
           projectId: input.projectId ?? null,
           role: input.role,
           codeHash: hashCode(code),
           maxUses: input.maxUses ?? 1,
           expiresAt,
-          createdById: ctx.user.userId,
+          createdById: user.userId,
         },
       });
 
@@ -123,13 +145,36 @@ export const authResolvers = {
     },
 
     cancelInvitation: async (_: unknown, { id }: any, ctx: Context) => {
-      if (!ctx.user) throw fail('Please log in', 'UNAUTHENTICATED');
-      if (!ADMIN_ROLES.includes(ctx.user.role)) throw fail('Not allowed', 'FORBIDDEN');
+      const { user, ability } = requireUser(ctx);
+      if (
+        !ability.can(
+          'update',
+          subject('Invitation', { companyId: user.companyId } as any)
+        )
+      ) {
+        throw forbid();
+      }
       const result = await ctx.prisma.invitation.updateMany({
-        where: { id, companyId: ctx.user.companyId, status: 'PENDING' },
+        where: { id, companyId: user.companyId, status: 'PENDING' },
         data: { status: 'CANCELLED' },
       });
       return result.count > 0;
+    },
+
+    // 6. Owner gives an accountant access to every company project
+    setCompanyWideAccess: async (_: unknown, { userId, enabled }: any, ctx: Context) => {
+      const { user } = requireUser(ctx);
+      if (user.role !== 'OWNER') throw forbid();
+
+      const target = await ctx.prisma.user.findFirst({
+        where: { id: userId, companyId: user.companyId, role: 'ACCOUNTANT' },
+      });
+      if (!target) throw new GraphQLError('Accountant not found');
+
+      return ctx.prisma.user.update({
+        where: { id: userId },
+        data: { companyWideAccess: enabled },
+      });
     },
 
     // 5. New person joins with a code, by password or by Google
