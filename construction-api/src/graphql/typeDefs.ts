@@ -131,6 +131,7 @@ export const typeDefs = `#graphql
   input CreateInvitationInput {
     role: Role!
     projectId: ID
+    clientId: ID
     maxUses: Int
     daysValid: Int
   }
@@ -150,6 +151,8 @@ export const typeDefs = `#graphql
     createInvitation(input: CreateInvitationInput!): InvitationResult!
     cancelInvitation(id: ID!): Boolean!
     joinWithCode(input: JoinWithCodeInput!): AuthPayload!
+    acceptInvitation(code: String!): User!
+    unlinkClientUser(userId: ID!, clientId: ID!): Boolean!
     setCompanyWideAccess(userId: ID!, enabled: Boolean!): User!
     addExpense(input: AddExpenseInput!): Expense!
   }

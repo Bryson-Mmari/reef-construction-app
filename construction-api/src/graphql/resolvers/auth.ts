@@ -111,6 +111,15 @@ export const authResolvers = {
         if (!project) throw fail('Project not found', 'NOT_FOUND');
       }
 
+      // A client invitation must name the client record the person represents.
+      if (input.role === 'CLIENT') {
+        if (!input.clientId) throw fail('Choose the client for this invitation');
+        const client = await ctx.prisma.client.findFirst({
+          where: { id: input.clientId, companyId: user.companyId },
+        });
+        if (!client) throw fail('Client not found', 'NOT_FOUND');
+      }
+
       // Engineers may only invite into projects they are assigned to.
       if (user.role === 'ENGINEER') {
         if (!input.projectId || !user.projectIds.includes(input.projectId)) {
@@ -127,6 +136,7 @@ export const authResolvers = {
         data: {
           companyId: user.companyId,
           projectId: input.projectId ?? null,
+          clientId: input.role === 'CLIENT' ? input.clientId : null,
           role: input.role,
           codeHash: hashCode(code),
           maxUses: input.maxUses ?? 1,
@@ -201,7 +211,14 @@ export const authResolvers = {
         googleId = g.googleId;
         email = g.email ?? email;
         const taken = await ctx.prisma.user.findUnique({ where: { googleId } });
-        if (taken) throw fail('This Google account is already registered');
+        if (taken) {
+          if (invite.role === 'CLIENT') {
+            throw fail(
+              'This Google account is already registered. Log in and accept the invitation instead.'
+            );
+          }
+          throw fail('This Google account is already registered');
+        }
       } else {
         if (!input.phone || !input.password || input.password.length < 8) {
           throw fail('Phone and a password of 8 or more characters are required');
@@ -209,7 +226,14 @@ export const authResolvers = {
         const taken = await ctx.prisma.user.findFirst({
           where: { phone: input.phone },
         });
-        if (taken) throw fail('This phone is already registered');
+        if (taken) {
+          if (invite.role === 'CLIENT') {
+            throw fail(
+              'This phone is already registered. Log in and accept the invitation instead.'
+            );
+          }
+          throw fail('This phone is already registered');
+        }
         passwordHash = await hashPassword(input.password);
       }
 
@@ -242,6 +266,17 @@ export const authResolvers = {
           });
         }
 
+        // A client invitation also links the new login to the client record.
+        if (invite.role === 'CLIENT' && invite.clientId) {
+          await tx.clientUser.create({
+            data: {
+              companyId: invite.companyId,
+              userId: created.id,
+              clientId: invite.clientId,
+            },
+          });
+        }
+
         const used = invite.usedCount + 1;
         await tx.invitation.update({
           where: { id: invite.id },
@@ -255,6 +290,65 @@ export const authResolvers = {
       });
 
       return { token: tokenFor(user), user };
+    },
+
+    // A logged-in person accepts a second CLIENT code, for example after
+    // joining an office and later receiving a code for their own home.
+    acceptInvitation: async (_: unknown, { code }: any, ctx: Context) => {
+      const { user } = requireUser(ctx);
+
+      const invite = await ctx.prisma.invitation.findUnique({
+        where: { codeHash: hashCode(code) },
+      });
+      if (
+        !invite ||
+        invite.status !== 'PENDING' ||
+        invite.expiresAt < new Date() ||
+        invite.usedCount >= invite.maxUses ||
+        invite.companyId !== user.companyId ||
+        invite.role !== 'CLIENT' ||
+        !invite.clientId
+      ) {
+        throw fail('This code is invalid, expired, or not for your account');
+      }
+
+      await ctx.prisma.$transaction(async (tx) => {
+        await tx.clientUser.upsert({
+          where: {
+            userId_clientId: { userId: user.userId, clientId: invite.clientId! },
+          },
+          update: { isActive: true },
+          create: {
+            companyId: user.companyId,
+            userId: user.userId,
+            clientId: invite.clientId!,
+          },
+        });
+        const used = invite.usedCount + 1;
+        await tx.invitation.update({
+          where: { id: invite.id },
+          data: {
+            usedCount: used,
+            status: used >= invite.maxUses ? 'USED' : 'PENDING',
+          },
+        });
+      });
+
+      return ctx.prisma.user.findUniqueOrThrow({
+        where: { id: user.userId },
+      });
+    },
+
+    // Remove one client link without touching the person's other clients.
+    unlinkClientUser: async (_: unknown, { userId, clientId }: any, ctx: Context) => {
+      const { user } = requireUser(ctx);
+      if (!['OWNER', 'ENGINEER'].includes(user.role)) throw forbid();
+
+      const result = await ctx.prisma.clientUser.updateMany({
+        where: { userId, clientId, companyId: user.companyId },
+        data: { isActive: false },
+      });
+      return result.count > 0;
     },
   },
 };
