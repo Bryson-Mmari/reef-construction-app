@@ -10,6 +10,9 @@
     "start": "node dist/index.js",
     "super:create": "tsx scripts/createSuperAdmin.ts",
     "job:overdue": "tsx scripts/runOverdueJob.ts",
+    "test": "dotenv -e .env.test -- vitest run",
+    "test:watch": "dotenv -e .env.test -- vitest",
+    "test:db": "dotenv -e .env.test -- prisma migrate deploy",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio"
@@ -42,8 +45,10 @@
     "@types/node": "^26.6.12",
     "@types/node-cron": "^3.0.11",
     "@types/nodemailer": "^8.0.2",
+    "dotenv-cli": "^11.1.0",
     "prisma": "^6.19.3",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.4"
   }
 }

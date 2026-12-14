@@ -694,6 +694,30 @@ on the next request because the context reloads the company status. The audit lo
 edit or delete mutation; keep it append-only and use a database user without DELETE
 rights in production.
 
+## Testing
+
+The tests call the real GraphQL server in memory against a separate PostgreSQL test
+database, so they never touch development data. They cover company isolation, role
+permissions, the location check and the main flows.
+
+```bash
+# once: create the test database with PostGIS
+docker exec reef-construction-postgres psql -U postgres -c "CREATE DATABASE construction_test"
+docker exec reef-construction-postgres psql -U postgres -d construction_test -c "CREATE EXTENSION IF NOT EXISTS postgis"
+
+# once: create .env.test with its own DATABASE_URL (construction_test),
+# JWT secrets, STORAGE_DRIVER, LOCAL_UPLOAD_DIR and PUSH_ENABLED=false
+cp .env.example .env.test
+
+npm run test:db   # apply migrations to the test database
+npm test
+```
+
+`.env.test` points `DATABASE_URL` at a database whose name ends in `_test`. The setup
+file refuses to run on anything else, and truncates every table before each test file.
+Use `npm run test:watch` while developing, or `npm test -- tests/location.test.ts` for
+one file.
+
 ## Scripts
 
 | Script            | Purpose                          |
@@ -701,6 +725,9 @@ rights in production.
 | `npm run dev`     | Start with hot reload (tsx)      |
 | `npm run build`   | Compile TypeScript to `dist/`    |
 | `npm start`       | Run the compiled server          |
+| `npm test`        | Run the automated tests          |
+| `npm run test:watch` | Rerun the tests on save      |
+| `npm run test:db` | Apply migrations to the test database |
 | `npm run super:create` | Create a platform super admin |
 | `npm run job:overdue` | Run the overdue-task job once by hand |
 | `npm run db:migrate` | `prisma migrate dev`          |
@@ -712,6 +739,17 @@ rights in production.
 ```
 construction-api/
 ├── docker-compose.yml
+├── vitest.config.ts             test runner configuration
+├── tests/
+│   ├── setup.ts                 test database guard and table clearing
+│   ├── helpers/
+│   │   ├── server.ts            in-memory GraphQL caller
+│   │   └── factory.ts           test data factories
+│   ├── health.test.ts
+│   ├── isolation.test.ts        company isolation
+│   ├── permissions.test.ts      role permissions
+│   ├── location.test.ts         distance and location flags
+│   └── flows.test.ts            signing, reports, review, invitations
 ├── scripts/
 │   ├── createSuperAdmin.ts      one-time platform admin creation
 │   └── runOverdueJob.ts         run the overdue job once by hand
