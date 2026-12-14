@@ -7,6 +7,7 @@ import { typeDefs } from './graphql/typeDefs.js';
 import { resolvers } from './graphql/resolvers/index.js';
 import { buildContext, Context } from './context.js';
 import { fileRoutes } from './routes/files.js';
+import { startOverdueJob } from './jobs/overdue.js';
 
 const app = express();
 
@@ -24,4 +25,5 @@ app.use(
 const port = Number(process.env.PORT) || 4000;
 app.listen(port, () => {
   console.log(`API ready at http://localhost:${port}/graphql`);
+  startOverdueJob();
 });

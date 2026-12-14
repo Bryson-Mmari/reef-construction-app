@@ -6,6 +6,11 @@ import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { checkLocation } from '../../lib/locationCheck.js';
 import { assertFileInProject } from '../../storage/check.js';
+import { notifyLater } from '../../notifications/notify.js';
+import {
+  projectStaff,
+  companyOwners,
+} from '../../notifications/audience.js';
 
 const reportSchema = z.object({
   clientReportId: z.string().min(8).max(100),
@@ -97,7 +102,7 @@ export const reportResolvers = {
         receivedAt,
       });
 
-      return ctx.prisma.$transaction(async (tx) => {
+      const report = await ctx.prisma.$transaction(async (tx) => {
         const report = await tx.progressReport.create({
           data: {
             companyId: project.companyId,
@@ -138,6 +143,27 @@ export const reportResolvers = {
         }
         return report;
       });
+
+      const reviewers = [
+        ...(await projectStaff(project.id, ['SUPERVISOR', 'ENGINEER'])),
+        ...(await companyOwners(project.companyId)),
+      ];
+      const warn = !report.locationVerified;
+      notifyLater({
+        companyId: project.companyId,
+        userIds: reviewers,
+        excludeUserId: user.userId,
+        type: warn ? 'REPORT_UNVERIFIED' : 'REPORT_SUBMITTED',
+        title: warn ? 'Report needs a closer look' : 'New progress report',
+        body: warn
+          ? `${task.title} in ${project.name}: location could not be verified`
+          : `${task.title} in ${project.name}`,
+        projectId: project.id,
+        targetType: 'Report',
+        targetId: report.id,
+      });
+
+      return report;
     },
 
     // Supervisors and engineers decide on each report
@@ -159,7 +185,7 @@ export const reportResolvers = {
         throw new GraphQLError('A note is required for this decision');
       }
 
-      return ctx.prisma.$transaction(async (tx) => {
+      const updated = await ctx.prisma.$transaction(async (tx) => {
         const updated = await tx.progressReport.update({
           where: { id },
           data: {
@@ -178,6 +204,22 @@ export const reportResolvers = {
         }
         return updated;
       });
+
+      notifyLater({
+        companyId: report.companyId,
+        userIds: [report.authorId],
+        excludeUserId: user.userId,
+        type: 'REPORT_REVIEWED',
+        title: approve ? 'Report approved' : 'Report rejected',
+        body: note?.trim()
+          ? note.trim().slice(0, 140)
+          : 'Open the report to see details',
+        projectId: report.projectId,
+        targetType: 'Report',
+        targetId: report.id,
+      });
+
+      return updated;
     },
   },
 };

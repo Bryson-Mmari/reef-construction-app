@@ -73,6 +73,20 @@ export const typeDefs = `#graphql
     NO_LOCATION
   }
 
+  enum NotificationType {
+    TASK_ASSIGNED
+    REPORT_SUBMITTED
+    REPORT_UNVERIFIED
+    REPORT_REVIEWED
+    DOCUMENT_SENT
+    DOCUMENT_SIGNED
+    DOCUMENT_REJECTED
+    PHASE_CHANGED
+    TASK_OVERDUE
+    INVITE_ACCEPTED
+    BUDGET_EXCEEDED
+  }
+
   type Query {
     health: String!
     me: User
@@ -90,6 +104,9 @@ export const typeDefs = `#graphql
     expenses(projectId: ID!, skip: Int, take: Int): [Expense!]!
     documents(projectId: ID!, category: DocumentCategory, includeOld: Boolean): [Document!]!
     mySessions: [DeviceSession!]!
+    notifications(unreadOnly: Boolean, skip: Int, take: Int): NotificationPage!
+    unreadCount: Int!
+    notificationSettings: [NotificationSetting!]!
   }
 
   type User {
@@ -262,6 +279,28 @@ export const typeDefs = `#graphql
     deviceName: String
     lastUsedAt: String
     createdAt: String!
+  }
+
+  type Notification {
+    id: ID!
+    type: NotificationType!
+    title: String!
+    body: String!
+    projectId: ID
+    targetType: String
+    targetId: String
+    readAt: String
+    createdAt: String!
+  }
+
+  type NotificationPage {
+    items: [Notification!]!
+    unreadCount: Int!
+  }
+
+  type NotificationSetting {
+    type: NotificationType!
+    push: Boolean!
   }
 
   type PlatformOverview {
@@ -471,6 +510,11 @@ export const typeDefs = `#graphql
     logout(refreshToken: String!): Boolean!
     revokeSession(id: ID!): Boolean!
     logoutAllDevices: Boolean!
+    registerDevice(deviceId: String!, token: String!, platform: String!): Boolean!
+    unregisterDevice(deviceId: String!): Boolean!
+    markNotificationRead(id: ID!): Boolean!
+    markAllNotificationsRead: Boolean!
+    setNotificationSetting(type: NotificationType!, push: Boolean!): NotificationSetting!
   }
 
   extend type Query {

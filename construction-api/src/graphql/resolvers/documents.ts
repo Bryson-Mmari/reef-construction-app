@@ -5,6 +5,12 @@ import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { assertFileInProject } from '../../storage/check.js';
+import { notifyLater } from '../../notifications/notify.js';
+import {
+  projectClientUsers,
+  projectStaff,
+  companyOwners,
+} from '../../notifications/audience.js';
 
 // Allowed status moves: who may do them is checked below.
 const NEXT: Record<string, string[]> = {
@@ -147,6 +153,37 @@ export const documentResolvers = {
           signedAt: status === 'SIGNED' ? new Date() : null,
         },
       });
+
+      if (status === 'SENT') {
+        notifyLater({
+          companyId: project.companyId,
+          userIds: await projectClientUsers(project.id),
+          type: 'DOCUMENT_SENT',
+          title: 'A document needs your signature',
+          body: `${d.title} for ${project.name}`,
+          projectId: project.id,
+          targetType: 'Document',
+          targetId: d.id,
+        });
+      }
+
+      if (status === 'SIGNED' || status === 'REJECTED') {
+        notifyLater({
+          companyId: project.companyId,
+          userIds: [
+            ...(await projectStaff(project.id, ['ENGINEER'])),
+            ...(await companyOwners(project.companyId)),
+          ],
+          excludeUserId: user.userId,
+          type: status === 'SIGNED' ? 'DOCUMENT_SIGNED' : 'DOCUMENT_REJECTED',
+          title: status === 'SIGNED' ? 'Document signed' : 'Document rejected',
+          body: `${d.title} for ${project.name}`,
+          projectId: project.id,
+          targetType: 'Document',
+          targetId: d.id,
+        });
+      }
+
       return {
         ...d,
         signedAt: d.signedAt?.toISOString() ?? null,

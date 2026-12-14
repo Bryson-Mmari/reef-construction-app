@@ -98,6 +98,20 @@ enum InviteStatus {
   EXPIRED
 }
 
+enum NotificationType {
+  TASK_ASSIGNED
+  REPORT_SUBMITTED
+  REPORT_UNVERIFIED
+  REPORT_REVIEWED
+  DOCUMENT_SENT
+  DOCUMENT_SIGNED
+  DOCUMENT_REJECTED
+  PHASE_CHANGED
+  TASK_OVERDUE
+  INVITE_ACCEPTED
+  BUDGET_EXCEEDED
+}
+
 // ---------- Company and users ----------
 
 model Company {
@@ -141,6 +155,10 @@ model User {
   invitesCreated Invitation[]     @relation("InviteCreator")
   expenses       Expense[]
   refreshTokens  RefreshToken[]
+
+  notifications           Notification[]
+  deviceTokens            DeviceToken[]
+  notificationPreferences NotificationPreference[]
 
   @@unique([companyId, email])
   @@unique([companyId, phone])
@@ -363,6 +381,7 @@ model Task {
   priority        Int        @default(2) // 1 high, 2 normal, 3 low
   progressPercent Int        @default(0) // latest approved progress
   dueDate     DateTime?
+  overdueNotifiedAt DateTime? // set by the overdue job so it notifies once
   createdAt   DateTime   @default(now())
 
   project  Project        @relation(fields: [projectId], references: [id])
@@ -530,5 +549,54 @@ model StoredFile {
   createdAt    DateTime @default(now())
 
   @@index([companyId, projectId])
+}
+
+// ---------- Notifications ----------
+
+model Notification {
+  id         String           @id @default(uuid())
+  companyId  String
+  userId     String
+  type       NotificationType
+  title      String
+  body       String
+  projectId  String?
+  targetType String? // Task, Report, Document, Project, Budget
+  targetId   String?
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@index([companyId])
+}
+
+model DeviceToken {
+  id         String   @id @default(uuid())
+  userId     String
+  companyId  String
+  deviceId   String // the same device ID used for login sessions
+  token      String   @unique // Firebase registration token
+  platform   String // android or ios
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, deviceId])
+  @@index([userId])
+}
+
+model NotificationPreference {
+  id     String           @id @default(uuid())
+  userId String
+  type   NotificationType
+  push   Boolean          @default(true)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, type])
 }
 
