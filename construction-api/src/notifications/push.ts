@@ -8,13 +8,21 @@ let ready = false;
 const init = () => {
   if (ready) return true;
   if (process.env.PUSH_ENABLED !== 'true') return false;
+
+  // Hosts without secret files can pass the whole JSON as an env variable.
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   const path = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!path || !fs.existsSync(path)) {
-    console.warn('Push disabled: Firebase service account file not found');
+  if (!raw && (!path || !fs.existsSync(path))) {
+    console.warn('Push disabled: Firebase service account not configured');
     return false;
   }
+
   initializeApp({
-    credential: cert(JSON.parse(fs.readFileSync(path, 'utf8'))),
+    credential: cert(
+      raw
+        ? JSON.parse(raw)
+        : JSON.parse(fs.readFileSync(path as string, 'utf8'))
+    ),
   });
   ready = true;
   return true;

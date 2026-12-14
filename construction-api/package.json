@@ -6,8 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "prisma generate && tsc",
     "start": "node dist/index.js",
+    "migrate:deploy": "prisma migrate deploy",
     "super:create": "tsx scripts/createSuperAdmin.ts",
     "job:overdue": "tsx scripts/runOverdueJob.ts",
     "test": "dotenv -e .env.test -- vitest run",
@@ -38,6 +39,7 @@
     "node-cron": "^4.6.0",
     "nodemailer": "^10.6.7",
     "pdfkit": "^0.21.0",
+    "prisma": "^6.19.3",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
@@ -53,9 +55,11 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
     "dotenv-cli": "^11.1.0",
-    "prisma": "^6.19.3",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vitest": "^5.0.4"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

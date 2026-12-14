@@ -6,6 +6,7 @@ import depthLimit from 'graphql-depth-limit';
 import { typeDefs } from './graphql/typeDefs.js';
 import { resolvers } from './graphql/resolvers/index.js';
 import { buildContext, Context } from './context.js';
+import { prisma } from './lib/prisma.js';
 import { fileRoutes } from './routes/files.js';
 import { reportRoutes } from './routes/reports.js';
 import { startOverdueJob } from './jobs/overdue.js';
@@ -39,6 +40,16 @@ await server.start();
 app.disable('x-powered-by');
 app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0);
 
+// Health check for the hosting platform and uptime monitors
+app.get('/healthz', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ ok: true });
+  } catch {
+    res.status(503).json({ ok: false });
+  }
+});
+
 // In development, skip the strict headers so the Apollo explorer works
 if (isProd) app.use(securityHeaders);
 app.use(corsPolicy);
@@ -61,7 +72,18 @@ app.use((err: any, _req: any, res: any, _next: any) => {
 });
 
 const port = Number(process.env.PORT) || 4000;
-app.listen(port, () => {
+const httpServer = app.listen(port, () => {
   console.log(`API ready at http://localhost:${port}/graphql`);
   startOverdueJob();
 });
+
+// Finish open requests before exiting, so a new version replaces this one cleanly.
+const stop = async () => {
+  httpServer.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10_000).unref();
+};
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);
