@@ -110,7 +110,8 @@ model Company {
 model User {
   id           String   @id @default(uuid())
   companyId    String
-  fullName     String
+  firstName    String
+  lastName     String
   phone        String?
   email        String?
   passwordHash String? // optional, because Google users have no password
