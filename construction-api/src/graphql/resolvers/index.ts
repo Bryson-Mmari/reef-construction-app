@@ -1,10 +1,13 @@
 import { Context } from '../../context.js';
 import { authResolvers } from './auth.js';
 import { healthResolvers } from './health.js';
+import { projectResolvers } from './projects.js';
+import { expenseResolvers } from './expenses.js';
 
 export const resolvers = {
   Query: {
     ...healthResolvers.Query,
+    ...projectResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -14,5 +17,7 @@ export const resolvers = {
   },
   Mutation: {
     ...authResolvers.Mutation,
+    ...expenseResolvers.Mutation,
   },
+  Project: projectResolvers.Project,
 };

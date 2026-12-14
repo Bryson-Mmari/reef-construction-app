@@ -84,8 +84,9 @@ Authentication follows the auth guide:
 - Owners and engineers create short invitation codes (`createInvitation`); only the
   SHA-256 hash of the code is stored. New people join with `joinWithCode`, and can
   optionally be scoped to one project.
-- Every authenticated request carries a JWT with `userId`, `companyId` and `role`, which
-  `src/context.ts` resolves for the resolvers.
+- Every authenticated request carries a JWT with `userId`, `companyId`, `role` and a
+  `companyWide` hint. `src/context.ts` reloads the user from the database and builds the
+  CASL ability for each request (see section 5).
 
 ### Google sign-in
 
@@ -149,6 +150,60 @@ mutation {
 The worker's `companyId` must match the owner's. Log in with the worker's phone and
 password, and reusing the same code must fail with an invalid/expired message.
 
+## 5. Permissions (CASL)
+
+Every request builds a CASL ability from the database, so role changes, deactivation,
+project assignments and company-wide access take effect on the next request without
+issuing a new token. The JWT still carries `userId`, `companyId`, `role` and a
+`companyWide` hint, but `src/context.ts` reloads the user and ignores the hints for
+permission decisions.
+
+Rules live in `src/abilities/defineAbility.ts`:
+
+| Role | Access |
+| --- | --- |
+| `OWNER` | everything in the company |
+| `ACCOUNTANT` with company-wide access | all company projects, budgets and expenses |
+| `ACCOUNTANT` | assigned projects, budgets and expenses |
+| `ENGINEER` | assigned projects: documents, stages, budget lines; can invite into them |
+| `SUPERVISOR` | assigned projects: tasks and reports; no budget amounts |
+| `WORKER` | own tasks and reports; no budget amounts |
+| `CLIENT` | own projects, stages, approved reports and signed documents; no budgets |
+
+List resolvers filter with `accessibleBy`, and single actions use `ability.can` (see
+`src/abilities/guard.ts`, `src/graphql/resolvers/projects.ts` and `expenses.ts`). Every
+rule includes the company ID, so no role can read across companies. `Project.totalBudget`
+is nullable and returns `null` for supervisors, workers and clients.
+
+```graphql
+query {
+  projects { id name totalBudget }
+  tasks { id title status projectId }
+}
+```
+
+Owners can let an accountant see the whole company, and accountants can record expenses:
+
+```graphql
+mutation {
+  setCompanyWideAccess(userId: "ACCOUNTANT-USER-ID", enabled: true) {
+    id companyWideAccess
+  }
+}
+
+mutation {
+  addExpense(input: {
+    projectId: "PROJECT-ID"
+    amount: 125000
+    description: "Cement"
+    spentOn: "2026-12-14"
+  }) { id projectId amount }
+}
+```
+
+Engineers can only invite into projects they are assigned to, and only owners can
+cancel invitations under the current rules.
+
 ## Scripts
 
 | Script            | Purpose                          |
@@ -169,24 +224,33 @@ construction-api/
 │   ├── schema.prisma
 │   └── migrations/
 │       ├── ..._init/
-│       └── ..._postgis_and_rls/
+│       ├── ..._postgis_and_rls/
+│       └── ...
 └── src/
     ├── index.ts                 server entry point
-    ├── context.ts               request context (user, company, prisma)
+    ├── context.ts               request context (loads user + CASL ability)
+    ├── abilities/
+    │   ├── defineAbility.ts     role rules
+    │   └── guard.ts             requireUser / forbid helpers
     ├── graphql/
     │   ├── typeDefs.ts          GraphQL schema
     │   └── resolvers/
     │       ├── index.ts         merged resolvers
+    │       ├── auth.ts          auth and invitations
+    │       ├── projects.ts      projects, tasks, totalBudget field
+    │       ├── expenses.ts      addExpense single-action check
     │       └── health.ts        first test query
     └── lib/
         ├── prisma.ts            single Prisma client
-        └── auth.ts              token and password helpers
+        ├── auth.ts              token and password helpers
+        ├── invite.ts            invitation code helpers
+        └── google.ts            Google ID token verification
 ```
 
 ## Next steps
 
-1. Authentication: phone/password login, Google sign-in, invitation codes.
-2. CASL permissions per role, enforced in every resolver.
-3. Projects, clients, documents and budgets.
-4. Stages, tasks and progress reports with location verification.
-5. Flutter mobile app and Nuxt dashboard.
+1. Clients, documents, budgets and the document library, using the guard and
+   `accessibleBy` in every resolver.
+2. Upload link flow for photos and files.
+3. Stages, tasks and progress reports with location verification.
+4. Flutter mobile app and Nuxt dashboard.
