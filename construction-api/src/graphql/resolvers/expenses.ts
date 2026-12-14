@@ -4,6 +4,7 @@ import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { toDecimal } from '../../lib/money.js';
+import { assertFileInProject } from '../../storage/check.js';
 
 export const expenseResolvers = {
   Query: {
@@ -64,6 +65,14 @@ export const expenseResolvers = {
         if (!line) {
           throw new GraphQLError('Budget line not found in this project');
         }
+      }
+
+      if (input.receiptUrl) {
+        await assertFileInProject(
+          input.receiptUrl,
+          project.companyId,
+          project.id
+        );
       }
 
       const e = await ctx.prisma.expense.create({

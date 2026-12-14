@@ -6,6 +6,7 @@ import { expressMiddleware } from '@apollo/server/express4';
 import { typeDefs } from './graphql/typeDefs.js';
 import { resolvers } from './graphql/resolvers/index.js';
 import { buildContext, Context } from './context.js';
+import { fileRoutes } from './routes/files.js';
 
 const app = express();
 
@@ -13,6 +14,7 @@ const server = new ApolloServer<Context>({ typeDefs, resolvers });
 await server.start();
 
 app.use(cors());
+app.use('/files', cors(), fileRoutes);
 app.use(
   '/graphql',
   express.json({ limit: '2mb' }),

@@ -19,6 +19,10 @@ cp .env.example .env
 It is git-ignored; never commit it. Give `SUPER_JWT_SECRET` a different random value from
 `JWT_SECRET`.
 
+File uploads use `STORAGE_DRIVER` (`local` by default), `LOCAL_UPLOAD_DIR`
+(`./uploads`), `MAX_FILE_MB` (25) and `MAX_VIDEO_MB` (150). The upload folder is
+git-ignored.
+
 ## 2. Database
 
 ```bash
@@ -53,6 +57,8 @@ npx prisma studio     # optional: browse the tables
     with GiST indexes, backfilled from `siteLat`/`siteLng` and `captureLat`/`captureLng`.
   - `app_company_id()` helper plus row-level security policies on every table that has a
     `companyId`, using the `app.company_id` setting.
+- `stored_files` / `stored_file_rls` — the upload registry and its tenant-isolation
+  policy.
 
 Row-level security is a second lock behind the server-side company filter. The database
 user in `.env` is the schema owner/superuser, which bypasses RLS; RLS applies when the API
@@ -379,7 +385,7 @@ mutation {
     budgetLineId: "LINE-ID"
     amount: "1250.50"
     description: "Cement delivery"
-    receiptUrl: "https://example.com/receipt.pdf"
+    receiptUrl: "COMPANY-ID/PROJECT-ID/receipts/UUID.pdf"
     spentOn: "2026-12-16T09:00:00.000Z"
   }) { id amount description }
 }
@@ -398,7 +404,7 @@ mutation {
     projectId: "PROJECT-ID"
     category: CONTRACT
     title: "Main contract"
-    fileUrl: "https://example.com/contract-v1.pdf"
+    fileUrl: "COMPANY-ID/PROJECT-ID/documents/UUID.pdf"
   }) { id version status isCurrent }
 }
 
@@ -413,10 +419,71 @@ mutation { changeDocumentStatus(id: "DOCUMENT-ID", status: SIGNED) { id status s
 ```
 
 Staff move a document from `DRAFT` to `SENT`. A linked client can see sent and signed
-documents, then sign or reject the sent one; clients never see drafts. Upload links for
-cloud storage are the next step, so any web address works as `fileUrl` for now.
+documents, then sign or reject the sent one; clients never see drafts. The `fileUrl`
+value is the storage key returned by the upload endpoint, described in the next
+section.
 
-## 8. Super admin (platform)
+## 8. File storage
+
+Files go to `POST /files/upload` as multipart form data, separate from GraphQL. The
+server checks the login, the project permission, the real file content and the size,
+then stores the file through a driver and returns a storage key.
+
+| Field       | Value                                              |
+| ----------- | -------------------------------------------------- |
+| `file`      | the file itself                                    |
+| `kind`      | `document`, `receipt`, `photo` or `video`          |
+| `projectId` | the project the file belongs to                    |
+
+```bash
+curl -X POST http://localhost:4000/files/upload \
+  -H "Authorization: Bearer TOKEN" \
+  -F "kind=document" \
+  -F "projectId=PROJECT-ID" \
+  -F "file=@contract.pdf"
+```
+
+The response holds the key:
+
+```json
+{ "fileUrl": "COMPANY-ID/PROJECT-ID/documents/UUID.pdf", "contentType": "application/pdf", "sizeBytes": 41234 }
+```
+
+Send that key as `fileUrl` in `uploadDocument` or as `receiptUrl` in `addExpense`.
+The API rejects a key that belongs to another project or company:
+
+```graphql
+mutation {
+  uploadDocument(input: {
+    projectId: "PROJECT-ID"
+    category: CONTRACT
+    title: "Main contract"
+    fileUrl: "COMPANY-ID/PROJECT-ID/documents/UUID.pdf"
+  }) { id fileUrl status }
+}
+```
+
+Open a file through the download endpoint with the same login token. Files are never
+public:
+
+```bash
+curl "http://localhost:4000/files/download?key=COMPANY-ID/PROJECT-ID/documents/UUID.pdf" \
+  -H "Authorization: Bearer TOKEN" \
+  --output contract.pdf
+```
+
+Downloads use the project read rules, so a client can open files of their projects, a
+worker only files of projects they belong to, and another company always gets `404`.
+The stored key contains random UUIDs, and the local driver refuses keys that escape the
+upload folder. File types are detected from content: a renamed text file is refused.
+
+The database keeps one `StoredFile` row per upload with its company, project, key, kind
+and driver. Because the row stores a key rather than a full address, moving to cloud
+storage later needs no document, expense or report changes. The S3 driver and migration
+script are described in `DOCS/File Storage Guide Local Now, Cloud Later.md`; while the
+API is local, back up the `uploads` folder with the database.
+
+## 9. Super admin (platform)
 
 Super admins live in their own table with no company, so a normal user can never become
 one through the normal user table. They sign in with `superLogin` against
@@ -519,6 +586,15 @@ construction-api/
 └── src/
     ├── index.ts                 server entry point
     ├── context.ts               request context (user, ability, super admin)
+    ├── routes/
+    │   └── files.ts             upload and download REST endpoints
+    ├── storage/
+    │   ├── index.ts             picks the driver from STORAGE_DRIVER
+    │   ├── types.ts             StorageDriver interface
+    │   ├── local.ts             local disk driver
+    │   ├── s3.ts                cloud driver (stub until the move)
+    │   ├── rules.ts             kind, size and content checks
+    │   └── check.ts             key belongs to this project
     ├── abilities/
     │   ├── defineAbility.ts     role rules
     │   └── guard.ts             requireUser / forbid helpers
@@ -548,6 +624,8 @@ construction-api/
 
 ## Next steps
 
-1. Upload link flow for photos and files with cloud storage.
-2. Stages, tasks and progress reports with location verification.
-3. Flutter mobile app and Nuxt dashboard.
+1. Stages, tasks and progress reports with location verification, using the upload route
+   for photos and videos.
+2. Flutter mobile app and Nuxt dashboard.
+3. Cloud storage move with the S3 driver and `scripts/migrateFilesToCloud.ts` from the
+   file storage guide.
