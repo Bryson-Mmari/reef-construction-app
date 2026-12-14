@@ -1,39 +1,89 @@
+import { GraphQLError } from 'graphql';
 import { subject } from '@casl/ability';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
+import { loadProject } from '../../lib/projectAccess.js';
+import { toDecimal } from '../../lib/money.js';
 
 export const expenseResolvers = {
+  Query: {
+    expenses: async (
+      _: unknown,
+      { projectId, skip = 0, take = 50 }: any,
+      ctx: Context
+    ) => {
+      const { ability } = requireUser(ctx);
+      const project = await loadProject(ctx, projectId);
+      if (
+        !ability.can(
+          'read',
+          subject('Expense', {
+            companyId: project.companyId,
+            projectId: project.id,
+          } as any)
+        )
+      ) {
+        throw forbid();
+      }
+
+      const rows = await ctx.prisma.expense.findMany({
+        where: { projectId: project.id, companyId: project.companyId },
+        orderBy: { spentOn: 'desc' },
+        skip,
+        take: Math.min(take, 100),
+      });
+      return rows.map((e) => ({
+        ...e,
+        amount: e.amount.toString(),
+        spentOn: e.spentOn.toISOString(),
+        createdAt: e.createdAt.toISOString(),
+      }));
+    },
+  },
+
   Mutation: {
-    // Single-action check: the ability must allow creating an expense on
-    // the project the caller names.
     addExpense: async (_: unknown, { input }: any, ctx: Context) => {
       const { user, ability } = requireUser(ctx);
+      const project = await loadProject(ctx, input.projectId);
+      if (
+        !ability.can(
+          'create',
+          subject('Expense', {
+            companyId: project.companyId,
+            projectId: project.id,
+          } as any)
+        )
+      ) {
+        throw forbid();
+      }
 
-      // Never trust a project ID from the client: it must belong to the
-      // caller's company, otherwise a foreign project could be stamped with
-      // the caller's companyId and slip past the ability check.
-      const project = await ctx.prisma.project.findFirst({
-        where: { id: input.projectId, companyId: user.companyId },
-      });
-      if (!project) throw forbid();
+      if (input.budgetLineId) {
+        const line = await ctx.prisma.budgetLine.findFirst({
+          where: { id: input.budgetLineId, projectId: project.id },
+        });
+        if (!line) {
+          throw new GraphQLError('Budget line not found in this project');
+        }
+      }
 
-      const candidate = subject('Expense', {
-        companyId: project.companyId,
-        projectId: project.id,
-      } as any);
-      if (!ability.can('create', candidate)) throw forbid();
-
-      return ctx.prisma.expense.create({
+      const e = await ctx.prisma.expense.create({
         data: {
-          companyId: project.companyId,
+          companyId: user.companyId,
           projectId: project.id,
           budgetLineId: input.budgetLineId ?? null,
-          amount: input.amount,
+          amount: toDecimal(input.amount),
           description: input.description,
+          receiptUrl: input.receiptUrl ?? null,
           spentOn: new Date(input.spentOn),
           recordedById: user.userId,
         },
       });
+      return {
+        ...e,
+        amount: e.amount.toString(),
+        spentOn: e.spentOn.toISOString(),
+        createdAt: e.createdAt.toISOString(),
+      };
     },
   },
 };

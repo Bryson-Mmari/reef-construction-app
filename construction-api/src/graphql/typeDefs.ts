@@ -23,6 +23,28 @@ export const typeDefs = `#graphql
     COMPLETED
   }
 
+  enum ClientType {
+    PERSON
+    COMPANY
+  }
+
+  enum DocumentCategory {
+    BLUEPRINT
+    MEASUREMENT
+    QUOTATION
+    BUDGET
+    CONTRACT
+    PERMIT
+    OTHER
+  }
+
+  enum DocumentStatus {
+    DRAFT
+    SENT
+    SIGNED
+    REJECTED
+  }
+
   enum WorkStatus {
     NOT_STARTED
     IN_PROGRESS
@@ -36,6 +58,11 @@ export const typeDefs = `#graphql
     projects: [Project!]!
     project(id: ID!): Project
     tasks: [Task!]!
+    clients(search: String): [Client!]!
+    client(id: ID!): Client
+    budgetSummary(projectId: ID!): BudgetSummary!
+    expenses(projectId: ID!, skip: Int, take: Int): [Expense!]!
+    documents(projectId: ID!, category: DocumentCategory, includeOld: Boolean): [Document!]!
     mySessions: [DeviceSession!]!
   }
 
@@ -56,6 +83,17 @@ export const typeDefs = `#graphql
     isActive: Boolean!
   }
 
+  type Client {
+    id: ID!
+    companyId: ID!
+    type: ClientType!
+    name: String!
+    phone: String
+    email: String
+    address: String
+    projectCount: Int!
+  }
+
   type Project {
     id: ID!
     companyId: ID!
@@ -64,12 +102,52 @@ export const typeDefs = `#graphql
     type: ProjectType!
     phase: ProjectPhase!
     description: String
+    client: Client!
     siteLat: Float!
     siteLng: Float!
     siteRadiusM: Int!
-    totalBudget: Float
+    totalBudget: String
+    spentTotal: String
     startDate: String
     endDate: String
+    signedAt: String
+    members: [ProjectMember!]!
+    progressPercent: Int!
+    createdAt: String!
+  }
+
+  type ProjectMember {
+    id: ID!
+    role: Role!
+    user: User!
+  }
+
+  type BudgetLine {
+    id: ID!
+    category: String!
+    description: String
+    plannedAmount: String!
+    spentAmount: String!
+    remaining: String!
+    stageId: ID
+  }
+
+  type BudgetSummary {
+    totalBudget: String!
+    totalPlanned: String!
+    totalSpent: String!
+    unallocated: String!
+    lines: [BudgetLine!]!
+  }
+
+  type Document {
+    id: ID!
+    category: DocumentCategory!
+    title: String!
+    version: Int!
+    fileUrl: String!
+    status: DocumentStatus!
+    isCurrent: Boolean!
     signedAt: String
     createdAt: String!
   }
@@ -92,8 +170,9 @@ export const typeDefs = `#graphql
     companyId: ID!
     projectId: ID!
     budgetLineId: ID
-    amount: Float!
+    amount: String!
     description: String!
+    receiptUrl: String
     spentOn: String!
     recordedById: ID!
     createdAt: String!
@@ -203,12 +282,49 @@ export const typeDefs = `#graphql
     daysValid: Int
   }
 
-  input AddExpenseInput {
+  input ClientInput {
+    type: ClientType!
+    name: String!
+    phone: String
+    email: String
+    address: String
+  }
+
+  input ProjectInput {
+    clientId: ID!
+    name: String!
+    type: ProjectType!
+    description: String
+    siteLat: Float!
+    siteLng: Float!
+    siteRadiusM: Int
+    totalBudget: String!
+    startDate: String
+    endDate: String
+  }
+
+  input BudgetLineInput {
+    projectId: ID!
+    stageId: ID
+    category: String!
+    description: String
+    plannedAmount: String!
+  }
+
+  input ExpenseInput {
     projectId: ID!
     budgetLineId: ID
-    amount: Float!
+    amount: String!
     description: String!
+    receiptUrl: String
     spentOn: String!
+  }
+
+  input DocumentInput {
+    projectId: ID!
+    category: DocumentCategory!
+    title: String!
+    fileUrl: String!
   }
 
   type Mutation {
@@ -221,7 +337,18 @@ export const typeDefs = `#graphql
     acceptInvitation(code: String!): User!
     unlinkClientUser(userId: ID!, clientId: ID!): Boolean!
     setCompanyWideAccess(userId: ID!, enabled: Boolean!): User!
-    addExpense(input: AddExpenseInput!): Expense!
+    createClient(input: ClientInput!): Client!
+    updateClient(id: ID!, input: ClientInput!): Client!
+    createProject(input: ProjectInput!): Project!
+    updateProject(id: ID!, input: ProjectInput!): Project!
+    changeProjectPhase(id: ID!, phase: ProjectPhase!): Project!
+    addProjectMember(projectId: ID!, userId: ID!): ProjectMember!
+    removeProjectMember(projectId: ID!, userId: ID!): Boolean!
+    createBudgetLine(input: BudgetLineInput!): BudgetLine!
+    changeBudgetLine(id: ID!, newAmount: String!, reason: String!): BudgetLine!
+    addExpense(input: ExpenseInput!): Expense!
+    uploadDocument(input: DocumentInput!): Document!
+    changeDocumentStatus(id: ID!, status: DocumentStatus!): Document!
     refreshSession(refreshToken: String!, device: DeviceInput!): AuthPayload!
     logout(refreshToken: String!): Boolean!
     revokeSession(id: ID!): Boolean!

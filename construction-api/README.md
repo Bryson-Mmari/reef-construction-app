@@ -209,7 +209,7 @@ Rules live in `src/abilities/defineAbility.ts`:
 | `ENGINEER` | assigned projects: documents, stages, budget lines; can invite into them |
 | `SUPERVISOR` | assigned projects: tasks and reports; no budget amounts |
 | `WORKER` | own tasks and reports; no budget amounts |
-| `CLIENT` | projects of every linked client; stages, approved reports and signed documents; no budgets |
+| `CLIENT` | projects of every linked client; stages, approved reports and sent or signed documents; no budgets |
 
 List resolvers filter with `accessibleBy`, and single actions use `ability.can` (see
 `src/abilities/guard.ts`, `src/graphql/resolvers/projects.ts` and `expenses.ts`). Every
@@ -235,7 +235,7 @@ mutation {
 mutation {
   addExpense(input: {
     projectId: "PROJECT-ID"
-    amount: 125000
+    amount: "125000"
     description: "Cement"
     spentOn: "2026-12-14"
   }) { id projectId amount }
@@ -282,7 +282,141 @@ mutation {
 `projects` returns the projects of every active link, which the app groups by client
 name.
 
-## 7. Super admin (platform)
+## 7. Clients, projects, budgets and documents
+
+Money is stored as `Decimal` and sent as a string, so values are exact: `totalBudget`,
+`plannedAmount`, `spentAmount` and `remaining` are all strings. `Project.totalBudget`
+and `spentTotal` are `null` for supervisors, workers and clients.
+
+### Clients
+
+Owners and engineers create and edit clients. Owners, engineers, company-wide
+accountants and linked client logins can read them.
+
+```graphql
+query { clients(search: "acme") { id type name phone projectCount } }
+
+mutation {
+  createClient(input: {
+    type: COMPANY
+    name: "Acme Holdings"
+    phone: "+255700000001"
+    email: "office@acme.example"
+    address: "Dar es Salaam"
+  }) { id name }
+}
+```
+
+### Projects and members
+
+Creating a project adds the creator as a member, so an engineer can see their own
+projects immediately. The project client must belong to the same company.
+
+```graphql
+mutation {
+  createProject(input: {
+    clientId: "CLIENT-ID"
+    name: "Acme House"
+    type: HOUSE
+    siteLat: -6.7924
+    siteLng: 39.2083
+    siteRadiusM: 250
+    totalBudget: "10000000.00"
+    startDate: "2026-12-15"
+    endDate: "2027-06-30"
+  }) {
+    id phase totalBudget spentTotal progressPercent
+    client { id name }
+    members { role user { id firstName lastName } }
+  }
+}
+```
+
+`changeProjectPhase` moves one phase at a time. Moving to `CONSTRUCTION` requires a
+current signed `CONTRACT` document. Owners and engineers add or remove members:
+
+```graphql
+mutation { addProjectMember(projectId: "PROJECT-ID", userId: "USER-ID") { id role user { id } } }
+mutation { removeProjectMember(projectId: "PROJECT-ID", userId: "USER-ID") }
+```
+
+### Budget lines, changes and expenses
+
+Planned lines may not add up to more than the project's total budget. Every change
+keeps the old amount and a required reason.
+
+```graphql
+mutation {
+  createBudgetLine(input: {
+    projectId: "PROJECT-ID"
+    category: "materials"
+    description: "Cement and sand"
+    plannedAmount: "3000000"
+  }) { id plannedAmount spentAmount remaining }
+}
+
+query {
+  budgetSummary(projectId: "PROJECT-ID") {
+    totalBudget totalPlanned totalSpent unallocated
+    lines { id category plannedAmount spentAmount remaining }
+  }
+}
+
+mutation {
+  changeBudgetLine(id: "LINE-ID", newAmount: "3500000", reason: "Extra cement") {
+    id plannedAmount
+  }
+}
+```
+
+An expense linked to a line counts towards its spending. Overspending is allowed,
+because real sites overspend; the summary simply shows a negative remaining amount.
+
+```graphql
+mutation {
+  addExpense(input: {
+    projectId: "PROJECT-ID"
+    budgetLineId: "LINE-ID"
+    amount: "1250.50"
+    description: "Cement delivery"
+    receiptUrl: "https://example.com/receipt.pdf"
+    spentOn: "2026-12-16T09:00:00.000Z"
+  }) { id amount description }
+}
+
+query { expenses(projectId: "PROJECT-ID", skip: 0, take: 50) { id amount spentOn } }
+```
+
+### Documents and signing
+
+Uploading the same title and category again creates the next version and retires the
+old one. A signed document cannot be replaced.
+
+```graphql
+mutation {
+  uploadDocument(input: {
+    projectId: "PROJECT-ID"
+    category: CONTRACT
+    title: "Main contract"
+    fileUrl: "https://example.com/contract-v1.pdf"
+  }) { id version status isCurrent }
+}
+
+query {
+  documents(projectId: "PROJECT-ID", category: CONTRACT, includeOld: false) {
+    id title version status isCurrent signedAt
+  }
+}
+
+mutation { changeDocumentStatus(id: "DOCUMENT-ID", status: SENT) { id status } }
+mutation { changeDocumentStatus(id: "DOCUMENT-ID", status: SIGNED) { id status signedAt } }
+```
+
+Staff move a document from `DRAFT` to `SENT`. A linked client can see sent and signed
+documents, then sign or reject the sent one; clients never see drafts. Upload links for
+cloud storage are the next step, so any web address works as `fileUrl` for now.
+
+## 8. Super admin (platform)
 
 Super admins live in their own table with no company, so a normal user can never become
 one through the normal user table. They sign in with `superLogin` against
@@ -393,8 +527,11 @@ construction-api/
     │   └── resolvers/
     │       ├── index.ts         merged resolvers
     │       ├── auth.ts          auth and invitations
-    │       ├── projects.ts      projects, tasks, totalBudget field
-    │       ├── expenses.ts      addExpense single-action check
+    │       ├── clients.ts       client records and project counts
+    │       ├── projects.ts      projects, members, phases and fields
+    │       ├── budget.ts        budget lines, changes and summary
+    │       ├── expenses.ts      expenses per project
+    │       ├── documents.ts     document versions and signing
     │       ├── superAdmin.ts    platform dashboard and audit log
     │       └── health.ts        first test query
     └── lib/
@@ -402,6 +539,8 @@ construction-api/
         ├── auth.ts              token and password helpers
         ├── session.ts           refresh token rotation per device
         ├── mail.ts              SMTP or console mail during development
+        ├── money.ts             Decimal parsing and amount checks
+        ├── projectAccess.ts     project visibility check for actions
         ├── audit.ts             super admin guard and audit writer
         ├── invite.ts            invitation code helpers
         └── google.ts            Google ID token verification
@@ -409,8 +548,6 @@ construction-api/
 
 ## Next steps
 
-1. Clients, documents, budgets and the document library, using the guard and
-   `accessibleBy` in every resolver.
-2. Upload link flow for photos and files.
-3. Stages, tasks and progress reports with location verification.
-4. Flutter mobile app and Nuxt dashboard.
+1. Upload link flow for photos and files with cloud storage.
+2. Stages, tasks and progress reports with location verification.
+3. Flutter mobile app and Nuxt dashboard.
