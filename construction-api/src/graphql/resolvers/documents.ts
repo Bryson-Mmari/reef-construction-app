@@ -4,6 +4,7 @@ import { subject } from '@casl/ability';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
+import { assertFileInProject } from '../../storage/check.js';
 
 // Allowed status moves: who may do them is checked below.
 const NEXT: Record<string, string[]> = {
@@ -56,6 +57,10 @@ export const documentResolvers = {
       ) {
         throw forbid();
       }
+
+      // The key must belong to this project; otherwise a document could
+      // point at a file someone else uploaded elsewhere.
+      await assertFileInProject(input.fileUrl, project.companyId, project.id);
 
       return ctx.prisma.$transaction(async (tx) => {
         const previous = await tx.document.findFirst({

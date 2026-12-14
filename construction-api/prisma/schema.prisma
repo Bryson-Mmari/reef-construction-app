@@ -495,3 +495,22 @@ model SuperLoginCode {
 
   @@index([superAdminId, createdAt])
 }
+
+// ---------- Stored files ----------
+
+model StoredFile {
+  id           String   @id @default(uuid())
+  companyId    String
+  projectId    String
+  key          String   @unique // for example: companyId/projectId/documents/uuid.pdf
+  originalName String
+  contentType  String
+  sizeBytes    Int
+  kind         String // document, receipt, photo, video
+  uploadedBy   String
+  driver       String   @default("local") // local or s3, used by the migration script
+  createdAt    DateTime @default(now())
+
+  @@index([companyId, projectId])
+}
+
