@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 
 const secret = process.env.JWT_SECRET as string;
 
@@ -10,8 +11,17 @@ export type TokenPayload = {
   companyWide?: boolean;
 };
 
+// Access tokens are short-lived. The app refreshes them with a long-lived
+// refresh token stored per device.
 export const signToken = (payload: TokenPayload) =>
-  jwt.sign(payload, secret, { expiresIn: '7d' });
+  jwt.sign(payload, secret, { expiresIn: '15m' });
+
+export const newRefreshToken = () => crypto.randomBytes(48).toString('hex');
+
+export const hashRefreshToken = (token: string) =>
+  crypto.createHash('sha256').update(token).digest('hex');
+
+export const REFRESH_DAYS = 30;
 
 export const verifyToken = (token: string): TokenPayload | null => {
   try {

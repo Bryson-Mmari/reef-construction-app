@@ -1,9 +1,14 @@
 import { GraphQLError } from 'graphql';
+import crypto from 'crypto';
 import { Context } from '../../context.js';
 import { checkPassword, signSuperToken } from '../../lib/auth.js';
 import { requireSuperAdmin, writeAudit } from '../../lib/audit.js';
+import { sendMail } from '../../lib/mail.js';
 
 const SESSION_MINUTES = 60;
+
+const hashLoginCode = (code: string) =>
+  crypto.createHash('sha256').update(code).digest('hex');
 
 export const superAdminResolvers = {
   Query: {
@@ -155,18 +160,84 @@ export const superAdminResolvers = {
           extensions: { code: 'UNAUTHENTICATED' },
         });
       }
+
+      const code = crypto.randomInt(100000, 1000000).toString();
+      const row = await ctx.prisma.superLoginCode.create({
+        data: {
+          superAdminId: sa.id,
+          codeHash: hashLoginCode(code),
+          expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        },
+      });
+
+      await sendMail(
+        sa.email,
+        'Your super admin login code',
+        `Your verification code is ${code}. It expires in 10 minutes. If this was not you, change your password now.`
+      );
+
       await ctx.prisma.auditLog.create({
         data: {
           superAdminId: sa.id,
+          action: 'SUPER_LOGIN_CODE_SENT',
+          ipAddress: ctx.requestInfo.ip,
+          userAgent: ctx.requestInfo.userAgent,
+        },
+      });
+
+      return {
+        loginId: row.id,
+        message: 'A verification code was sent to your email',
+      };
+    },
+
+    superVerifyCode: async (_: unknown, { loginId, code }: any, ctx: Context) => {
+      const row = await ctx.prisma.superLoginCode.findUnique({
+        where: { id: loginId },
+        include: { superAdmin: true },
+      });
+
+      const invalid = () =>
+        new GraphQLError('Invalid or expired code', {
+          extensions: { code: 'UNAUTHENTICATED' },
+        });
+
+      if (
+        !row ||
+        row.usedAt ||
+        row.expiresAt < new Date() ||
+        row.attempts >= 5 ||
+        !row.superAdmin.isActive
+      ) {
+        throw invalid();
+      }
+
+      if (row.codeHash !== hashLoginCode(String(code).trim())) {
+        await ctx.prisma.superLoginCode.update({
+          where: { id: row.id },
+          data: { attempts: { increment: 1 } },
+        });
+        throw invalid();
+      }
+
+      await ctx.prisma.superLoginCode.update({
+        where: { id: row.id },
+        data: { usedAt: new Date() },
+      });
+
+      await ctx.prisma.auditLog.create({
+        data: {
+          superAdminId: row.superAdminId,
           action: 'SUPER_LOGIN',
           ipAddress: ctx.requestInfo.ip,
           userAgent: ctx.requestInfo.userAgent,
         },
       });
+
       return {
-        token: signSuperToken({ superAdminId: sa.id, kind: 'super' }),
-        firstName: sa.firstName,
-        lastName: sa.lastName,
+        token: signSuperToken({ superAdminId: row.superAdminId, kind: 'super' }),
+        firstName: row.superAdmin.firstName,
+        lastName: row.superAdmin.lastName,
       };
     },
 

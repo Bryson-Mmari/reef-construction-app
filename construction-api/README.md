@@ -14,8 +14,9 @@ on top of PostgreSQL with PostGIS, accessed through Prisma.
 cp .env.example .env
 ```
 
-`.env` holds `DATABASE_URL`, `JWT_SECRET`, `SUPER_JWT_SECRET` and `PORT`. It is
-git-ignored; never commit it. Give `SUPER_JWT_SECRET` a different random value from
+`.env` holds `DATABASE_URL`, `JWT_SECRET`, `SUPER_JWT_SECRET` and `PORT`, plus optional
+`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`/`MAIL_FROM` for super admin login codes.
+It is git-ignored; never commit it. Give `SUPER_JWT_SECRET` a different random value from
 `JWT_SECRET`.
 
 ## 2. Database
@@ -98,8 +99,8 @@ client ID; the rest of the auth flow works without it.
 
 ### Test the flow
 
-Run these in order in the Apollo explorer (or over HTTP). Keep the returned token for
-the authenticated steps.
+Run these in order in the Apollo explorer (or over HTTP). Every login method also needs
+a device, so the app can rotate tokens and list sessions:
 
 ```graphql
 mutation {
@@ -109,8 +110,9 @@ mutation {
     lastName: "Engineer"
     phone: "0712345678"
     password: "password123"
-  }) {
+  }, device: { deviceId: "phone-uuid", deviceName: "Tecno Spark 10" }) {
     token
+    refreshToken
     user { id firstName lastName role companyId }
   }
 }
@@ -142,8 +144,10 @@ mutation {
     lastName: "Worker"
     phone: "0755000111"
     password: "worker12345"
+    device: { deviceId: "worker-phone-uuid", deviceName: "Tecno Spark 10" }
   }) {
     token
+    refreshToken
     user { id firstName lastName role companyId }
   }
 }
@@ -151,6 +155,41 @@ mutation {
 
 The worker's `companyId` must match the owner's. Log in with the worker's phone and
 password, and reusing the same code must fail with an invalid/expired message.
+
+### Sessions and refresh tokens
+
+Access tokens live for 15 minutes. The app keeps the returned `refreshToken` and uses it
+to get a new pair when a request comes back unauthenticated:
+
+```graphql
+mutation {
+  refreshSession(
+    refreshToken: "PASTE-REFRESH-TOKEN"
+    device: { deviceId: "phone-uuid", deviceName: "Tecno Spark 10" }
+  ) {
+    token
+    refreshToken
+    user { id role }
+  }
+}
+```
+
+Refresh tokens rotate: the old one is retired and any reuse revokes the whole device
+session, so a stolen token cannot be replayed. A refresh token only works with the
+device that created it. Users can review and remove devices:
+
+```graphql
+query { mySessions { id deviceName lastUsedAt createdAt } }
+
+mutation { revokeSession(id: "SESSION-ID") }
+mutation { logout(refreshToken: "PASTE-REFRESH-TOKEN") }
+mutation { logoutAllDevices }
+```
+
+The app stores the refresh token in the OS keystore/keychain and may unlock it with
+Face ID or a fingerprint before calling `refreshSession`; the API itself never sees
+biometrics.
+
 
 ## 5. Permissions (CASL)
 
@@ -257,6 +296,31 @@ Create the first super admin once, with the one-time script:
 npm run super:create -- Bryson YourLastName you@example.com a-long-strong-password
 ```
 
+Signing in takes two steps. The password step emails a six-digit code instead of
+returning a token:
+
+```graphql
+mutation {
+  superLogin(email: "you@example.com", password: "a-long-strong-password") {
+    loginId
+    message
+  }
+}
+
+mutation {
+  superVerifyCode(loginId: "LOGIN-ID", code: "123456") {
+    token
+    firstName
+    lastName
+  }
+}
+```
+
+The code is hashed in the database, expires in 10 minutes, can be used once, and is
+locked after five wrong attempts. Both steps are audited. During local development,
+leave `SMTP_HOST` empty and the code is printed to the server console with nodemailer's
+JSON transport; set the SMTP variables to send real mail.
+
 The platform API:
 
 ```graphql
@@ -336,6 +400,8 @@ construction-api/
     └── lib/
         ├── prisma.ts            single Prisma client
         ├── auth.ts              token and password helpers
+        ├── session.ts           refresh token rotation per device
+        ├── mail.ts              SMTP or console mail during development
         ├── audit.ts             super admin guard and audit writer
         ├── invite.ts            invitation code helpers
         └── google.ts            Google ID token verification

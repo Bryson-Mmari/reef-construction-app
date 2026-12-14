@@ -36,6 +36,7 @@ export const typeDefs = `#graphql
     projects: [Project!]!
     project(id: ID!): Project
     tasks: [Task!]!
+    mySessions: [DeviceSession!]!
   }
 
   type User {
@@ -100,7 +101,15 @@ export const typeDefs = `#graphql
 
   type AuthPayload {
     token: String!
+    refreshToken: String!
     user: User!
+  }
+
+  type DeviceSession {
+    id: ID!
+    deviceName: String
+    lastUsedAt: String
+    createdAt: String!
   }
 
   type PlatformOverview {
@@ -149,6 +158,16 @@ export const typeDefs = `#graphql
     lastName: String!
   }
 
+  type SuperLoginStep {
+    loginId: ID!
+    message: String!
+  }
+
+  input DeviceInput {
+    deviceId: String!
+    deviceName: String
+  }
+
   type InvitationResult {
     id: ID!
     code: String!
@@ -173,6 +192,7 @@ export const typeDefs = `#graphql
     email: String
     password: String
     googleIdToken: String
+    device: DeviceInput!
   }
 
   input CreateInvitationInput {
@@ -192,9 +212,9 @@ export const typeDefs = `#graphql
   }
 
   type Mutation {
-    registerCompany(input: RegisterCompanyInput!): AuthPayload!
-    login(phone: String!, password: String!): AuthPayload!
-    loginWithGoogle(idToken: String!): AuthPayload!
+    registerCompany(input: RegisterCompanyInput!, device: DeviceInput!): AuthPayload!
+    login(phone: String!, password: String!, device: DeviceInput!): AuthPayload!
+    loginWithGoogle(idToken: String!, device: DeviceInput!): AuthPayload!
     createInvitation(input: CreateInvitationInput!): InvitationResult!
     cancelInvitation(id: ID!): Boolean!
     joinWithCode(input: JoinWithCodeInput!): AuthPayload!
@@ -202,6 +222,10 @@ export const typeDefs = `#graphql
     unlinkClientUser(userId: ID!, clientId: ID!): Boolean!
     setCompanyWideAccess(userId: ID!, enabled: Boolean!): User!
     addExpense(input: AddExpenseInput!): Expense!
+    refreshSession(refreshToken: String!, device: DeviceInput!): AuthPayload!
+    logout(refreshToken: String!): Boolean!
+    revokeSession(id: ID!): Boolean!
+    logoutAllDevices: Boolean!
   }
 
   extend type Query {
@@ -212,7 +236,8 @@ export const typeDefs = `#graphql
   }
 
   extend type Mutation {
-    superLogin(email: String!, password: String!): SuperAuthPayload!
+    superLogin(email: String!, password: String!): SuperLoginStep!
+    superVerifyCode(loginId: ID!, code: String!): SuperAuthPayload!
     setCompanyActive(companyId: ID!, active: Boolean!, reason: String!): Company!
   }
 `;
