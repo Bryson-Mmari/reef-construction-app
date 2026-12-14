@@ -15,7 +15,8 @@ const ADMIN_ROLES = ['OWNER', 'ENGINEER'];
 
 const registerSchema = z.object({
   companyName: z.string().min(2),
-  fullName: z.string().min(2),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
   phone: z.string().min(9),
   email: z.string().email().optional().nullable(),
   password: z.string().min(8),
@@ -41,7 +42,8 @@ export const authResolvers = {
         return tx.user.create({
           data: {
             companyId: company.id,
-            fullName: data.fullName,
+            firstName: data.firstName,
+            lastName: data.lastName,
             phone: data.phone,
             email: data.email,
             passwordHash,
@@ -166,11 +168,16 @@ export const authResolvers = {
         passwordHash = await hashPassword(input.password);
       }
 
+      if (!input.firstName?.trim() || !input.lastName?.trim()) {
+        throw fail('First name and last name are required');
+      }
+
       const user = await ctx.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({
           data: {
             companyId: invite.companyId,
-            fullName: input.fullName,
+            firstName: input.firstName.trim(),
+            lastName: input.lastName.trim(),
             phone: input.phone ?? null,
             email,
             passwordHash,

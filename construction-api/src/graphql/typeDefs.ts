@@ -16,7 +16,8 @@ export const typeDefs = `#graphql
   type User {
     id: ID!
     companyId: ID!
-    fullName: String!
+    firstName: String!
+    lastName: String!
     phone: String
     email: String
     role: Role!
@@ -41,7 +42,8 @@ export const typeDefs = `#graphql
 
   input RegisterCompanyInput {
     companyName: String!
-    fullName: String!
+    firstName: String!
+    lastName: String!
     phone: String!
     email: String
     password: String!
@@ -49,7 +51,8 @@ export const typeDefs = `#graphql
 
   input JoinWithCodeInput {
     code: String!
-    fullName: String!
+    firstName: String!
+    lastName: String!
     phone: String
     email: String
     password: String

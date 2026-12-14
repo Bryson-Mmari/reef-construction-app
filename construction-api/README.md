@@ -102,12 +102,13 @@ the authenticated steps.
 mutation {
   registerCompany(input: {
     companyName: "Bryson Builders"
-    fullName: "Test Engineer"
+    firstName: "Test"
+    lastName: "Engineer"
     phone: "0712345678"
     password: "password123"
   }) {
     token
-    user { id fullName role companyId }
+    user { id firstName lastName role companyId }
   }
 }
 ```
@@ -115,7 +116,7 @@ mutation {
 Add `Authorization: Bearer <token>`, then:
 
 ```graphql
-query { me { id fullName role companyId } }
+query { me { id firstName lastName role companyId } }
 ```
 
 Create an invitation as the owner:
@@ -134,12 +135,13 @@ Remove the header and join as a new worker (using the returned code):
 mutation {
   joinWithCode(input: {
     code: "PASTE-CODE-HERE"
-    fullName: "Test Worker"
+    firstName: "Test"
+    lastName: "Worker"
     phone: "0755000111"
     password: "worker12345"
   }) {
     token
-    user { id fullName role companyId }
+    user { id firstName lastName role companyId }
   }
 }
 ```
