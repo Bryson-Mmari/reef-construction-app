@@ -4,6 +4,7 @@ import { Context } from '../../context.js';
 import { checkPassword, signSuperToken } from '../../lib/auth.js';
 import { requireSuperAdmin, writeAudit } from '../../lib/audit.js';
 import { sendMail } from '../../lib/mail.js';
+import { checkOperationLimit } from '../../security/operationLimit.js';
 
 const SESSION_MINUTES = 60;
 
@@ -153,6 +154,7 @@ export const superAdminResolvers = {
 
   Mutation: {
     superLogin: async (_: unknown, { email, password }: any, ctx: Context) => {
+      checkOperationLimit('superLogin', ctx.requestInfo.ip);
       const sa = await ctx.prisma.superAdmin.findUnique({ where: { email } });
       const ok = sa && sa.isActive && (await checkPassword(password, sa.passwordHash));
       if (!sa || !ok) {
@@ -192,6 +194,7 @@ export const superAdminResolvers = {
     },
 
     superVerifyCode: async (_: unknown, { loginId, code }: any, ctx: Context) => {
+      checkOperationLimit('superVerifyCode', ctx.requestInfo.ip);
       const row = await ctx.prisma.superLoginCode.findUnique({
         where: { id: loginId },
         include: { superAdmin: true },
