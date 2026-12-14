@@ -84,6 +84,8 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
     can('manage', 'Stage', inMyProjects);
     can('manage', 'BudgetLine', inMyProjects);
     can('read', 'Expense', inMyProjects);
+    can('manage', 'Task', inMyProjects);
+    can(['read', 'update'], 'ProgressReport', inMyProjects);
     can('create', 'Invitation', company);
     can('read', 'Client', company);
     return build();
@@ -94,8 +96,8 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
     can('read', 'Project', { companyId: u.companyId, id: { in: u.projectIds } });
     can('read', 'Document', inMyProjects);
     can('read', 'Stage', inMyProjects);
-    can('manage', 'Task', { companyId: u.companyId });
-    can(['read', 'update'], 'ProgressReport', { companyId: u.companyId });
+    can('manage', 'Task', inMyProjects);
+    can(['read', 'update'], 'ProgressReport', inMyProjects);
     return build();
   }
 
@@ -126,7 +128,7 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
     });
     can('update', 'Document', { ...inMyProjects, status: 'SENT' });
     can('read', 'ProgressReport', {
-      companyId: u.companyId,
+      ...inMyProjects,
       status: 'APPROVED',
     });
     return build();

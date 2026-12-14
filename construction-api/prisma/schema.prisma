@@ -82,6 +82,15 @@ enum MediaType {
   FILE
 }
 
+enum LocationFlag {
+  OUTSIDE_RADIUS
+  MOCK_LOCATION
+  POOR_ACCURACY
+  OLD_CAPTURE
+  CLOCK_MISMATCH
+  NO_LOCATION
+}
+
 enum InviteStatus {
   PENDING
   USED
@@ -351,6 +360,8 @@ model Task {
   title       String
   description String?
   status      WorkStatus @default(NOT_STARTED)
+  priority        Int        @default(2) // 1 high, 2 normal, 3 low
+  progressPercent Int        @default(0) // latest approved progress
   dueDate     DateTime?
   createdAt   DateTime   @default(now())
 
@@ -366,31 +377,37 @@ model Task {
 }
 
 model ProgressReport {
-  id               String       @id @default(uuid())
+  id               String         @id @default(uuid())
   companyId        String
   projectId        String
   taskId           String
   authorId         String
   notes            String?
   capturedAt       DateTime // phone time at capture
-  receivedAt       DateTime     @default(now()) // server time at upload
-  captureLat       Float
-  captureLng       Float
-  capturePoint     Unsupported("geography(Point, 4326)")? // added by raw SQL migration
+  receivedAt       DateTime       @default(now()) // server time at upload
+  captureLat       Float?
+  captureLng       Float?
+  accuracyM        Float? // GPS accuracy in metres, from the phone
   distanceFromSite Float? // metres, calculated on the server
-  locationVerified Boolean      @default(false)
-  mockLocation     Boolean      @default(false)
-  status           ReportStatus @default(PENDING_REVIEW)
+  locationVerified Boolean        @default(false)
+  flags            LocationFlag[]
+  mockLocation     Boolean        @default(false)
+  clientReportId   String? // random ID made by the app, stops duplicates
+  status           ReportStatus   @default(PENDING_REVIEW)
+  reviewedById     String?
+  reviewedAt       DateTime?
+  reviewNote       String?
+  progressPercent  Int? // worker's estimate for the task, 0 to 100
 
   task   Task   @relation(fields: [taskId], references: [id])
   project Project @relation(fields: [projectId], references: [id])
   author User   @relation(fields: [authorId], references: [id])
   media  Media[]
 
+  @@unique([authorId, clientReportId])
   @@index([companyId])
-  @@index([projectId])
+  @@index([projectId, status])
   @@index([taskId])
-  @@index([capturePoint], type: Gist, map: "ProgressReport_capturePoint_gist_idx")
 }
 
 model Media {
@@ -398,9 +415,10 @@ model Media {
   companyId  String
   reportId   String
   type       MediaType
-  fileUrl    String
-  thumbUrl   String?
+  fileKey    String // the storage key returned by the upload endpoint
   capturedAt DateTime
+  lat        Float?
+  lng        Float?
   createdAt  DateTime  @default(now())
 
   report ProgressReport @relation(fields: [reportId], references: [id])
