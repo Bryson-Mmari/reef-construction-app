@@ -9,6 +9,7 @@ export const resolvers = {
   Query: {
     ...healthResolvers.Query,
     ...projectResolvers.Query,
+    ...authResolvers.Query,
     ...superAdminResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;

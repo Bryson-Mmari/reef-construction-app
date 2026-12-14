@@ -2,26 +2,18 @@ import { GraphQLError } from 'graphql';
 import { subject } from '@casl/ability';
 import { z } from 'zod';
 import { Context } from '../../context.js';
-import { signToken, hashPassword, checkPassword } from '../../lib/auth.js';
+import {
+  hashPassword,
+  checkPassword,
+  hashRefreshToken,
+} from '../../lib/auth.js';
+import { issueSession } from '../../lib/session.js';
 import { generateCode, hashCode } from '../../lib/invite.js';
 import { verifyGoogleToken } from '../../lib/google.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 
 const fail = (message: string, code = 'BAD_REQUEST') =>
   new GraphQLError(message, { extensions: { code } });
-
-const tokenFor = (u: {
-  id: string;
-  companyId: string;
-  role: string;
-  companyWideAccess: boolean;
-}) =>
-  signToken({
-    userId: u.id,
-    companyId: u.companyId,
-    role: u.role,
-    companyWide: u.companyWideAccess,
-  });
 
 const registerSchema = z.object({
   companyName: z.string().min(2),
@@ -33,9 +25,30 @@ const registerSchema = z.object({
 });
 
 export const authResolvers = {
+  Query: {
+    // Active device sessions, so a user can remove a lost phone.
+    mySessions: async (_: unknown, __: unknown, ctx: Context) => {
+      const { user } = requireUser(ctx);
+      const sessions = await ctx.prisma.refreshToken.findMany({
+        where: {
+          userId: user.userId,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      return sessions.map((s) => ({
+        id: s.id,
+        deviceName: s.deviceName,
+        lastUsedAt: s.lastUsedAt ? s.lastUsedAt.toISOString() : null,
+        createdAt: s.createdAt.toISOString(),
+      }));
+    },
+  },
+
   Mutation: {
     // 1. First user creates a company and becomes OWNER
-    registerCompany: async (_: unknown, { input }: any, ctx: Context) => {
+    registerCompany: async (_: unknown, { input, device }: any, ctx: Context) => {
       const data = registerSchema.parse(input);
 
       const existing = await ctx.prisma.user.findFirst({
@@ -62,11 +75,12 @@ export const authResolvers = {
         });
       });
 
-      return { token: tokenFor(user), user };
+      const session = await issueSession(ctx.prisma, user, device);
+      return { token: session.token, refreshToken: session.refreshToken, user };
     },
 
     // 2. Phone and password login
-    login: async (_: unknown, { phone, password }: any, ctx: Context) => {
+    login: async (_: unknown, { phone, password, device }: any, ctx: Context) => {
       const user = await ctx.prisma.user.findFirst({
         where: { phone },
         include: { company: { select: { isActive: true } } },
@@ -79,11 +93,12 @@ export const authResolvers = {
       }
       const ok = await checkPassword(password, user.passwordHash);
       if (!ok) throw fail('Wrong phone or password', 'UNAUTHENTICATED');
-      return { token: tokenFor(user), user };
+      const session = await issueSession(ctx.prisma, user, device);
+      return { token: session.token, refreshToken: session.refreshToken, user };
     },
 
     // 3. Google login for people who already joined
-    loginWithGoogle: async (_: unknown, { idToken }: any, ctx: Context) => {
+    loginWithGoogle: async (_: unknown, { idToken, device }: any, ctx: Context) => {
       const g = await verifyGoogleToken(idToken);
       const user = await ctx.prisma.user.findUnique({
         where: { googleId: g.googleId },
@@ -98,7 +113,8 @@ export const authResolvers = {
       if (!user.company.isActive) {
         throw fail('This company is suspended', 'FORBIDDEN');
       }
-      return { token: tokenFor(user), user };
+      const session = await issueSession(ctx.prisma, user, device);
+      return { token: session.token, refreshToken: session.refreshToken, user };
     },
 
     // 4. Admin creates an invitation
@@ -306,7 +322,8 @@ export const authResolvers = {
         return created;
       });
 
-      return { token: tokenFor(user), user };
+      const session = await issueSession(ctx.prisma, user, input.device);
+      return { token: session.token, refreshToken: session.refreshToken, user };
     },
 
     // A logged-in person accepts a second CLIENT code, for example after
@@ -366,6 +383,86 @@ export const authResolvers = {
         data: { isActive: false },
       });
       return result.count > 0;
+    },
+
+    // Exchange a refresh token for a new pair. Refresh tokens rotate, and a
+    // retired token used again revokes the whole device session.
+    refreshSession: async (
+      _: unknown,
+      { refreshToken, device }: any,
+      ctx: Context
+    ) => {
+      const stored = await ctx.prisma.refreshToken.findUnique({
+        where: { tokenHash: hashRefreshToken(refreshToken) },
+        include: { user: true },
+      });
+
+      if (!stored) throw fail('Please log in again', 'UNAUTHENTICATED');
+
+      if (stored.revokedAt) {
+        await ctx.prisma.refreshToken.updateMany({
+          where: {
+            userId: stored.userId,
+            deviceId: stored.deviceId,
+            revokedAt: null,
+          },
+          data: { revokedAt: new Date() },
+        });
+        throw fail('Please log in again', 'UNAUTHENTICATED');
+      }
+
+      if (stored.expiresAt < new Date() || !stored.user.isActive) {
+        throw fail('Please log in again', 'UNAUTHENTICATED');
+      }
+
+      if (stored.deviceId !== device.deviceId) {
+        throw fail('Please log in again', 'UNAUTHENTICATED');
+      }
+
+      const company = await ctx.prisma.company.findUnique({
+        where: { id: stored.user.companyId },
+      });
+      if (!company?.isActive) {
+        throw fail('This company is suspended', 'FORBIDDEN');
+      }
+
+      await ctx.prisma.refreshToken.update({
+        where: { id: stored.id },
+        data: { lastUsedAt: new Date() },
+      });
+
+      const session = await issueSession(ctx.prisma, stored.user, device);
+      return {
+        token: session.token,
+        refreshToken: session.refreshToken,
+        user: stored.user,
+      };
+    },
+
+    logout: async (_: unknown, { refreshToken }: any, ctx: Context) => {
+      const result = await ctx.prisma.refreshToken.updateMany({
+        where: { tokenHash: hashRefreshToken(refreshToken), revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return result.count > 0;
+    },
+
+    revokeSession: async (_: unknown, { id }: any, ctx: Context) => {
+      const { user } = requireUser(ctx);
+      const result = await ctx.prisma.refreshToken.updateMany({
+        where: { id, userId: user.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return result.count > 0;
+    },
+
+    logoutAllDevices: async (_: unknown, __: unknown, ctx: Context) => {
+      const { user } = requireUser(ctx);
+      await ctx.prisma.refreshToken.updateMany({
+        where: { userId: user.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return true;
     },
   },
 };

@@ -131,6 +131,7 @@ model User {
   reports        ProgressReport[]
   invitesCreated Invitation[]     @relation("InviteCreator")
   expenses       Expense[]
+  refreshTokens  RefreshToken[]
 
   @@unique([companyId, email])
   @@unique([companyId, phone])
@@ -423,6 +424,7 @@ model SuperAdmin {
 
   auditLogs AuditLog[]
   sessions  SupportSession[]
+  loginCodes SuperLoginCode[]
 }
 
 model SupportSession {
@@ -457,4 +459,39 @@ model AuditLog {
 
   @@index([superAdminId, createdAt])
   @@index([companyId, createdAt])
+}
+
+// ---------- Sessions and super admin login codes ----------
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  companyId  String
+  tokenHash  String    @unique // store only a hash of the refresh token
+  deviceId   String // random ID created by the app on first run
+  deviceName String? // for example: Tecno Spark 10
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([userId, deviceId])
+}
+
+model SuperLoginCode {
+  id           String    @id @default(uuid())
+  superAdminId String
+  codeHash     String // store only a hash of the emailed six-digit code
+  expiresAt    DateTime
+  attempts     Int       @default(0)
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  superAdmin SuperAdmin @relation(fields: [superAdminId], references: [id])
+
+  @@index([superAdminId, createdAt])
 }
