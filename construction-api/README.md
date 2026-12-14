@@ -14,7 +14,9 @@ on top of PostgreSQL with PostGIS, accessed through Prisma.
 cp .env.example .env
 ```
 
-`.env` holds `DATABASE_URL`, `JWT_SECRET` and `PORT`. It is git-ignored; never commit it.
+`.env` holds `DATABASE_URL`, `JWT_SECRET`, `SUPER_JWT_SECRET` and `PORT`. It is
+git-ignored; never commit it. Give `SUPER_JWT_SECRET` a different random value from
+`JWT_SECRET`.
 
 ## 2. Database
 
@@ -241,6 +243,56 @@ mutation {
 `projects` returns the projects of every active link, which the app groups by client
 name.
 
+## 7. Super admin (platform)
+
+Super admins live in their own table with no company, so a normal user can never become
+one through the normal user table. They sign in with `superLogin` against
+`SUPER_JWT_SECRET`, which must be different from `JWT_SECRET`, and send the returned
+token in the `x-super-authorization` header. Normal requests never accept it, and super
+admin queries never accept a normal token.
+
+Create the first super admin once, with the one-time script:
+
+```bash
+npm run super:create -- Bryson YourLastName you@example.com a-long-strong-password
+```
+
+The platform API:
+
+```graphql
+query {
+  platformOverview {
+    totalCompanies activeCompanies totalUsers totalProjects activeProjects
+    reportsToday newCompaniesThisMonth
+    recentActivity { id action createdAt }
+  }
+  companies(search: "acme") { id name isActive userCount projectCount }
+  companyDetail(companyId: "COMPANY-ID", reason: "Customer support") {
+    id name isActive sessionId
+    users { id firstName lastName role }
+    projects { id name }
+  }
+  auditLogs(companyId: "COMPANY-ID") { id action companyId targetId ipAddress createdAt }
+}
+```
+
+`companyDetail` opens a one-hour support session; all detailed reads and every change
+are tied to that company and written to the audit log. Changes require a reason and log
+the old and new values:
+
+```graphql
+mutation {
+  setCompanyActive(companyId: "COMPANY-ID", active: false, reason: "Unpaid invoice") {
+    id name isActive
+  }
+}
+```
+
+Suspending a company blocks its users from logging in, and existing tokens stop working
+on the next request because the context reloads the company status. The audit log has no
+edit or delete mutation; keep it append-only and use a database user without DELETE
+rights in production.
+
 ## Scripts
 
 | Script            | Purpose                          |
@@ -248,6 +300,7 @@ name.
 | `npm run dev`     | Start with hot reload (tsx)      |
 | `npm run build`   | Compile TypeScript to `dist/`    |
 | `npm start`       | Run the compiled server          |
+| `npm run super:create` | Create a platform super admin |
 | `npm run db:migrate` | `prisma migrate dev`          |
 | `npm run db:generate`| `prisma generate`             |
 | `npm run db:studio`  | Open Prisma Studio            |
@@ -257,6 +310,8 @@ name.
 ```
 construction-api/
 ├── docker-compose.yml
+├── scripts/
+│   └── createSuperAdmin.ts      one-time platform admin creation
 ├── prisma/
 │   ├── schema.prisma
 │   └── migrations/
@@ -265,7 +320,7 @@ construction-api/
 │       └── ...
 └── src/
     ├── index.ts                 server entry point
-    ├── context.ts               request context (loads user + CASL ability)
+    ├── context.ts               request context (user, ability, super admin)
     ├── abilities/
     │   ├── defineAbility.ts     role rules
     │   └── guard.ts             requireUser / forbid helpers
@@ -276,10 +331,12 @@ construction-api/
     │       ├── auth.ts          auth and invitations
     │       ├── projects.ts      projects, tasks, totalBudget field
     │       ├── expenses.ts      addExpense single-action check
+    │       ├── superAdmin.ts    platform dashboard and audit log
     │       └── health.ts        first test query
     └── lib/
         ├── prisma.ts            single Prisma client
         ├── auth.ts              token and password helpers
+        ├── audit.ts             super admin guard and audit writer
         ├── invite.ts            invitation code helpers
         └── google.ts            Google ID token verification
 ```

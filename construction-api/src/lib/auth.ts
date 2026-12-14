@@ -24,3 +24,24 @@ export const verifyToken = (token: string): TokenPayload | null => {
 export const hashPassword = (password: string) => bcrypt.hash(password, 10);
 export const checkPassword = (password: string, hash: string) =>
   bcrypt.compare(password, hash);
+
+// Super admin tokens are signed with a different secret and short life, so a
+// normal token can never reach super admin queries and the reverse.
+export type SuperTokenPayload = {
+  superAdminId: string;
+  kind: 'super';
+};
+
+const superSecret = process.env.SUPER_JWT_SECRET as string;
+
+export const signSuperToken = (payload: SuperTokenPayload) =>
+  jwt.sign(payload, superSecret, { expiresIn: '2h' });
+
+export const verifySuperToken = (token: string): SuperTokenPayload | null => {
+  try {
+    const p = jwt.verify(token, superSecret) as SuperTokenPayload;
+    return p.kind === 'super' ? p : null;
+  } catch {
+    return null;
+  }
+};

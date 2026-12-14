@@ -1,5 +1,5 @@
 import { prisma } from './lib/prisma.js';
-import { verifyToken } from './lib/auth.js';
+import { verifyToken, verifySuperToken } from './lib/auth.js';
 import { defineAbilityFor, AppAbility } from './abilities/defineAbility.js';
 
 export type Context = {
@@ -13,22 +13,52 @@ export type Context = {
     clientIds: string[];
   } | null;
   ability: AppAbility | null;
+  superAdmin: { id: string } | null;
+  requestInfo: { ip: string | null; userAgent: string | null };
 };
 
 export const buildContext = async ({ req }: { req: any }): Promise<Context> => {
+  const forwarded = req.headers['x-forwarded-for'];
+  const requestInfo = {
+    ip:
+      (Array.isArray(forwarded) ? forwarded[0] : forwarded) ||
+      req.socket?.remoteAddress ||
+      null,
+    userAgent: (req.headers['user-agent'] as string | undefined) || null,
+  };
+
+  // Super admins travel in their own header with their own secret. A normal
+  // token can never reach super admin queries and the reverse.
+  const superHeader = req.headers['x-super-authorization'] || '';
+  const superToken = String(superHeader).replace('Bearer ', '');
+  const superPayload = superToken ? verifySuperToken(superToken) : null;
+
+  let superAdmin: { id: string } | null = null;
+  if (superPayload) {
+    const sa = await prisma.superAdmin.findFirst({
+      where: { id: superPayload.superAdminId, isActive: true },
+    });
+    if (sa) superAdmin = { id: sa.id };
+  }
+
   const header = req.headers.authorization || '';
   const token = header.replace('Bearer ', '');
   const payload = token ? verifyToken(token) : null;
-  if (!payload) return { prisma, user: null, ability: null };
+  if (!payload) {
+    return { prisma, user: null, ability: null, superAdmin, requestInfo };
+  }
 
   const dbUser = await prisma.user.findFirst({
     where: { id: payload.userId, companyId: payload.companyId, isActive: true },
     include: {
+      company: { select: { isActive: true } },
       projectMembers: { select: { projectId: true } },
       clientLinks: { where: { isActive: true }, select: { clientId: true } },
     },
   });
-  if (!dbUser) return { prisma, user: null, ability: null };
+  if (!dbUser || !dbUser.company.isActive) {
+    return { prisma, user: null, ability: null, superAdmin, requestInfo };
+  }
 
   // Client links are read from the database on every request, so removing a
   // link takes effect immediately.
@@ -55,5 +85,5 @@ export const buildContext = async ({ req }: { req: any }): Promise<Context> => {
   };
 
   const ability = defineAbilityFor(user);
-  return { prisma, user, ability };
+  return { prisma, user, ability, superAdmin, requestInfo };
 };

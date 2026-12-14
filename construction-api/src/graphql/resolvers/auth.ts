@@ -67,9 +67,15 @@ export const authResolvers = {
 
     // 2. Phone and password login
     login: async (_: unknown, { phone, password }: any, ctx: Context) => {
-      const user = await ctx.prisma.user.findFirst({ where: { phone } });
+      const user = await ctx.prisma.user.findFirst({
+        where: { phone },
+        include: { company: { select: { isActive: true } } },
+      });
       if (!user || !user.passwordHash || !user.isActive) {
         throw fail('Wrong phone or password', 'UNAUTHENTICATED');
+      }
+      if (!user.company.isActive) {
+        throw fail('This company is suspended', 'FORBIDDEN');
       }
       const ok = await checkPassword(password, user.passwordHash);
       if (!ok) throw fail('Wrong phone or password', 'UNAUTHENTICATED');
@@ -81,12 +87,16 @@ export const authResolvers = {
       const g = await verifyGoogleToken(idToken);
       const user = await ctx.prisma.user.findUnique({
         where: { googleId: g.googleId },
+        include: { company: { select: { isActive: true } } },
       });
       if (!user || !user.isActive) {
         throw fail(
           'No account found. Ask your company for an invitation code.',
           'UNAUTHENTICATED'
         );
+      }
+      if (!user.company.isActive) {
+        throw fail('This company is suspended', 'FORBIDDEN');
       }
       return { token: tokenFor(user), user };
     },
@@ -200,6 +210,13 @@ export const authResolvers = {
         invite.usedCount >= invite.maxUses
       ) {
         throw fail('This code is invalid or has expired');
+      }
+
+      const company = await ctx.prisma.company.findUnique({
+        where: { id: invite.companyId },
+      });
+      if (!company?.isActive) {
+        throw fail('This company is suspended', 'FORBIDDEN');
       }
 
       let googleId: string | null = null;
