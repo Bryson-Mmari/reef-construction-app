@@ -35,6 +35,31 @@ export const hashPassword = (password: string) => bcrypt.hash(password, 10);
 export const checkPassword = (password: string, hash: string) =>
   bcrypt.compare(password, hash);
 
+// The 8 character minimum is only a floor. These are the first guesses an
+// attacker tries, so they are refused even though they are long enough.
+const COMMON_PASSWORDS = new Set([
+  'password',
+  'password1',
+  'password12',
+  'password123',
+  'password1234',
+  '12345678',
+  '123456789',
+  '1234567890',
+  'qwerty123',
+  'qwertyuiop',
+  'iloveyou',
+  'admin123',
+  'letmein123',
+  'welcome123',
+  'abc12345',
+  '11111111',
+  '00000000',
+]);
+
+export const isCommonPassword = (password: string) =>
+  COMMON_PASSWORDS.has(password.toLowerCase());
+
 // Super admin tokens are signed with a different secret and short life, so a
 // normal token can never reach super admin queries and the reverse.
 export type SuperTokenPayload = {

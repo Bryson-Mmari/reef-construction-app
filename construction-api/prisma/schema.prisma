@@ -143,6 +143,8 @@ model User {
   role         Role
   isActive     Boolean  @default(true)
   companyWideAccess Boolean @default(false) // owner grants this to an accountant
+  failedLogins Int      @default(0) // wrong passwords since the last success
+  lockedUntil  DateTime? // a short lock after too many failures
   language     String   @default("en") // en or sw
   createdAt    DateTime @default(now())
 

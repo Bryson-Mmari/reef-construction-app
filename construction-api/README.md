@@ -694,6 +694,51 @@ on the next request because the context reloads the company status. The audit lo
 edit or delete mutation; keep it append-only and use a database user without DELETE
 rights in production.
 
+## 12. Security
+
+`NODE_ENV` switches the strict mode on: in production the API sends helmet
+security headers, hides schema introspection and Apollo stack traces, and masks
+unexpected errors as `Something went wrong`. Browsers may call the API only from
+the comma-separated `ALLOWED_ORIGINS`; mobile apps send no `Origin` header and are
+allowed. `TRUST_PROXY` must be `1` behind one proxy (or the real number), or every
+user shares one address and one rate limit.
+
+Limits are layered: 300 requests a minute per address, 60 uploads per 10 minutes,
+and very small budgets for guessable operations (`login`, `registerCompany`,
+`joinWithCode`, `refreshSession`, `superLogin`, `superVerifyCode` and the rest in
+`src/security/operationLimit.ts`). Queries deeper than 8 levels are refused.
+After 10 wrong passwords one account locks for 15 minutes, even from another
+address, and the most common passwords are refused at registration.
+
+In test mode (`NODE_ENV=test`) the limiters are skipped so the suites can run.
+
+## 13. PDF progress reports
+
+An engineer downloads a progress report as a PDF, with the company header,
+project summary, stages and tasks, approved reports with photos, and the budget
+for the roles that may see money. Clients get a version without budget,
+coordinates or verification flags.
+
+```bash
+curl -H "Authorization: Bearer TOKEN" \
+  "http://localhost:4000/reports/project/PROJECT_ID/pdf?from=2026-12-01&to=2026-12-31" \
+  -o report.pdf
+```
+
+The optional `from`/`to` dates filter reports by capture date. A caller who
+cannot read the project gets the usual not found answer. The PDF is also
+available inside the API:
+
+```graphql
+mutation {
+  saveReportAsDocument(projectId: "PROJECT-ID") { id title fileUrl status }
+}
+```
+
+That stores the PDF through the storage layer and adds it to the document
+library as an `OTHER` document in `DRAFT`, so it can be sent and signed like any
+other document.
+
 ## Testing
 
 The tests call the real GraphQL server in memory against a separate PostgreSQL test
@@ -763,7 +808,16 @@ construction-api/
     ├── index.ts                 server entry point
     ├── context.ts               request context (user, ability, super admin)
     ├── routes/
-    │   └── files.ts             upload and download REST endpoints
+    │   ├── files.ts             upload and download REST endpoints
+    │   └── reports.ts           PDF progress report download
+    ├── reports/
+    │   ├── loadReportData.ts    gathers a project's report data
+    │   ├── photos.ts            resize report photos and the logo
+    │   └── buildPdf.ts          draws the PDF
+    ├── security/
+    │   ├── headers.ts           helmet headers and the CORS allow list
+    │   ├── limits.ts            express rate limiters
+    │   └── operationLimit.ts    per-operation limits for sensitive calls
     ├── notifications/
     │   ├── notify.ts            saves notifications and sends push
     │   ├── push.ts              Firebase sender and dead-token cleanup
@@ -789,7 +843,7 @@ construction-api/
     │       ├── projects.ts      projects, members, phases and fields
     │       ├── budget.ts        budget lines, changes and summary
     │       ├── expenses.ts      expenses per project
-    │       ├── documents.ts     document versions and signing
+    │       ├── documents.ts     document versions, signing and saved reports
     │       ├── stages.ts        stages, tasks and assignments
     │       ├── reports.ts       report submission, review and reads
     │       ├── notifications.ts in-app list, devices and settings
@@ -806,15 +860,17 @@ construction-api/
         ├── locationCheck.ts     report verification flags
         ├── audit.ts             super admin guard and audit writer
         ├── invite.ts            invitation code helpers
+        ├── names.ts             first and last name display helper
         └── google.ts            Google ID token verification
 ```
 
 ## Next steps
 
-1. Flutter mobile app screens for login, projects, tasks, the camera and the review
-   queue, using the report flow above.
+1. Flutter mobile app screens for login, projects, tasks, the camera, the review
+   queue, notifications (`firebase_messaging`, the bell icon and the settings
+   switches), and the PDF report download.
 2. Nuxt dashboard, including the super admin section.
 3. Cloud storage move with the S3 driver and `scripts/migrateFilesToCloud.ts` from the
    file storage guide.
-4. PDF progress reports for clients, and the Flutter notification screens
-   (`firebase_messaging`, the bell icon and the settings switches).
+4. Deployment: server, managed PostgreSQL with PostGIS, HTTPS, backups and logging
+   (`DOCS/Deployment Guide Managed PostgreSQL and Hosting.md`).

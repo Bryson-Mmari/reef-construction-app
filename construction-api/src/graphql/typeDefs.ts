@@ -499,6 +499,7 @@ export const typeDefs = `#graphql
     addExpense(input: ExpenseInput!): Expense!
     uploadDocument(input: DocumentInput!): Document!
     changeDocumentStatus(id: ID!, status: DocumentStatus!): Document!
+    saveReportAsDocument(projectId: ID!, from: String, to: String): Document!
     createStage(input: StageInput!): Stage!
     updateStage(id: ID!, name: String, status: WorkStatus): Stage!
     createTask(input: TaskInput!): Task!

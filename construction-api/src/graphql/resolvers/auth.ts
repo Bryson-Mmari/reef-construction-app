@@ -6,7 +6,9 @@ import {
   hashPassword,
   checkPassword,
   hashRefreshToken,
+  isCommonPassword,
 } from '../../lib/auth.js';
+import { checkOperationLimit } from '../../security/operationLimit.js';
 import { issueSession } from '../../lib/session.js';
 import { generateCode, hashCode } from '../../lib/invite.js';
 import { verifyGoogleToken } from '../../lib/google.js';
@@ -50,7 +52,11 @@ export const authResolvers = {
   Mutation: {
     // 1. First user creates a company and becomes OWNER
     registerCompany: async (_: unknown, { input, device }: any, ctx: Context) => {
+      checkOperationLimit('registerCompany', ctx.requestInfo.ip);
       const data = registerSchema.parse(input);
+      if (isCommonPassword(data.password)) {
+        throw fail('Choose a stronger password');
+      }
 
       const existing = await ctx.prisma.user.findFirst({
         where: { phone: data.phone },
@@ -82,6 +88,7 @@ export const authResolvers = {
 
     // 2. Phone and password login
     login: async (_: unknown, { phone, password, device }: any, ctx: Context) => {
+      checkOperationLimit('login', ctx.requestInfo.ip);
       const user = await ctx.prisma.user.findFirst({
         where: { phone },
         include: { company: { select: { isActive: true } } },
@@ -92,14 +99,40 @@ export const authResolvers = {
       if (!user.company.isActive) {
         throw fail('This company is suspended', 'FORBIDDEN');
       }
+      if (user.lockedUntil && user.lockedUntil > new Date()) {
+        throw fail(
+          'Too many wrong passwords. Try again in 15 minutes.',
+          'FORBIDDEN'
+        );
+      }
+
       const ok = await checkPassword(password, user.passwordHash);
-      if (!ok) throw fail('Wrong phone or password', 'UNAUTHENTICATED');
+      if (!ok) {
+        // Lock the account, not just the address, so a changed IP does not help
+        const failed = user.failedLogins + 1;
+        await ctx.prisma.user.update({
+          where: { id: user.id },
+          data: {
+            failedLogins: failed,
+            lockedUntil:
+              failed >= 10 ? new Date(Date.now() + 15 * 60_000) : null,
+          },
+        });
+        throw fail('Wrong phone or password', 'UNAUTHENTICATED');
+      }
+      if (user.failedLogins > 0 || user.lockedUntil) {
+        await ctx.prisma.user.update({
+          where: { id: user.id },
+          data: { failedLogins: 0, lockedUntil: null },
+        });
+      }
       const session = await issueSession(ctx.prisma, user, device);
       return { token: session.token, refreshToken: session.refreshToken, user };
     },
 
     // 3. Google login for people who already joined
     loginWithGoogle: async (_: unknown, { idToken, device }: any, ctx: Context) => {
+      checkOperationLimit('loginWithGoogle', ctx.requestInfo.ip);
       const g = await verifyGoogleToken(idToken);
       const user = await ctx.prisma.user.findUnique({
         where: { googleId: g.googleId },
@@ -216,6 +249,7 @@ export const authResolvers = {
 
     // 5. New person joins with a code, by password or by Google
     joinWithCode: async (_: unknown, { input }: any, ctx: Context) => {
+      checkOperationLimit('joinWithCode', ctx.requestInfo.ip);
       const invite = await ctx.prisma.invitation.findUnique({
         where: { codeHash: hashCode(input.code) },
       });
@@ -256,6 +290,9 @@ export const authResolvers = {
       } else {
         if (!input.phone || !input.password || input.password.length < 8) {
           throw fail('Phone and a password of 8 or more characters are required');
+        }
+        if (isCommonPassword(input.password)) {
+          throw fail('Choose a stronger password');
         }
         const taken = await ctx.prisma.user.findFirst({
           where: { phone: input.phone },
@@ -339,6 +376,7 @@ export const authResolvers = {
     // A logged-in person accepts a second CLIENT code, for example after
     // joining an office and later receiving a code for their own home.
     acceptInvitation: async (_: unknown, { code }: any, ctx: Context) => {
+      checkOperationLimit('acceptInvitation', ctx.requestInfo.ip);
       const { user } = requireUser(ctx);
 
       const invite = await ctx.prisma.invitation.findUnique({
@@ -411,6 +449,7 @@ export const authResolvers = {
       { refreshToken, device }: any,
       ctx: Context
     ) => {
+      checkOperationLimit('refreshSession', ctx.requestInfo.ip);
       const stored = await ctx.prisma.refreshToken.findUnique({
         where: { tokenHash: hashRefreshToken(refreshToken) },
         include: { user: true },

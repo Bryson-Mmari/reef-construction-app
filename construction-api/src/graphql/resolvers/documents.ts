@@ -1,10 +1,14 @@
 import { GraphQLError } from 'graphql';
+import crypto from 'crypto';
 import { accessibleBy } from '@casl/prisma';
 import { subject } from '@casl/ability';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { assertFileInProject } from '../../storage/check.js';
+import { storage } from '../../storage/index.js';
+import { loadReportData } from '../../reports/loadReportData.js';
+import { buildPdf } from '../../reports/buildPdf.js';
 import { notifyLater } from '../../notifications/notify.js';
 import {
   projectClientUsers,
@@ -187,6 +191,66 @@ export const documentResolvers = {
       return {
         ...d,
         signedAt: d.signedAt?.toISOString() ?? null,
+        createdAt: d.createdAt.toISOString(),
+      };
+    },
+
+    // Builds the PDF progress report and keeps it in the document library,
+    // so it can be sent and signed like any other document.
+    saveReportAsDocument: async (
+      _: unknown,
+      { projectId, from, to }: any,
+      ctx: Context
+    ) => {
+      const { user, ability } = requireUser(ctx);
+      const project = await loadProject(ctx, projectId);
+      if (
+        !ability.can(
+          'create',
+          subject('Document', {
+            companyId: project.companyId,
+            projectId: project.id,
+          } as any)
+        )
+      ) {
+        throw forbid();
+      }
+
+      const data = await loadReportData(ctx, projectId, {
+        from: from ? new Date(from) : undefined,
+        to: to ? new Date(to) : undefined,
+      });
+      const pdf = await buildPdf(data);
+
+      const key = `${project.companyId}/${project.id}/documents/${crypto.randomUUID()}.pdf`;
+      await storage.save(key, pdf, 'application/pdf');
+      await ctx.prisma.storedFile.create({
+        data: {
+          companyId: project.companyId,
+          projectId: project.id,
+          key,
+          originalName: 'progress-report.pdf',
+          contentType: 'application/pdf',
+          sizeBytes: pdf.length,
+          kind: 'document',
+          uploadedBy: user.userId,
+          driver: process.env.STORAGE_DRIVER === 's3' ? 's3' : 'local',
+        },
+      });
+
+      const d = await ctx.prisma.document.create({
+        data: {
+          companyId: project.companyId,
+          projectId: project.id,
+          category: 'OTHER',
+          title: `Progress report ${new Date().toISOString().slice(0, 10)}`,
+          fileUrl: key,
+          uploadedBy: user.userId,
+        },
+      });
+      return {
+        ...d,
+        signedAt: null,
         createdAt: d.createdAt.toISOString(),
       };
     },
