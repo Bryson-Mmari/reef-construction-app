@@ -87,9 +87,18 @@ export const typeDefs = `#graphql
     BUDGET_EXCEEDED
   }
 
+  type CompanyOverview {
+    activeProjects: Int!
+    pendingReviews: Int!
+    unverifiedReports: Int!
+    overdueTasks: Int!
+    reportsThisWeek: Int!
+  }
+
   type Query {
     health: String!
     me: User
+    companyOverview: CompanyOverview!
     projects: [Project!]!
     project(id: ID!): Project
     tasks: [Task!]!

@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import {
+  HomeIcon,
+  FolderIcon,
+  ClipboardDocumentCheckIcon,
+  UsersIcon,
+  BellIcon,
+  ArrowRightOnRectangleIcon,
+  Bars3Icon,
+  XMarkIcon,
+} from '@heroicons/vue/24/outline';
+
+const auth = useAuthStore();
+const route = useRoute();
+const open = ref(false);
+
+const links = computed(() => {
+  const all = [
+    { to: '/', label: 'Overview', icon: HomeIcon, show: true },
+    { to: '/projects', label: 'Projects', icon: FolderIcon, show: true },
+    {
+      to: '/reviews',
+      label: 'Review queue',
+      icon: ClipboardDocumentCheckIcon,
+      show: ['OWNER', 'ENGINEER', 'SUPERVISOR'].includes(auth.role ?? ''),
+    },
+    { to: '/team', label: 'Team', icon: UsersIcon, show: auth.canManage },
+    { to: '/notifications', label: 'Notifications', icon: BellIcon, show: true },
+  ];
+  return all.filter((l) => l.show);
+});
+
+const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to));
+
+const signOut = async () => {
+  await auth.logout();
+  await navigateTo('/login');
+};
+
+watch(
+  () => route.path,
+  () => {
+    open.value = false;
+  }
+);
+</script>
+
+<template>
+  <div class="min-h-screen lg:flex">
+    <!-- Sidebar -->
+    <aside
+      class="fixed inset-y-0 left-0 z-40 w-64 transform bg-charcoal text-white transition lg:static lg:translate-x-0"
+      :class="open ? 'translate-x-0' : '-translate-x-full'"
+    >
+      <div class="flex h-16 items-center gap-3 px-5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand font-black text-charcoal">
+          C
+        </div>
+        <span class="font-semibold">Construction</span>
+      </div>
+
+      <nav class="mt-4 space-y-1 px-3">
+        <NuxtLink
+          v-for="l in links"
+          :key="l.to"
+          :to="l.to"
+          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"
+          :class="isActive(l.to) ? 'bg-brand text-charcoal' : 'text-gray-300 hover:bg-charcoal-soft'"
+        >
+          <component :is="l.icon" class="h-5 w-5" />
+          {{ l.label }}
+        </NuxtLink>
+      </nav>
+    </aside>
+
+    <div v-if="open" class="fixed inset-0 z-30 bg-black/40 lg:hidden" @click="open = false" />
+
+    <!-- Main area -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4">
+        <button class="lg:hidden" aria-label="Menu" @click="open = !open">
+          <component :is="open ? XMarkIcon : Bars3Icon" class="h-6 w-6" />
+        </button>
+        <div class="hidden lg:block" />
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <p class="text-sm font-semibold">{{ auth.fullName || 'User' }}</p>
+            <p class="text-xs text-gray-500">{{ (auth.role || '').toLowerCase() }}</p>
+          </div>
+          <button class="btn-ghost" @click="signOut">
+            <ArrowRightOnRectangleIcon class="mr-1 h-4 w-4" /> Sign out
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 lg:p-8"><slot /></main>
+    </div>
+  </div>
+</template>
