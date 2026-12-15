@@ -126,6 +126,7 @@ export const typeDefs = `#graphql
     clients(search: String): [Client!]!
     client(id: ID!): Client
     budgetSummary(projectId: ID!): BudgetSummary!
+    budgetChanges(projectId: ID!, take: Int): [BudgetChange!]!
     expenses(projectId: ID!, skip: Int, take: Int): [Expense!]!
     documents(projectId: ID!, category: DocumentCategory, includeOld: Boolean): [Document!]!
     mySessions: [DeviceSession!]!
@@ -198,6 +199,17 @@ export const typeDefs = `#graphql
     spentAmount: String!
     remaining: String!
     stageId: ID
+  }
+
+  type BudgetChange {
+    id: ID!
+    budgetLineId: ID!
+    category: String!
+    oldAmount: String!
+    newAmount: String!
+    reason: String!
+    changedByName: String!
+    createdAt: String!
   }
 
   type BudgetSummary {

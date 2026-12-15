@@ -61,6 +61,48 @@ export const budgetResolvers = {
         lines: mapped,
       };
     },
+
+    budgetChanges: async (_: unknown, { projectId, take = 50 }: any, ctx: Context) => {
+      const { ability } = requireUser(ctx);
+      const project = await loadProject(ctx, projectId);
+      if (
+        !ability.can(
+          'read',
+          subject('BudgetLine', {
+            companyId: project.companyId,
+            projectId: project.id,
+          } as any)
+        )
+      ) {
+        throw forbid();
+      }
+
+      const rows = await ctx.prisma.budgetChange.findMany({
+        where: { companyId: project.companyId, budgetLine: { projectId: project.id } },
+        orderBy: { createdAt: 'desc' },
+        take: Math.min(take, 100),
+        include: { budgetLine: { select: { category: true } } },
+      });
+
+      const people = await ctx.prisma.user.findMany({
+        where: { id: { in: [...new Set(rows.map((r) => r.changedBy))] } },
+        select: { id: true, firstName: true, lastName: true },
+      });
+      const names = new Map(
+        people.map((p) => [p.id, [p.firstName, p.lastName].filter(Boolean).join(' ')])
+      );
+
+      return rows.map((r) => ({
+        id: r.id,
+        budgetLineId: r.budgetLineId,
+        category: r.budgetLine.category,
+        oldAmount: r.oldAmount.toString(),
+        newAmount: r.newAmount.toString(),
+        reason: r.reason,
+        changedByName: names.get(r.changedBy) ?? 'Unknown',
+        createdAt: r.createdAt.toISOString(),
+      }));
+    },
   },
 
   Mutation: {

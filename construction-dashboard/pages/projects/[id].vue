@@ -177,6 +177,14 @@ const pdf = async () => {
         @changed="load"
       />
 
+      <!-- Budget tab -->
+      <BudgetPanel
+        v-else-if="tab === 'budget' && auth.canSeeMoney"
+        :project-id="data.project.id"
+        :phase="data.project.phase"
+        @changed="load"
+      />
+
       <p v-else class="text-sm text-gray-500">This tab is added in a later part.</p>
     </template>
   </div>
