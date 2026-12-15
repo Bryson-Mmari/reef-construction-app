@@ -1,4 +1,8 @@
 import nodemailer from 'nodemailer';
+import dns from 'node:dns';
+
+// Prefer IPv4 when available; avoids timeouts on hosts with broken IPv6 DNS/routing.
+dns.setDefaultResultOrder?.('ipv4first');
 
 const hasSmtp = Boolean(process.env.SMTP_HOST);
 
