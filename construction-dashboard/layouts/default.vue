@@ -12,7 +12,18 @@ import {
 
 const auth = useAuthStore();
 const route = useRoute();
+const { request } = useApi();
 const open = ref(false);
+const pending = ref(0);
+
+const loadPending = async () => {
+  if (!['OWNER', 'ENGINEER', 'SUPERVISOR'].includes(auth.role ?? '')) return;
+  try {
+    pending.value = (await request(`query { companyOverview { pendingReviews } }`)).companyOverview.pendingReviews;
+  } catch {
+    // keep the last known count
+  }
+};
 
 const links = computed(() => {
   const all = [
@@ -37,10 +48,16 @@ const signOut = async () => {
   await navigateTo('/login');
 };
 
+onMounted(() => {
+  loadPending();
+  setInterval(loadPending, 60_000); // refresh every minute
+});
+
 watch(
   () => route.path,
   () => {
     open.value = false;
+    loadPending();
   }
 );
 </script>
@@ -68,7 +85,13 @@ watch(
           :class="isActive(l.to) ? 'bg-brand text-charcoal' : 'text-gray-300 hover:bg-charcoal-soft'"
         >
           <component :is="l.icon" class="h-5 w-5" />
-          {{ l.label }}
+          <span class="flex-1">{{ l.label }}</span>
+          <span
+            v-if="l.to === '/reviews' && pending > 0"
+            class="rounded-full bg-danger px-2 py-0.5 text-xs font-semibold text-white"
+          >
+            {{ pending }}
+          </span>
         </NuxtLink>
       </nav>
     </aside>

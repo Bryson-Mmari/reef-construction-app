@@ -226,6 +226,55 @@ export const reportResolvers = {
 
 export const reportQueries = {
   Query: {
+    reviewQueue: async (
+      _: unknown,
+      { projectId, onlyUnverified, skip = 0, take = 30 }: any,
+      ctx: Context
+    ) => {
+      const { user, ability } = requireUser(ctx);
+      if (!MANAGERS.includes(user.role)) throw forbid();
+
+      const rows = await ctx.prisma.progressReport.findMany({
+        where: {
+          AND: [
+            accessibleBy(ability, 'read').ProgressReport,
+            { status: 'PENDING_REVIEW' },
+            projectId ? { projectId } : {},
+            onlyUnverified ? { locationVerified: false } : {},
+          ],
+        },
+        orderBy: { receivedAt: 'asc' }, // oldest waiting first
+        skip,
+        take: Math.min(take, 100),
+        include: {
+          author: { select: { firstName: true, lastName: true } },
+          task: { select: { title: true } },
+          _count: { select: { media: true } },
+        },
+      });
+
+      const projects = await ctx.prisma.project.findMany({
+        where: { id: { in: [...new Set(rows.map((r) => r.projectId))] } },
+        select: { id: true, name: true },
+      });
+      const names = new Map(projects.map((p) => [p.id, p.name]));
+
+      return rows.map((r) => ({
+        id: r.id,
+        projectId: r.projectId,
+        projectName: names.get(r.projectId) ?? '',
+        taskTitle: r.task.title,
+        authorName: [r.author.firstName, r.author.lastName].filter(Boolean).join(' '),
+        capturedAt: r.capturedAt.toISOString(),
+        receivedAt: r.receivedAt.toISOString(),
+        locationVerified: r.locationVerified,
+        flags: r.flags,
+        distanceFromSite: r.distanceFromSite,
+        photoCount: r._count.media,
+        status: r.status,
+      }));
+    },
+
     reports: async (
       _: unknown,
       { projectId, status, onlyUnverified, skip = 0, take = 30 }: any,

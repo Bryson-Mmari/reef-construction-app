@@ -95,6 +95,21 @@ export const typeDefs = `#graphql
     reportsThisWeek: Int!
   }
 
+  type QueueReport {
+    id: ID!
+    projectId: ID!
+    projectName: String!
+    taskTitle: String!
+    authorName: String!
+    capturedAt: String!
+    receivedAt: String!
+    locationVerified: Boolean!
+    flags: [LocationFlag!]!
+    distanceFromSite: Float
+    photoCount: Int!
+    status: ReportStatus!
+  }
+
   type Query {
     health: String!
     me: User
@@ -107,6 +122,7 @@ export const typeDefs = `#graphql
     task(id: ID!): Task
     reports(projectId: ID!, status: ReportStatus, onlyUnverified: Boolean, skip: Int, take: Int): [ProgressReport!]!
     report(id: ID!): ProgressReport
+    reviewQueue(projectId: ID, onlyUnverified: Boolean, skip: Int, take: Int): [QueueReport!]!
     clients(search: String): [Client!]!
     client(id: ID!): Client
     budgetSummary(projectId: ID!): BudgetSummary!
