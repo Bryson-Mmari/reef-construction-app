@@ -50,6 +50,44 @@ export const documentResolvers = {
         createdAt: d.createdAt.toISOString(),
       }));
     },
+
+    documentVersions: async (
+      _: unknown,
+      { projectId, category, title }: any,
+      ctx: Context
+    ) => {
+      const { ability } = requireUser(ctx);
+      const project = await loadProject(ctx, projectId);
+
+      const docs = await ctx.prisma.document.findMany({
+        where: {
+          AND: [
+            { projectId: project.id, category, title },
+            accessibleBy(ability, 'read').Document,
+          ],
+        },
+        orderBy: { version: 'desc' },
+      });
+
+      const people = await ctx.prisma.user.findMany({
+        where: { id: { in: [...new Set(docs.map((d) => d.uploadedBy))] } },
+        select: { id: true, firstName: true, lastName: true },
+      });
+      const names = new Map(
+        people.map((p) => [p.id, [p.firstName, p.lastName].filter(Boolean).join(' ')])
+      );
+
+      return docs.map((d) => ({
+        id: d.id,
+        version: d.version,
+        status: d.status,
+        fileUrl: d.fileUrl,
+        isCurrent: d.isCurrent,
+        uploadedByName: names.get(d.uploadedBy) ?? 'Unknown',
+        signedAt: d.signedAt?.toISOString() ?? null,
+        createdAt: d.createdAt.toISOString(),
+      }));
+    },
   },
 
   Mutation: {
@@ -113,7 +151,7 @@ export const documentResolvers = {
 
     changeDocumentStatus: async (
       _: unknown,
-      { id, status }: any,
+      { id, status, note }: any,
       ctx: Context
     ) => {
       const { user, ability } = requireUser(ctx);
@@ -137,6 +175,11 @@ export const documentResolvers = {
       if (['SIGNED', 'REJECTED'].includes(status) && !(isStaff || isClient)) {
         throw forbid();
       }
+      if (status === 'SIGNED' && !isClient && !note?.trim()) {
+        throw new GraphQLError(
+          'Write a note on how the client agreed, for example a signed paper copy'
+        );
+      }
       if (
         !ability.can(
           'update',
@@ -155,6 +198,8 @@ export const documentResolvers = {
         data: {
           status,
           signedAt: status === 'SIGNED' ? new Date() : null,
+          signedById: status === 'SIGNED' ? user.userId : null,
+          signedNote: status === 'SIGNED' ? (note?.trim() || null) : null,
         },
       });
 
@@ -253,6 +298,17 @@ export const documentResolvers = {
         signedAt: null,
         createdAt: d.createdAt.toISOString(),
       };
+    },
+  },
+
+  Document: {
+    signedByName: async (d: any, _: unknown, ctx: Context) => {
+      if (!d.signedById) return null;
+      const u = await ctx.prisma.user.findUnique({
+        where: { id: d.signedById },
+        select: { firstName: true, lastName: true },
+      });
+      return u ? [u.firstName, u.lastName].filter(Boolean).join(' ') : null;
     },
   },
 };

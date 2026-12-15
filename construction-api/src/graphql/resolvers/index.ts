@@ -54,4 +54,5 @@ export const resolvers = {
   Stage: stageResolvers.Stage,
   Task: stageResolvers.Task,
   ProgressReport: reportQueries.ProgressReport,
+  Document: documentResolvers.Document,
 };

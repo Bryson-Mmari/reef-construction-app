@@ -185,6 +185,13 @@ const pdf = async () => {
         @changed="load"
       />
 
+      <!-- Documents tab -->
+      <DocumentsPanel
+        v-else-if="tab === 'documents'"
+        :project="data.project"
+        @changed="load"
+      />
+
       <p v-else class="text-sm text-gray-500">This tab is added in a later part.</p>
     </template>
   </div>

@@ -129,6 +129,7 @@ export const typeDefs = `#graphql
     budgetChanges(projectId: ID!, take: Int): [BudgetChange!]!
     expenses(projectId: ID!, skip: Int, take: Int): [Expense!]!
     documents(projectId: ID!, category: DocumentCategory, includeOld: Boolean): [Document!]!
+    documentVersions(projectId: ID!, category: DocumentCategory!, title: String!): [DocumentVersion!]!
     mySessions: [DeviceSession!]!
     notifications(unreadOnly: Boolean, skip: Int, take: Int): NotificationPage!
     unreadCount: Int!
@@ -228,6 +229,19 @@ export const typeDefs = `#graphql
     fileUrl: String!
     status: DocumentStatus!
     isCurrent: Boolean!
+    signedAt: String
+    signedByName: String
+    signedNote: String
+    createdAt: String!
+  }
+
+  type DocumentVersion {
+    id: ID!
+    version: Int!
+    status: DocumentStatus!
+    fileUrl: String!
+    isCurrent: Boolean!
+    uploadedByName: String!
     signedAt: String
     createdAt: String!
   }
@@ -535,7 +549,7 @@ export const typeDefs = `#graphql
     changeBudgetLine(id: ID!, newAmount: String!, reason: String!): BudgetLine!
     addExpense(input: ExpenseInput!): Expense!
     uploadDocument(input: DocumentInput!): Document!
-    changeDocumentStatus(id: ID!, status: DocumentStatus!): Document!
+    changeDocumentStatus(id: ID!, status: DocumentStatus!, note: String): Document!
     saveReportAsDocument(projectId: ID!, from: String, to: String): Document!
     createStage(input: StageInput!): Stage!
     updateStage(id: ID!, name: String, status: WorkStatus): Stage!

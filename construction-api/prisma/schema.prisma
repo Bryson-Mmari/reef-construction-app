@@ -288,6 +288,8 @@ model Document {
   status     DocumentStatus   @default(DRAFT)
   isCurrent  Boolean          @default(true)
   signedAt   DateTime?
+  signedById String?
+  signedNote String?
   uploadedBy String
   createdAt  DateTime         @default(now())
 
