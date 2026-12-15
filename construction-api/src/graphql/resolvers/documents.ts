@@ -180,6 +180,9 @@ export const documentResolvers = {
           'Write a note on how the client agreed, for example a signed paper copy'
         );
       }
+      if (status === 'REJECTED' && !note?.trim()) {
+        throw new GraphQLError('Write a reason for rejecting this document');
+      }
       if (
         !ability.can(
           'update',
