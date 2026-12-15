@@ -18,7 +18,7 @@ const PROJECT = `query($id: ID!) {
   }
   stages(projectId: $id) {
     id name position status taskCount doneCount
-    tasks { id title status priority dueDate progressPercent assignee { firstName lastName } }
+    tasks { id title status priority dueDate progressPercent assignee { id firstName lastName } }
   }
 }`;
 
@@ -169,30 +169,13 @@ const pdf = async () => {
       </div>
 
       <!-- Stages tab -->
-      <div v-else-if="tab === 'stages'" class="space-y-4">
-        <EmptyState
-          v-if="data.stages.length === 0"
-          title="No stages yet"
-          text="Add stages such as foundation, walls and roofing."
-        />
-        <div v-for="s in data.stages" :key="s.id" class="card">
-          <div class="flex items-center justify-between">
-            <h3 class="font-semibold">{{ s.position }}. {{ s.name }}</h3>
-            <div class="flex items-center gap-3 text-sm text-gray-500">
-              <span>{{ s.doneCount }} of {{ s.taskCount }} tasks done</span>
-              <StatusBadge :status="s.status" />
-            </div>
-          </div>
-          <ul class="mt-3 divide-y divide-gray-100 text-sm">
-            <li v-for="t in s.tasks" :key="t.id" class="flex items-center gap-3 py-2">
-              <span class="min-w-0 flex-1 truncate">{{ t.title }}</span>
-              <span class="hidden text-gray-500 sm:block">{{ fullName(t.assignee) || 'Unassigned' }}</span>
-              <span class="hidden text-gray-500 md:block">{{ date(t.dueDate) }}</span>
-              <StatusBadge :status="t.status" />
-            </li>
-          </ul>
-        </div>
-      </div>
+      <StagesPanel
+        v-else-if="tab === 'stages'"
+        :project="data.project"
+        :stages="data.stages"
+        :members="data.project.members"
+        @changed="load"
+      />
 
       <p v-else class="text-sm text-gray-500">This tab is added in a later part.</p>
     </template>
