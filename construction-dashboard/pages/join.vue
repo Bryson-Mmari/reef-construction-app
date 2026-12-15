@@ -2,8 +2,9 @@
 definePageMeta({ layout: 'plain', middleware: 'guest' });
 
 const auth = useAuthStore();
+const route = useRoute();
 const form = reactive({
-  code: '',
+  code: ((route.query.code as string) ?? '').toUpperCase(),
   firstName: '',
   lastName: '',
   phone: '',
@@ -11,6 +12,10 @@ const form = reactive({
 });
 const error = ref('');
 const busy = ref(false);
+
+onMounted(() => {
+  if (route.query.code) navigateTo('/join', { replace: true });
+});
 
 const JOIN = `mutation($input: JoinWithCodeInput!) {
   joinWithCode(input: $input) {

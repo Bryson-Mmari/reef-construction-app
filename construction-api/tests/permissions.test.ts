@@ -251,6 +251,24 @@ describe('invitations and company-wide access', () => {
     expect(res.errors?.[0].code).toBe('FORBIDDEN');
   });
 
+  it('an engineer cannot invite an accountant', async () => {
+    const res = await gql(
+      `mutation($pid: ID!) { createInvitation(input: { role: ACCOUNTANT, projectId: $pid }) { code } }`,
+      { pid: ctx.p1.id },
+      ctx.engineer
+    );
+    expect(res.errors?.[0].code).toBe('FORBIDDEN');
+  });
+
+  it('an engineer cannot invite a worker without a project', async () => {
+    const res = await gql(
+      'mutation { createInvitation(input: { role: WORKER }) { code } }',
+      {},
+      ctx.engineer
+    );
+    expect(res.errors).toBeDefined();
+  });
+
   it('only the owner can give an accountant company-wide access', async () => {
     const mutation =
       'mutation($id: ID!) { setCompanyWideAccess(userId: $id, enabled: true) { id } }';

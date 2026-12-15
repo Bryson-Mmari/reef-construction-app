@@ -15,6 +15,7 @@ import { reportResolvers, reportQueries } from './reports.js';
 import { notificationResolvers } from './notifications.js';
 import { superAdminResolvers } from './superAdmin.js';
 import { overviewResolvers } from './overview.js';
+import { teamResolvers } from './team.js';
 
 export const resolvers = {
   Query: {
@@ -30,6 +31,7 @@ export const resolvers = {
     ...authResolvers.Query,
     ...superAdminResolvers.Query,
     ...overviewResolvers.Query,
+    ...teamResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -48,6 +50,7 @@ export const resolvers = {
     ...reportResolvers.Mutation,
     ...notificationResolvers.Mutation,
     ...superAdminResolvers.Mutation,
+    ...teamResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,

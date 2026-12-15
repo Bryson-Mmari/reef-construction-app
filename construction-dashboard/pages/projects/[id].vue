@@ -26,6 +26,8 @@ const data = ref<any>(null);
 const loading = ref(true);
 const error = ref('');
 const tab = ref('overview');
+const showAddMember = ref(false);
+const { removeMember: removeProjectMember } = useTeam();
 
 const load = async () => {
   loading.value = true;
@@ -47,6 +49,7 @@ const tabs = computed(() =>
     { key: 'reports', label: 'Reports', show: true },
     { key: 'documents', label: 'Documents', show: true },
     { key: 'budget', label: 'Budget', show: auth.canSeeMoney },
+    { key: 'people', label: 'People', show: auth.canManage },
   ].filter((t) => t.show)
 );
 
@@ -67,6 +70,21 @@ const advance = async () => {
     await load();
   } catch (e: any) {
     error.value = e.message;
+  }
+};
+
+const memberName = (m: any) => [m?.firstName, m?.lastName].filter(Boolean).join(' ');
+
+const removeMember = async (m: any) => {
+  if (!data.value) return;
+  const name = memberName(m.user);
+  if (!confirm(`Remove ${name} from this project?`)) return;
+  error.value = '';
+  try {
+    await removeProjectMember(data.value.project.id, m.user.id);
+    await load();
+  } catch (e: any) {
+    error.value = e?.response?.errors?.[0]?.message || e.message;
   }
 };
 
@@ -191,6 +209,52 @@ const pdf = async () => {
         :project="data.project"
         @changed="load"
       />
+
+      <!-- People tab -->
+      <div v-else-if="tab === 'people'" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <p class="text-sm text-gray-600">
+            People here can open this project. The owner can always see every project.
+          </p>
+          <button v-if="auth.canManage" class="btn-primary" @click="showAddMember = true">Add person</button>
+        </div>
+
+        <div class="card overflow-x-auto">
+          <EmptyState v-if="data.project.members.length === 0" title="No one on this project yet" />
+          <table v-else class="min-w-full text-sm">
+            <thead class="text-left text-xs uppercase text-gray-500">
+              <tr>
+                <th class="py-2">Name</th>
+                <th class="py-2">Role</th>
+                <th class="py-2" />
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <tr v-for="m in data.project.members" :key="m.id">
+                <td class="py-3 font-medium">{{ memberName(m.user) }}</td>
+                <td class="py-3">{{ words(m.user.role) }}</td>
+                <td class="py-3 text-right">
+                  <button
+                    v-if="auth.canManage && m.user.id !== auth.userId"
+                    class="btn-ghost text-danger"
+                    @click="removeMember(m)"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <AddMemberDialog
+          :open="showAddMember"
+          :project-id="data.project.id"
+          :members="data.project.members"
+          @close="showAddMember = false"
+          @added="load"
+        />
+      </div>
 
       <p v-else class="text-sm text-gray-500">This tab is added in a later part.</p>
     </template>

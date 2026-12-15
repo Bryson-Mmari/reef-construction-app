@@ -125,6 +125,8 @@ export const typeDefs = `#graphql
     reviewQueue(projectId: ID, onlyUnverified: Boolean, skip: Int, take: Int): [QueueReport!]!
     clients(search: String): [Client!]!
     client(id: ID!): Client
+    team: [TeamMember!]!
+    invitations: [InvitationRow!]!
     budgetSummary(projectId: ID!): BudgetSummary!
     budgetChanges(projectId: ID!, take: Int): [BudgetChange!]!
     expenses(projectId: ID!, skip: Int, take: Int): [Expense!]!
@@ -417,6 +419,34 @@ export const typeDefs = `#graphql
     expiresAt: String!
   }
 
+  type ProjectRef {
+    id: ID!
+    name: String!
+  }
+
+  type TeamMember {
+    id: ID!
+    fullName: String!
+    role: Role!
+    phone: String
+    email: String
+    isActive: Boolean!
+    companyWideAccess: Boolean!
+    projects: [ProjectRef!]!
+  }
+
+  type InvitationRow {
+    id: ID!
+    role: Role!
+    status: String!
+    maxUses: Int!
+    usedCount: Int!
+    expiresAt: String!
+    createdAt: String!
+    projectName: String
+    clientName: String
+  }
+
   input RegisterCompanyInput {
     companyName: String!
     firstName: String!
@@ -538,6 +568,7 @@ export const typeDefs = `#graphql
     acceptInvitation(code: String!): User!
     unlinkClientUser(userId: ID!, clientId: ID!): Boolean!
     setCompanyWideAccess(userId: ID!, enabled: Boolean!): User!
+    setUserActive(userId: ID!, active: Boolean!): Boolean!
     createClient(input: ClientInput!): Client!
     updateClient(id: ID!, input: ClientInput!): Client!
     createProject(input: ProjectInput!): Project!

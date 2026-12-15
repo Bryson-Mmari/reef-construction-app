@@ -162,7 +162,12 @@ export const authResolvers = {
       ) {
         throw forbid();
       }
-      if (input.role === 'OWNER') throw fail('Cannot invite an owner', 'FORBIDDEN');
+
+      const OWNER_CAN_INVITE = ['ENGINEER', 'SUPERVISOR', 'ACCOUNTANT', 'WORKER', 'CLIENT'];
+      const ENGINEER_CAN_INVITE = ['SUPERVISOR', 'WORKER', 'CLIENT'];
+      if (!['OWNER', 'ENGINEER'].includes(user.role)) throw forbid();
+      const allowed = user.role === 'OWNER' ? OWNER_CAN_INVITE : ENGINEER_CAN_INVITE;
+      if (!allowed.includes(input.role)) throw forbid();
 
       if (input.projectId) {
         const project = await ctx.prisma.project.findFirst({
@@ -183,14 +188,15 @@ export const authResolvers = {
       // Engineers may only invite into projects they are assigned to.
       if (user.role === 'ENGINEER') {
         if (!input.projectId || !user.projectIds.includes(input.projectId)) {
-          throw forbid();
+          throw fail('Choose one of your own projects for this invitation');
         }
       }
 
+      const days = Math.min(Math.max(input.daysValid ?? 3, 1), 14);
+      const uses = Math.min(Math.max(input.maxUses ?? 1, 1), 10);
+
       const code = generateCode();
-      const expiresAt = new Date(
-        Date.now() + (input.daysValid ?? 3) * 24 * 60 * 60 * 1000
-      );
+      const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
       const invite = await ctx.prisma.invitation.create({
         data: {
@@ -199,7 +205,7 @@ export const authResolvers = {
           clientId: input.role === 'CLIENT' ? input.clientId : null,
           role: input.role,
           codeHash: hashCode(code),
-          maxUses: input.maxUses ?? 1,
+          maxUses: uses,
           expiresAt,
           createdById: user.userId,
         },

@@ -198,6 +198,9 @@ export const projectResolvers = {
       const { user } = requireUser(ctx);
       if (!['OWNER', 'ENGINEER'].includes(user.role)) throw forbid();
       const project = await loadProject(ctx, projectId);
+      if (user.role === 'ENGINEER' && !user.projectIds.includes(project.id)) {
+        throw forbid();
+      }
       const member = await ctx.prisma.user.findFirst({
         where: { id: userId, companyId: user.companyId, isActive: true },
       });
@@ -218,6 +221,9 @@ export const projectResolvers = {
       const { user } = requireUser(ctx);
       if (!['OWNER', 'ENGINEER'].includes(user.role)) throw forbid();
       const project = await loadProject(ctx, projectId);
+      if (user.role === 'ENGINEER' && !user.projectIds.includes(project.id)) {
+        throw forbid();
+      }
       const result = await ctx.prisma.projectMember.deleteMany({
         where: { projectId: project.id, userId },
       });
