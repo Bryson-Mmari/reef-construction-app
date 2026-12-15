@@ -33,8 +33,15 @@ export const buildContext = async ({ req }: { req: any }): Promise<Context> => {
   const superToken = String(superHeader).replace('Bearer ', '');
   const superPayload = superToken ? verifySuperToken(superToken) : null;
 
+  const allowed = (process.env.SUPER_ALLOWED_IPS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const ip = (requestInfo.ip || '').split(',')[0].trim();
+  const ipOk = allowed.length === 0 || allowed.includes(ip);
+
   let superAdmin: { id: string } | null = null;
-  if (superPayload) {
+  if (superPayload && ipOk) {
     const sa = await prisma.superAdmin.findFirst({
       where: { id: superPayload.superAdminId, isActive: true },
     });

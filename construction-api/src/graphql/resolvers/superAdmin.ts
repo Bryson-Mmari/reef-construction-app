@@ -11,6 +11,41 @@ const SESSION_MINUTES = 60;
 const hashLoginCode = (code: string) =>
   crypto.createHash('sha256').update(code).digest('hex');
 
+const shapeAudit = async (ctx: Context, rows: any[]) => {
+  const adminIds = [...new Set(rows.map((r) => r.superAdminId))];
+  const companyIds = [...new Set(rows.map((r) => r.companyId).filter(Boolean))] as string[];
+
+  const [admins, companies] = await Promise.all([
+    ctx.prisma.superAdmin.findMany({
+      where: { id: { in: adminIds } },
+      select: { id: true, firstName: true, lastName: true },
+    }),
+    companyIds.length
+      ? ctx.prisma.company.findMany({
+          where: { id: { in: companyIds } },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve([] as { id: string; name: string }[]),
+  ]);
+  const adminNames = new Map(
+    admins.map((a) => [a.id, [a.firstName, a.lastName].filter(Boolean).join(' ')])
+  );
+  const companyNames = new Map(companies.map((c) => [c.id, c.name]));
+
+  return rows.map((r) => ({
+    id: r.id,
+    action: r.action,
+    companyId: r.companyId ?? null,
+    companyName: r.companyId ? companyNames.get(r.companyId) ?? null : null,
+    superAdminName: adminNames.get(r.superAdminId) ?? 'Unknown',
+    targetType: r.targetType ?? null,
+    targetId: r.targetId ?? null,
+    details: r.details ? JSON.stringify(r.details) : null,
+    ipAddress: r.ipAddress ?? null,
+    createdAt: r.createdAt.toISOString(),
+  }));
+};
+
 export const superAdminResolvers = {
   Query: {
     // Dashboard: totals only, no company details.
@@ -54,10 +89,7 @@ export const superAdminResolvers = {
         activeProjects,
         reportsToday,
         newCompaniesThisMonth,
-        recentActivity: recent.map((r) => ({
-          ...r,
-          createdAt: r.createdAt.toISOString(),
-        })),
+        recentActivity: await shapeAudit(ctx, recent),
       };
     },
 
@@ -78,13 +110,21 @@ export const superAdminResolvers = {
         include: { _count: { select: { users: true, projects: true } } },
       });
       await writeAudit(ctx, { action: 'LIST_COMPANIES', details: { search } });
+
+      const last = await ctx.prisma.progressReport.groupBy({
+        by: ['companyId'],
+        where: { companyId: { in: list.map((c) => c.id) } },
+        _max: { receivedAt: true },
+      });
+      const lastMap = new Map(last.map((l) => [l.companyId, l._max.receivedAt]));
+
       return list.map((c) => ({
         id: c.id,
         name: c.name,
         isActive: c.isActive,
         userCount: c._count.users,
         projectCount: c._count.projects,
-        lastActivityAt: null,
+        lastActivityAt: lastMap.get(c.id)?.toISOString() ?? null,
       }));
     },
 
@@ -133,22 +173,29 @@ export const superAdminResolvers = {
         users,
         projects,
         sessionId: session.id,
+        sessionExpiresAt: session.expiresAt.toISOString(),
       };
     },
 
     auditLogs: async (
       _: unknown,
-      { companyId, skip = 0, take = 50 }: any,
+      { companyId, action, hideRoutine, skip = 0, take = 50 }: any,
       ctx: Context
     ) => {
       requireSuperAdmin(ctx);
       const logs = await ctx.prisma.auditLog.findMany({
-        where: companyId ? { companyId } : undefined,
+        where: {
+          AND: [
+            companyId ? { companyId } : {},
+            action ? { action } : {},
+            hideRoutine ? { action: { notIn: ['VIEW_OVERVIEW', 'LIST_COMPANIES'] } } : {},
+          ],
+        },
         orderBy: { createdAt: 'desc' },
         skip,
         take: Math.min(take, 100),
       });
-      return logs.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }));
+      return shapeAudit(ctx, logs);
     },
   },
 
@@ -247,11 +294,27 @@ export const superAdminResolvers = {
     // Example change action: suspend or reactivate a company.
     setCompanyActive: async (
       _: unknown,
-      { companyId, active, reason }: any,
+      { companyId, sessionId, active, reason }: any,
       ctx: Context
     ) => {
-      requireSuperAdmin(ctx);
+      const sa = requireSuperAdmin(ctx);
       if (!reason?.trim()) throw new GraphQLError('A reason is required');
+
+      const session = await ctx.prisma.supportSession.findFirst({
+        where: {
+          id: sessionId,
+          superAdminId: sa.id,
+          companyId,
+          endedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+      });
+      if (!session) {
+        throw new GraphQLError(
+          'Your support session for this company has ended. Open the company again.'
+        );
+      }
+
       const before = await ctx.prisma.company.findUniqueOrThrow({
         where: { id: companyId },
       });
@@ -262,11 +325,30 @@ export const superAdminResolvers = {
       await writeAudit(ctx, {
         action: active ? 'ENABLE_COMPANY' : 'DISABLE_COMPANY',
         companyId,
+        sessionId,
         targetType: 'Company',
         targetId: companyId,
         details: { reason, before: before.isActive, after: after.isActive },
       });
       return after;
+    },
+
+    endSupportSession: async (_: unknown, { sessionId }: any, ctx: Context) => {
+      const sa = requireSuperAdmin(ctx);
+      const session = await ctx.prisma.supportSession.findFirst({
+        where: { id: sessionId, superAdminId: sa.id, endedAt: null },
+      });
+      if (!session) return false;
+      await ctx.prisma.supportSession.update({
+        where: { id: sessionId },
+        data: { endedAt: new Date() },
+      });
+      await writeAudit(ctx, {
+        action: 'END_SUPPORT_SESSION',
+        companyId: session.companyId,
+        sessionId,
+      });
+      return true;
     },
   },
 };

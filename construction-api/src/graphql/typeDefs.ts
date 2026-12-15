@@ -146,6 +146,7 @@ export const typeDefs = `#graphql
     phone: String
     email: String
     role: Role!
+    isActive: Boolean!
     companyWideAccess: Boolean!
   }
 
@@ -383,16 +384,19 @@ export const typeDefs = `#graphql
     users: [User!]!
     projects: [Project!]!
     sessionId: ID!
+    sessionExpiresAt: String!
   }
 
   type AuditEntry {
     id: ID!
     action: String!
     companyId: ID
+    companyName: String
+    superAdminName: String!
     targetType: String
     targetId: String
+    details: String
     ipAddress: String
-    userAgent: String
     createdAt: String!
   }
 
@@ -604,12 +608,24 @@ export const typeDefs = `#graphql
     platformOverview: PlatformOverview!
     companies(search: String, skip: Int, take: Int): [CompanySummary!]!
     companyDetail(companyId: ID!, reason: String): CompanyDetail!
-    auditLogs(companyId: ID, skip: Int, take: Int): [AuditEntry!]!
+    auditLogs(
+      companyId: ID
+      action: String
+      hideRoutine: Boolean
+      skip: Int
+      take: Int
+    ): [AuditEntry!]!
   }
 
   extend type Mutation {
     superLogin(email: String!, password: String!): SuperLoginStep!
     superVerifyCode(loginId: ID!, code: String!): SuperAuthPayload!
-    setCompanyActive(companyId: ID!, active: Boolean!, reason: String!): Company!
+    setCompanyActive(
+      companyId: ID!
+      sessionId: ID!
+      active: Boolean!
+      reason: String!
+    ): Company!
+    endSupportSession(sessionId: ID!): Boolean!
   }
 `;
