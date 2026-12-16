@@ -1,0 +1,101 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Swahili (`sw`).
+class AppLocalizationsSw extends AppLocalizations {
+  AppLocalizationsSw([String locale = 'sw']) : super(locale);
+
+  @override
+  String get appName => 'Construction';
+
+  @override
+  String get signIn => 'Ingia';
+
+  @override
+  String get phoneNumber => 'Namba ya simu';
+
+  @override
+  String get password => 'Nenosiri';
+
+  @override
+  String get joinWithCode => 'Jiunge kwa msimbo';
+
+  @override
+  String get haveInviteCode => 'Una msimbo wa mwaliko?';
+
+  @override
+  String get joinYourCompany => 'Jiunge na kampuni yako';
+
+  @override
+  String get invitationCode => 'Msimbo wa mwaliko';
+
+  @override
+  String get fullName => 'Jina kamili';
+
+  @override
+  String get join => 'Jiunge';
+
+  @override
+  String get unlockApp => 'Fungua programu';
+
+  @override
+  String get unlockWithBiometrics => 'Fungua kwa alama ya kidole au uso';
+
+  @override
+  String get usePasswordInstead => 'Tumia nenosiri badala yake';
+
+  @override
+  String get enableBiometricTitle =>
+      'Tumia alama ya kidole au uso wakati ujao?';
+
+  @override
+  String get enableBiometricText =>
+      'Utafungua programu kwa alama ya kidole, uso au PIN ya simu, bila kuandika nenosiri.';
+
+  @override
+  String get yes => 'Ndiyo';
+
+  @override
+  String get notNow => 'Si sasa';
+
+  @override
+  String get signOut => 'Toka';
+
+  @override
+  String get noConnection => 'Hakuna mtandao';
+
+  @override
+  String get noConnectionText =>
+      'Hatukuweza kufikia seva. Angalia intaneti yako kisha jaribu tena.';
+
+  @override
+  String get tryAgain => 'Jaribu tena';
+
+  @override
+  String get tabProjects => 'Miradi';
+
+  @override
+  String get tabTasks => 'Kazi zangu';
+
+  @override
+  String get tabAlerts => 'Taarifa';
+
+  @override
+  String get tabMe => 'Mimi';
+
+  @override
+  String get fieldRequired => 'Sehemu hii inahitajika';
+
+  @override
+  String get passwordMin => 'Tumia herufi 8 au zaidi';
+
+  @override
+  String get biometricLogin => 'Kuingia kwa alama ya kidole au uso';
+
+  @override
+  String get comingSoon => 'Skrini hii itajengwa katika sehemu inayofuata.';
+}

@@ -1,0 +1,100 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'Construction';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get phoneNumber => 'Phone number';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get joinWithCode => 'Join with a code';
+
+  @override
+  String get haveInviteCode => 'Have an invitation code?';
+
+  @override
+  String get joinYourCompany => 'Join your company';
+
+  @override
+  String get invitationCode => 'Invitation code';
+
+  @override
+  String get fullName => 'Full name';
+
+  @override
+  String get join => 'Join';
+
+  @override
+  String get unlockApp => 'Unlock the app';
+
+  @override
+  String get unlockWithBiometrics => 'Unlock with fingerprint or face';
+
+  @override
+  String get usePasswordInstead => 'Use password instead';
+
+  @override
+  String get enableBiometricTitle => 'Use fingerprint or face next time?';
+
+  @override
+  String get enableBiometricText =>
+      'You will open the app with your fingerprint, face or phone PIN, without typing your password.';
+
+  @override
+  String get yes => 'Yes';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get noConnection => 'No connection';
+
+  @override
+  String get noConnectionText =>
+      'We could not reach the server. Check your internet and try again.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get tabProjects => 'Projects';
+
+  @override
+  String get tabTasks => 'My tasks';
+
+  @override
+  String get tabAlerts => 'Alerts';
+
+  @override
+  String get tabMe => 'Me';
+
+  @override
+  String get fieldRequired => 'This field is required';
+
+  @override
+  String get passwordMin => 'Use at least 8 characters';
+
+  @override
+  String get biometricLogin => 'Fingerprint or face login';
+
+  @override
+  String get comingSoon => 'This screen is built in the next part.';
+}
