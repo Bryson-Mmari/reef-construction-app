@@ -6,7 +6,7 @@ import { buildContext, Context } from '../../src/context.js';
 const server = new ApolloServer<Context>({ typeDefs, resolvers });
 let started = false;
 
-export type Caller = { token?: string; superToken?: string };
+export type Caller = { token?: string; superToken?: string; res?: any };
 
 // Sends one GraphQL request as a given user, and returns data and errors
 export const gql = async <T = any>(
@@ -28,7 +28,7 @@ export const gql = async <T = any>(
     },
     socket: { remoteAddress: '127.0.0.1' },
   };
-  const contextValue = await buildContext({ req });
+  const contextValue = await buildContext({ req, res: caller.res });
 
   const res = await server.executeOperation(
     { query, variables },

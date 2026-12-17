@@ -15,11 +15,9 @@ export const useApi = () => {
     variables: Record<string, unknown> = {},
     opts: { super?: boolean } = {}
   ): Promise<T> => {
-    // The web session is in HttpOnly cookies; writes carry the CSRF header.
+    // Both the company and the super admin web sessions are HttpOnly
+    // cookies; writes carry the CSRF header.
     const headers: Record<string, string> = { ...csrfHeaders() };
-    if (opts.super && auth.superToken) {
-      headers['x-super-authorization'] = `Bearer ${auth.superToken}`;
-    }
     const client = new GraphQLClient(endpoint, { headers, fetch: webFetch });
     return client.request<T>(query, variables);
   };

@@ -3,6 +3,7 @@ import crypto from 'crypto';
 export const ACCESS_COOKIE = 'reef_access';
 export const REFRESH_COOKIE = 'reef_refresh';
 export const CSRF_COOKIE = 'csrf';
+export const SUPER_COOKIE = 'super_access';
 
 const isProd = () => process.env.NODE_ENV === 'production';
 
@@ -38,19 +39,29 @@ const cookie = (
   return bits.join('; ');
 };
 
-// The web session lives only in HttpOnly cookies. The CSRF cookie is readable
-// by the app so it can echo it in a header (double submit).
+// Readable by the app so it can echo it in a header (double submit).
+export const csrfCookie = () =>
+  cookie(CSRF_COOKIE, crypto.randomBytes(24).toString('hex'), {
+    maxAge: 30 * 24 * 60 * 60,
+    httpOnly: false,
+  });
+
+// The web session lives only in HttpOnly cookies.
 export const authCookies = (tokens: { token: string; refreshToken: string }) => [
   cookie(ACCESS_COOKIE, tokens.token, { maxAge: 15 * 60, httpOnly: true }),
   cookie(REFRESH_COOKIE, tokens.refreshToken, {
     maxAge: 30 * 24 * 60 * 60,
     httpOnly: true,
   }),
-  cookie(CSRF_COOKIE, crypto.randomBytes(24).toString('hex'), {
-    maxAge: 30 * 24 * 60 * 60,
-    httpOnly: false,
-  }),
+  csrfCookie(),
 ];
+
+// The super admin has its own short-lived cookie, never the company one.
+export const superCookie = (token: string, maxAge: number) =>
+  cookie(SUPER_COOKIE, token, { maxAge, httpOnly: true });
+
+export const clearSuperCookie = () =>
+  cookie(SUPER_COOKIE, '', { maxAge: 0, httpOnly: true });
 
 export const clearAuthCookies = () => [
   cookie(ACCESS_COOKIE, '', { maxAge: 0, httpOnly: true }),

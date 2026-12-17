@@ -72,8 +72,10 @@ export type SuperTokenPayload = {
 
 const superSecret = process.env.SUPER_JWT_SECRET as string;
 
+export const SUPER_TOKEN_SECONDS = 2 * 60 * 60;
+
 export const signSuperToken = (payload: SuperTokenPayload) =>
-  jwt.sign(payload, superSecret, { expiresIn: '2h' });
+  jwt.sign(payload, superSecret, { expiresIn: SUPER_TOKEN_SECONDS });
 
 export const verifySuperToken = (token: string): SuperTokenPayload | null => {
   try {

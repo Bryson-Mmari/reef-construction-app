@@ -55,7 +55,10 @@ const verify = async () => {
       code: code.value.trim(),
     });
     const p = res.superVerifyCode;
-    auth.setSuper(p.token, [p.firstName, p.lastName].filter(Boolean).join(' '));
+    auth.setSuper(
+      [p.firstName, p.lastName].filter(Boolean).join(' '),
+      p.expiresAt
+    );
     password.value = '';
     await navigateTo('/super');
   } catch (e: any) {

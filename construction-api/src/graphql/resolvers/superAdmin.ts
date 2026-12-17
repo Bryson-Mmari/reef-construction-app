@@ -2,11 +2,17 @@ import { GraphQLError } from 'graphql';
 import crypto from 'crypto';
 import { z } from 'zod';
 import { Context } from '../../context.js';
-import { checkPassword, signSuperToken } from '../../lib/auth.js';
+import { checkPassword, signSuperToken, SUPER_TOKEN_SECONDS } from '../../lib/auth.js';
 import { requireSuperAdmin, writeAudit } from '../../lib/audit.js';
 import { sendMail } from '../../lib/mail.js';
 import { checkOperationLimit } from '../../security/operationLimit.js';
 import { parseInput } from '../../lib/validate.js';
+import {
+  appendCookies,
+  superCookie,
+  csrfCookie,
+  clearSuperCookie,
+} from '../../lib/cookies.js';
 
 const loginInput = z.object({
   email: z.string().email(),
@@ -317,11 +323,31 @@ export const superAdminResolvers = {
         },
       });
 
+      const token = signSuperToken({
+        superAdminId: row.superAdminId,
+        kind: 'super',
+      });
+      const expiresAt = new Date(
+        Date.now() + SUPER_TOKEN_SECONDS * 1000
+      ).toISOString();
+      // Browsers get an HttpOnly cookie; other clients use the token.
+      if (ctx.res) {
+        appendCookies(ctx.res, [
+          superCookie(token, SUPER_TOKEN_SECONDS),
+          csrfCookie(),
+        ]);
+      }
       return {
-        token: signSuperToken({ superAdminId: row.superAdminId, kind: 'super' }),
+        token,
         firstName: row.superAdmin.firstName,
         lastName: row.superAdmin.lastName,
+        expiresAt,
       };
+    },
+
+    superLogout: async (_: unknown, __: unknown, ctx: Context) => {
+      if (ctx.res) appendCookies(ctx.res, [clearSuperCookie()]);
+      return true;
     },
 
     // Example change action: suspend or reactivate a company.

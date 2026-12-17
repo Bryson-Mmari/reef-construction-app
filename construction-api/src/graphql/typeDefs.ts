@@ -416,6 +416,7 @@ export const typeDefs = `#graphql
     token: String!
     firstName: String!
     lastName: String!
+    expiresAt: String!
   }
 
   type SuperLoginStep {
@@ -651,6 +652,7 @@ export const typeDefs = `#graphql
   extend type Mutation {
     superLogin(email: String!, password: String!): SuperLoginStep!
     superVerifyCode(loginId: ID!, code: String!): SuperAuthPayload!
+    superLogout: Boolean!
     setCompanyActive(
       companyId: ID!
       sessionId: ID!

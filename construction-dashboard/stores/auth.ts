@@ -43,8 +43,8 @@ const device = () => ({ deviceId: deviceId(), deviceName: 'Web dashboard' });
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null as User | null,
-    superToken:
-      (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('super_token') : null) as
+    superExpiresAt:
+      (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('super_expires') : null) as
         | string
         | null,
     superName:
@@ -56,7 +56,10 @@ export const useAuthStore = defineStore('auth', {
 
   getters: {
     isLoggedIn: (s) => !!s.user,
-    isSuper: (s) => !!s.superToken,
+    isSuper: (s) =>
+      !!s.superName &&
+      !!s.superExpiresAt &&
+      new Date(s.superExpiresAt).getTime() > Date.now(),
     role: (s) => s.user?.role ?? null,
     fullName: (s) => [s.user?.firstName, s.user?.lastName].filter(Boolean).join(' '),
     isStaff: (s) =>
@@ -123,18 +126,19 @@ export const useAuthStore = defineStore('auth', {
       this.user = null;
     },
 
-    setSuper(token: string, name: string) {
-      this.superToken = token;
+    setSuper(name: string, expiresAt: string) {
       this.superName = name;
-      sessionStorage.setItem('super_token', token);
+      this.superExpiresAt = expiresAt;
       sessionStorage.setItem('super_name', name);
+      sessionStorage.setItem('super_expires', expiresAt);
     },
 
     clearSuper() {
-      this.superToken = null;
       this.superName = null;
+      this.superExpiresAt = null;
       sessionStorage.removeItem('super_token');
       sessionStorage.removeItem('super_name');
+      sessionStorage.removeItem('super_expires');
     },
   },
 });

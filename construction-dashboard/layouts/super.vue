@@ -10,14 +10,9 @@ const links = [
 ];
 const isActive = (to: string) => (to === '/super' ? route.path === '/super' : route.path.startsWith(to));
 
-const expiresAt = computed<number | null>(() => {
-  try {
-    const part = auth.superToken!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(part)).exp * 1000;
-  } catch {
-    return null;
-  }
-});
+const expiresAt = computed<number | null>(() =>
+  auth.superExpiresAt ? new Date(auth.superExpiresAt).getTime() : null
+);
 
 const now = ref(Date.now());
 const timer = setInterval(() => (now.value = Date.now()), 30_000);
@@ -27,7 +22,13 @@ const minutesLeft = computed(() =>
   expiresAt.value ? Math.max(0, Math.round((expiresAt.value - now.value) / 60_000)) : null
 );
 
+const { request } = useApi();
 const signOut = async () => {
+  try {
+    await request(`mutation { superLogout }`, {}, { super: true });
+  } catch {
+    // local sign-out still happens
+  }
   auth.clearSuper();
   await navigateTo('/super/login');
 };
