@@ -32,7 +32,7 @@ beforeAll(async () => {
 
 const resetRequest = (identifier: string) =>
   gql(
-    `mutation($id: String!) { requestPasswordReset(identifier: $id) }`,
+    `mutation($id: String!) { requestPasswordReset(identifier: $id) { sent message } }`,
     { id: identifier },
     {}
   );
@@ -54,16 +54,20 @@ const login = (password: string) =>
   );
 
 describe('password reset', () => {
-  it('gives the same answer for an unknown account and sends nothing', async () => {
+  it('says when no account matches and sends nothing', async () => {
     const before = sent.length;
     const res = await resetRequest('nobody@example.com');
     expect(res.errors).toBeUndefined();
-    expect(res.data!.requestPasswordReset).toBe(true);
+    expect(res.data!.requestPasswordReset.sent).toBe(false);
+    expect(res.data!.requestPasswordReset.message).toContain('No account');
     expect(sent.length).toBe(before);
   });
 
   it('stores only a hash of the code and resets the password', async () => {
-    await resetRequest(ctx.email);
+    const req = await resetRequest(ctx.email);
+    expect(req.data!.requestPasswordReset.sent).toBe(true);
+    // The address is masked in the message.
+    expect(req.data!.requestPasswordReset.message).not.toContain(ctx.email);
     const code = lastCode();
     expect(code).toMatch(/^\d{6}$/);
 

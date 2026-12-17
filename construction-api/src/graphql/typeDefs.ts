@@ -402,6 +402,11 @@ export const typeDefs = `#graphql
     createdAt: String!
   }
 
+  type RequestResetResult {
+    sent: Boolean!
+    message: String!
+  }
+
   type MfaSetupPayload {
     secret: String!
     otpauthUrl: String!
@@ -617,7 +622,7 @@ export const typeDefs = `#graphql
     mfaSetup: MfaSetupPayload!
     mfaEnable(code: String!): Boolean!
     mfaDisable(password: String!, code: String): Boolean!
-    requestPasswordReset(identifier: String!): Boolean!
+    requestPasswordReset(identifier: String!): RequestResetResult!
     resetPassword(code: String!, newPassword: String!): Boolean!
     requestEmailVerification: Boolean!
     verifyEmail(code: String!): Boolean!

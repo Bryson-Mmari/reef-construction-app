@@ -64,6 +64,14 @@ const verifyEmailInput = z.object({
 
 const resetCode = () => String(crypto.randomInt(100000, 1000000));
 
+// b****n@example.com: enough to recognize, not enough to leak.
+const maskEmail = (email: string) => {
+  const [name, domain] = email.split('@');
+  if (!domain) return '***';
+  const kept = name.slice(0, 1);
+  return `${kept}***@${domain}`;
+};
+
 // The web session is kept in HttpOnly cookies; the response body still
 // carries the tokens for mobile and API clients.
 const startWebSession = (
@@ -771,25 +779,42 @@ export const authResolvers = {
           ],
         },
       });
-      // The same answer whether or not the account exists.
-      if (user?.email) {
-        const code = resetCode();
-        await ctx.prisma.resetCode.create({
-          data: {
-            companyId: user.companyId,
-            userId: user.id,
-            kind: 'PASSWORD_RESET',
-            codeHash: hashCode(code),
-            expiresAt: new Date(Date.now() + 15 * 60_000),
-          },
-        });
-        await sendMail(
-          user.email,
-          'Reset your Construction password',
-          `Your reset code is ${code}. It expires in 15 minutes. If this was not you, ignore this email.`
-        );
+      // The product owner chose to say when nothing matches, so people are
+      // not left waiting for a code. The masked address never reveals the
+      // full email, and the operation is rate limited.
+      if (!user) {
+        return {
+          sent: false,
+          message: 'No account uses that email or phone number.',
+        };
       }
-      return true;
+      if (!user.email) {
+        return {
+          sent: false,
+          message:
+            'That account has no email address. Ask your company owner to reset it for you.',
+        };
+      }
+
+      const code = resetCode();
+      await ctx.prisma.resetCode.create({
+        data: {
+          companyId: user.companyId,
+          userId: user.id,
+          kind: 'PASSWORD_RESET',
+          codeHash: hashCode(code),
+          expiresAt: new Date(Date.now() + 15 * 60_000),
+        },
+      });
+      await sendMail(
+        user.email,
+        'Reset your Construction password',
+        `Your reset code is ${code}. It expires in 15 minutes. If this was not you, ignore this email.`
+      );
+      return {
+        sent: true,
+        message: `A code was sent to ${maskEmail(user.email)}. It lasts 15 minutes.`,
+      };
     },
 
     resetPassword: async (_: unknown, args: any, ctx: Context) => {
