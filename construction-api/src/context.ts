@@ -11,6 +11,11 @@ type ContextUser = {
   companyWide: boolean;
   projectIds: string[];
   clientIds: string[];
+  assignments: {
+    role: string;
+    scopeType: 'COMPANY' | 'BRANCH' | 'DEPARTMENT' | 'PROJECT';
+    scopeId: string;
+  }[];
 };
 
 export type Context = {
@@ -42,6 +47,15 @@ const loadUser = async (
       company: { select: { isActive: true } },
       projectMembers: { select: { projectId: true } },
       clientLinks: { where: { isActive: true }, select: { clientId: true } },
+      roleAssignments: {
+        where: {
+          AND: [
+            { OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] },
+            { OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] },
+          ],
+        },
+        include: { role: { select: { code: true } } },
+      },
     },
   });
   if (!dbUser || !dbUser.company.isActive) return null;
@@ -68,6 +82,11 @@ const loadUser = async (
     companyWide: dbUser.companyWideAccess,
     projectIds,
     clientIds,
+    assignments: dbUser.roleAssignments.map((a: any) => ({
+      role: a.role.code,
+      scopeType: a.scopeType,
+      scopeId: a.scopeId,
+    })),
   };
 
   return { user, ability: defineAbilityFor(user) };

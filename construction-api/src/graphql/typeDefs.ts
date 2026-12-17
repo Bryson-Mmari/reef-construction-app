@@ -906,6 +906,64 @@ export const typeDefs = `#graphql
     cancelApproval(requestId: ID!): ApprovalRequest!
   }
 
+  # ---------- Identity and access ----------
+
+  enum IamScopeType {
+    COMPANY
+    BRANCH
+    DEPARTMENT
+    PROJECT
+  }
+
+  type IamRole {
+    id: ID!
+    code: String!
+    name: String!
+    description: String
+    isSystem: Boolean!
+  }
+
+  type IamRoleAssignment {
+    id: ID!
+    user: User!
+    role: IamRole!
+    scopeType: IamScopeType!
+    scopeId: ID!
+    maxApprovalAmount: String
+    currency: String
+    startsAt: String
+    endsAt: String
+    createdAt: String!
+  }
+
+  input IamRoleInput {
+    code: String!
+    name: String!
+    description: String
+  }
+
+  input AssignRoleInput {
+    userId: ID!
+    roleId: ID!
+    scopeType: IamScopeType!
+    scopeId: ID!
+    maxApprovalAmount: String
+    currency: String
+    startsAt: String
+    endsAt: String
+  }
+
+  extend type Query {
+    iamRoles: [IamRole!]!
+    roleAssignments(userId: ID): [IamRoleAssignment!]!
+  }
+
+  extend type Mutation {
+    createIamRole(input: IamRoleInput!): IamRole!
+    assignRole(input: AssignRoleInput!): IamRoleAssignment!
+    revokeRole(id: ID!): Boolean!
+  }
+
   # ---------- Finance foundation ----------
 
   enum AccountingPeriodStatus {

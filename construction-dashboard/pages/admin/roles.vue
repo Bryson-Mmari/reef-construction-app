@@ -1,0 +1,220 @@
+<script setup lang="ts">
+definePageMeta({ middleware: 'auth' });
+
+const { request } = useApi();
+const auth = useAuthStore();
+
+const LOAD = `query {
+  iamRoles { id code name description isSystem }
+  roleAssignments {
+    id user { id firstName lastName } role { id code name }
+    scopeType scopeId maxApprovalAmount currency startsAt endsAt
+  }
+  team { id fullName isActive }
+  branches { id name }
+  departments { id name }
+  projects { id name }
+}`;
+
+const data = ref<any>(null);
+const loading = ref(true);
+const error = ref('');
+const notice = ref('');
+
+const isOwner = computed(() => auth.role === 'OWNER');
+
+const load = async () => {
+  try {
+    data.value = await request(LOAD);
+    error.value = '';
+  } catch (e: any) {
+    error.value = e.message;
+  } finally {
+    loading.value = false;
+  }
+};
+onMounted(load);
+
+const run = async (fn: () => Promise<unknown>, message: string) => {
+  error.value = '';
+  notice.value = '';
+  try {
+    await fn();
+    await load();
+    notice.value = message;
+  } catch (e: any) {
+    error.value = e?.response?.errors?.[0]?.message || e.message;
+  }
+};
+
+const scopeOptions = computed(() => {
+  if (!data.value) return [];
+  switch (assign.scopeType) {
+    case 'COMPANY':
+      return [{ id: auth.user?.companyId ?? '', name: 'Whole company' }];
+    case 'BRANCH':
+      return data.value.branches;
+    case 'DEPARTMENT':
+      return data.value.departments;
+    default:
+      return data.value.projects;
+  }
+});
+
+const scopeName = (type: string, id: string) => {
+  if (type === 'COMPANY') return 'Whole company';
+  const list =
+    type === 'BRANCH' ? data.value?.branches : type === 'DEPARTMENT' ? data.value?.departments : data.value?.projects;
+  return list?.find((x: any) => x.id === id)?.name ?? id;
+};
+
+// ---------- Create role ----------
+const role = reactive({ code: '', name: '', description: '' });
+const createRole = () =>
+  run(
+    () =>
+      request(
+        `mutation($input: IamRoleInput!) { createIamRole(input: $input) { id } }`,
+        { input: { code: role.code, name: role.name, description: role.description || null } }
+      ),
+    'Role created.'
+  ).then(() => Object.assign(role, { code: '', name: '', description: '' }));
+
+// ---------- Assign ----------
+const assign = reactive({
+  userId: '',
+  roleId: '',
+  scopeType: 'PROJECT',
+  scopeId: '',
+  maxApprovalAmount: '',
+});
+const assignRole = () =>
+  run(
+    () =>
+      request(
+        `mutation($input: AssignRoleInput!) { assignRole(input: $input) { id } }`,
+        {
+          input: {
+            userId: assign.userId,
+            roleId: assign.roleId,
+            scopeType: assign.scopeType,
+            scopeId: assign.scopeId,
+            maxApprovalAmount: assign.maxApprovalAmount || null,
+          },
+        }
+      ),
+    'Role assigned.'
+  );
+
+const revoke = (a: any) => {
+  if (!confirm(`Remove ${a.role.name} from ${a.user.firstName}?`)) return;
+  run(() => request(`mutation($id: ID!) { revokeRole(id: $id) }`, { id: a.id }), 'Role removed.');
+};
+
+watch(
+  () => assign.scopeType,
+  () => (assign.scopeId = '')
+);
+</script>
+
+<template>
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-2xl font-bold">Roles and access</h1>
+      <p class="text-sm text-gray-600">
+        Extra roles for a person, limited to a company, branch, department or project.
+      </p>
+    </div>
+
+    <p v-if="notice" class="rounded-lg bg-green-50 p-3 text-sm text-success">{{ notice }}</p>
+    <p v-if="error" class="rounded-lg bg-red-50 p-3 text-sm text-danger">{{ error }}</p>
+    <p v-if="loading" class="text-sm text-gray-500">Loading...</p>
+
+    <template v-else-if="data">
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="card">
+          <h2 class="mb-3 font-semibold">Roles</h2>
+          <ul class="divide-y divide-gray-100 text-sm">
+            <li v-for="r in data.iamRoles" :key="r.id" class="flex items-center justify-between py-2">
+              <div>
+                <span class="font-medium">{{ r.name }}</span>
+                <span class="ml-2 text-xs text-gray-500">{{ r.code }}</span>
+              </div>
+              <span v-if="r.isSystem" class="badge bg-gray-100 text-gray-600">Built-in</span>
+            </li>
+          </ul>
+
+          <form v-if="isOwner" class="mt-4 space-y-3 border-t border-gray-100 pt-4" @submit.prevent="createRole">
+            <h3 class="font-medium">Add a role</h3>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div><label class="label">Code</label><input v-model="role.code" class="input" placeholder="QS" required /></div>
+              <div><label class="label">Name</label><input v-model="role.name" class="input" placeholder="Quantity surveyor" required /></div>
+              <div class="sm:col-span-2"><label class="label">Description</label><input v-model="role.description" class="input" /></div>
+            </div>
+            <div class="flex justify-end"><button class="btn-primary">Add role</button></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="mb-3 font-semibold">Assignments</h2>
+          <EmptyState v-if="data.roleAssignments.length === 0" title="No extra roles yet" />
+          <ul v-else class="divide-y divide-gray-100 text-sm">
+            <li v-for="a in data.roleAssignments" :key="a.id" class="flex items-center justify-between gap-3 py-2">
+              <div class="min-w-0">
+                <p class="font-medium">{{ a.user.firstName }} {{ a.user.lastName }} - {{ a.role.name }}</p>
+                <p class="text-xs text-gray-500">
+                  {{ a.scopeType }}: {{ scopeName(a.scopeType, a.scopeId) }}
+                  <span v-if="a.maxApprovalAmount">- limit {{ a.maxApprovalAmount }} {{ a.currency || '' }}</span>
+                </p>
+              </div>
+              <button v-if="isOwner" class="btn-ghost" @click="revoke(a)">Remove</button>
+            </li>
+          </ul>
+
+          <form v-if="isOwner" class="mt-4 space-y-3 border-t border-gray-100 pt-4" @submit.prevent="assignRole">
+            <h3 class="font-medium">Give someone a role</h3>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label class="label">Person</label>
+                <select v-model="assign.userId" class="input" required>
+                  <option value="">Choose</option>
+                  <option v-for="p in data.team.filter((x: any) => x.isActive)" :key="p.id" :value="p.id">{{ p.fullName }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">Role</label>
+                <select v-model="assign.roleId" class="input" required>
+                  <option value="">Choose</option>
+                  <option v-for="r in data.iamRoles" :key="r.id" :value="r.id">{{ r.name }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">Applies to</label>
+                <select v-model="assign.scopeType" class="input">
+                  <option v-for="t in ['COMPANY', 'BRANCH', 'DEPARTMENT', 'PROJECT']" :key="t" :value="t">{{ t }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">Scope</label>
+                <select v-model="assign.scopeId" class="input" required>
+                  <option value="">Choose</option>
+                  <option v-for="o in scopeOptions" :key="o.id" :value="o.id">{{ o.name }}</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="label">Approval limit (optional)</label>
+                <input v-model="assign.maxApprovalAmount" class="input" inputmode="decimal" placeholder="5000000" />
+              </div>
+            </div>
+            <div class="flex justify-end"><button class="btn-primary">Assign role</button></div>
+          </form>
+        </div>
+      </div>
+
+      <p class="text-xs text-gray-500">
+        Scope enforcement: company and project assignments change what a person can open today.
+        Branch and department assignments are stored for when project records carry those fields.
+      </p>
+    </template>
+  </div>
+</template>

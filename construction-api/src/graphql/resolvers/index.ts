@@ -20,6 +20,7 @@ import { organizationResolvers } from './organization.js';
 import { approvalResolvers } from './approvals.js';
 import { financeSettingsResolvers } from './financeSettings.js';
 import { taxResolvers } from './tax.js';
+import { iamResolvers } from './iam.js';
 
 export const resolvers = {
   Query: {
@@ -40,6 +41,7 @@ export const resolvers = {
     ...approvalResolvers.Query,
     ...financeSettingsResolvers.Query,
     ...taxResolvers.Query,
+    ...iamResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -63,6 +65,7 @@ export const resolvers = {
     ...approvalResolvers.Mutation,
     ...financeSettingsResolvers.Mutation,
     ...taxResolvers.Mutation,
+    ...iamResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,
@@ -82,4 +85,5 @@ export const resolvers = {
   TaxCodeVersion: taxResolvers.TaxCodeVersion,
   TaxProfile: taxResolvers.TaxProfile,
   TaxRegistration: taxResolvers.TaxRegistration,
+  IamRoleAssignment: iamResolvers.IamRoleAssignment,
 };

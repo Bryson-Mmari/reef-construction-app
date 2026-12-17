@@ -142,6 +142,8 @@ model Company {
   sequences         Sequence[]
   taxProfiles       TaxProfile[]
   taxRegistrations  TaxRegistration[]
+  iamRoles          IamRole[]
+  roleAssignments   IamRoleAssignment[]
 }
 
 model User {
@@ -181,6 +183,8 @@ model User {
   approvalActions     ApprovalAction[]   @relation("ApprovalActor")
   approvalDelegations ApprovalAction[]   @relation("ApprovalDelegator")
   approvalAssignees   ApprovalAssignee[]
+
+  roleAssignments IamRoleAssignment[]
 
   @@unique([companyId, email])
   @@unique([companyId, phone])
@@ -373,6 +377,72 @@ model Sequence {
   @@unique([companyId, key, year])
   @@index([companyId])
   @@map("org_sequence")
+}
+
+// ---------- Identity and access ----------
+// Scoped role assignments. The primary User.role stays for compatibility; an
+// assignment adds the same role for a company, branch, department or project.
+
+enum IamScopeType {
+  COMPANY
+  BRANCH
+  DEPARTMENT
+  PROJECT
+}
+
+model IamRole {
+  id          String   @id @default(uuid())
+  companyId   String
+  code        String // matches the Role enum for the built-in roles
+  name        String
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  company     Company             @relation(fields: [companyId], references: [id])
+  permissions IamPermission[]
+  assignments IamRoleAssignment[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("iam_role")
+}
+
+model IamPermission {
+  id         String  @id @default(uuid())
+  companyId  String
+  roleId     String
+  action     String // manage, create, read, update, delete
+  subject    String // Project, Document, ...
+  conditions Json?
+
+  role IamRole @relation(fields: [roleId], references: [id])
+
+  @@unique([roleId, action, subject])
+  @@index([companyId])
+  @@map("iam_permission")
+}
+
+model IamRoleAssignment {
+  id                 String       @id @default(uuid())
+  companyId          String
+  userId             String
+  roleId             String
+  scopeType          IamScopeType
+  scopeId            String // companyId, branchId, departmentId or projectId
+  maxApprovalAmount  Decimal?     @db.Decimal(19, 4)
+  currency           String?
+  startsAt           DateTime?
+  endsAt             DateTime?
+  createdAt          DateTime     @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+  role    IamRole @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, roleId, scopeType, scopeId])
+  @@index([companyId, userId])
+  @@map("iam_role_assignment")
 }
 
 // ---------- Tax rule governance ----------
