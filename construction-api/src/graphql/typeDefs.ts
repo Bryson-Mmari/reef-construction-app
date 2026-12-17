@@ -1331,10 +1331,66 @@ export const typeDefs = `#graphql
     lines: [JournalLineInput!]!
   }
 
+  type TrialBalanceRow {
+    account: Account!
+    debit: String!
+    credit: String!
+    net: String!
+  }
+
+  type TrialBalance {
+    rows: [TrialBalanceRow!]!
+    totalDebit: String!
+    totalCredit: String!
+  }
+
+  type StatementRow {
+    account: Account!
+    amount: String!
+  }
+
+  type StatementSection {
+    title: String!
+    rows: [StatementRow!]!
+    total: String!
+  }
+
+  type IncomeStatement {
+    from: String!
+    to: String!
+    revenue: StatementSection!
+    expenses: StatementSection!
+    grossProfit: String!
+    netProfit: String!
+  }
+
+  type BalanceSheet {
+    asOf: String!
+    assets: StatementSection!
+    liabilities: StatementSection!
+    equity: StatementSection!
+    profitForPeriod: String!
+    totalAssets: String!
+    totalLiabilitiesAndEquity: String!
+    balanced: Boolean!
+  }
+
+  type ProjectProfitability {
+    project: Project!
+    revenue: String!
+    cost: String!
+    profit: String!
+    marginPct: String!
+  }
+
   extend type Query {
     accounts(skip: Int, take: Int): [Account!]!
     journalEntries(periodId: ID, projectId: ID, skip: Int, take: Int): [JournalEntry!]!
     journalEntry(id: ID!): JournalEntry
+    trialBalance(asOf: String): TrialBalance!
+    incomeStatement(from: String, to: String): IncomeStatement!
+    balanceSheet(asOf: String): BalanceSheet!
+    projectProfitability(projectId: ID!, from: String, to: String): ProjectProfitability!
   }
 
   extend type Mutation {

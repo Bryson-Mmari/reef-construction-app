@@ -9,6 +9,7 @@ import { nextNumber } from '../../lib/sequences.js';
 import { ensureChart } from '../../lib/accounts.js';
 import { recordActivity } from '../../lib/activity.js';
 import { page } from '../../lib/pagination.js';
+import { loadProject } from '../../lib/projectAccess.js';
 
 const READERS = ['OWNER', 'ENGINEER', 'ACCOUNTANT'];
 const WRITERS = ['OWNER', 'ACCOUNTANT'];
@@ -60,6 +61,61 @@ const reverseInput = z.object({
   date: dateString.optional().nullable(),
 });
 
+const STATEMENT_READERS = ['OWNER', 'ACCOUNTANT'];
+
+const statementReader = (ctx: Context) => {
+  const { user } = requireUser(ctx);
+  if (!STATEMENT_READERS.includes(user.role)) throw forbid();
+  return user;
+};
+
+// Sums debit/credit per account for posted entries (reversed originals still
+// count: their reversal offsets them).
+const postedLines = async (
+  ctx: Context,
+  companyId: string,
+  from?: Date,
+  to?: Date
+) =>
+  ctx.prisma.journalLine.groupBy({
+    by: ['accountId'],
+    where: {
+      companyId,
+      entry: {
+        companyId,
+        status: { in: ['POSTED', 'REVERSED'] },
+        ...(from || to
+          ? {
+              date: {
+                ...(from ? { gte: from } : {}),
+                ...(to ? { lte: to } : {}),
+              },
+            }
+          : {}),
+      },
+    },
+    _sum: { debit: true, credit: true },
+  });
+
+const accountsFor = async (ctx: Context, companyId: string, rows: any[]) => {
+  const accounts = await ctx.prisma.account.findMany({
+    where: { companyId, id: { in: rows.map((r) => r.accountId) } },
+    orderBy: { code: 'asc' },
+  });
+  const map = new Map(accounts.map((a) => [a.id, a]));
+  return rows
+    .map((r) => ({ row: r, account: map.get(r.accountId) }))
+    .filter((x) => x.account)
+    .sort((a, b) => a.account!.code.localeCompare(b.account!.code));
+};
+
+const dateArg = (value: string | null | undefined, fallback: Date) => {
+  if (!value) return fallback;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) throw new GraphQLError('Invalid date');
+  return d;
+};
+
 const reader = (ctx: Context) => {
   const { user } = requireUser(ctx);
   if (!READERS.includes(user.role)) throw forbid();
@@ -105,6 +161,162 @@ export const financeResolvers = {
         orderBy: [{ date: 'desc' }, { number: 'desc' }],
         ...page(args),
       });
+    },
+
+    trialBalance: async (_: unknown, { asOf }: any, ctx: Context) => {
+      const user = statementReader(ctx);
+      const to = dateArg(asOf, new Date());
+      const rows = await postedLines(ctx, user.companyId, undefined, to);
+      const lines = await accountsFor(ctx, user.companyId, rows);
+
+      let totalDebit = toDecimal(0);
+      let totalCredit = toDecimal(0);
+      const shaped = lines.map(({ row, account }) => {
+        const debit = (row._sum.debit ?? toDecimal(0)) as any;
+        const credit = (row._sum.credit ?? toDecimal(0)) as any;
+        totalDebit = totalDebit.add(debit);
+        totalCredit = totalCredit.add(credit);
+        return {
+          account,
+          debit: debit.toString(),
+          credit: credit.toString(),
+          net: debit.sub(credit).toString(),
+        };
+      });
+
+      return {
+        rows: shaped,
+        totalDebit: totalDebit.toString(),
+        totalCredit: totalCredit.toString(),
+      };
+    },
+
+    incomeStatement: async (_: unknown, { from, to }: any, ctx: Context) => {
+      const user = statementReader(ctx);
+      const start = dateArg(from, new Date(0));
+      const end = dateArg(to, new Date());
+      const rows = await postedLines(ctx, user.companyId, start, end);
+      const lines = await accountsFor(ctx, user.companyId, rows);
+
+      const revenueRows: any[] = [];
+      const expenseRows: any[] = [];
+      let revenueTotal = toDecimal(0);
+      let expenseTotal = toDecimal(0);
+
+      for (const { row, account } of lines) {
+        const debit = (row._sum.debit ?? toDecimal(0)) as any;
+        const credit = (row._sum.credit ?? toDecimal(0)) as any;
+        if (account!.type === 'REVENUE') {
+          const amount = credit.sub(debit);
+          revenueTotal = revenueTotal.add(amount);
+          revenueRows.push({ account, amount: amount.toString() });
+        } else if (account!.type === 'EXPENSE') {
+          const amount = debit.sub(credit);
+          expenseTotal = expenseTotal.add(amount);
+          expenseRows.push({ account, amount: amount.toString() });
+        }
+      }
+
+      return {
+        from: start.toISOString().slice(0, 10),
+        to: end.toISOString().slice(0, 10),
+        revenue: { title: 'Revenue', rows: revenueRows, total: revenueTotal.toString() },
+        expenses: { title: 'Expenses', rows: expenseRows, total: expenseTotal.toString() },
+        grossProfit: revenueTotal.sub(expenseTotal).toString(),
+        netProfit: revenueTotal.sub(expenseTotal).toString(),
+      };
+    },
+
+    balanceSheet: async (_: unknown, { asOf }: any, ctx: Context) => {
+      const user = statementReader(ctx);
+      const to = dateArg(asOf, new Date());
+      const rows = await postedLines(ctx, user.companyId, undefined, to);
+      const lines = await accountsFor(ctx, user.companyId, rows);
+
+      const assets: any[] = [];
+      const liabilities: any[] = [];
+      const equity: any[] = [];
+      let assetTotal = toDecimal(0);
+      let liabilityTotal = toDecimal(0);
+      let equityTotal = toDecimal(0);
+      let profit = toDecimal(0);
+
+      for (const { row, account } of lines) {
+        const debit = (row._sum.debit ?? toDecimal(0)) as any;
+        const credit = (row._sum.credit ?? toDecimal(0)) as any;
+        if (account!.type === 'ASSET') {
+          const amount = debit.sub(credit);
+          assetTotal = assetTotal.add(amount);
+          assets.push({ account, amount: amount.toString() });
+        } else if (account!.type === 'LIABILITY') {
+          const amount = credit.sub(debit);
+          liabilityTotal = liabilityTotal.add(amount);
+          liabilities.push({ account, amount: amount.toString() });
+        } else if (account!.type === 'EQUITY') {
+          const amount = credit.sub(debit);
+          equityTotal = equityTotal.add(amount);
+          equity.push({ account, amount: amount.toString() });
+        } else if (account!.type === 'REVENUE') {
+          profit = profit.add(credit.sub(debit));
+        } else if (account!.type === 'EXPENSE') {
+          profit = profit.sub(debit.sub(credit));
+        }
+      }
+
+      const liabAndEquity = liabilityTotal.add(equityTotal).add(profit);
+      return {
+        asOf: to.toISOString().slice(0, 10),
+        assets: { title: 'Assets', rows: assets, total: assetTotal.toString() },
+        liabilities: { title: 'Liabilities', rows: liabilities, total: liabilityTotal.toString() },
+        equity: { title: 'Equity', rows: equity, total: equityTotal.toString() },
+        profitForPeriod: profit.toString(),
+        totalAssets: assetTotal.toString(),
+        totalLiabilitiesAndEquity: liabAndEquity.toString(),
+        balanced: assetTotal.eq(liabAndEquity),
+      };
+    },
+
+    projectProfitability: async (
+      _: unknown,
+      { projectId, from, to }: any,
+      ctx: Context
+    ) => {
+      const user = reader(ctx);
+      const project = await loadProject(ctx, projectId);
+      const start = dateArg(from, new Date(0));
+      const end = dateArg(to, new Date());
+
+      const lines = await ctx.prisma.journalLine.findMany({
+        where: {
+          companyId: user.companyId,
+          projectId: project.id,
+          entry: {
+            companyId: user.companyId,
+            status: { in: ['POSTED', 'REVERSED'] },
+            date: { gte: start, lte: end },
+          },
+        },
+        include: { account: { select: { type: true } } },
+      });
+
+      let revenue = toDecimal(0);
+      let cost = toDecimal(0);
+      for (const l of lines) {
+        if (l.account.type === 'REVENUE') revenue = revenue.add(l.credit).sub(l.debit);
+        if (l.account.type === 'EXPENSE') cost = cost.add(l.debit).sub(l.credit);
+      }
+      const profit = revenue.sub(cost);
+      const margin = revenue.eq(0)
+        ? toDecimal(0)
+        : profit.div(revenue).mul(100);
+
+      return {
+        project,
+        revenue: revenue.toString(),
+        cost: cost.toString(),
+        profit: profit.toString(),
+        marginPct: margin.toFixed(2),
+      };
     },
 
     journalEntry: async (_: unknown, { id }: any, ctx: Context) => {
@@ -283,7 +495,8 @@ export const financeResolvers = {
               create: lines.map((l) => ({
                 companyId: user.companyId,
                 accountId: l.accountId,
-                projectId: l.projectId,
+                // A line without its own project belongs to the entry's.
+                projectId: l.projectId ?? data.projectId ?? null,
                 debit: l.debit,
                 credit: l.credit,
                 description: l.description,
