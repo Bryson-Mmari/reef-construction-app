@@ -24,7 +24,14 @@ export const corsPolicy = cors({
     if (origins.includes(origin)) return callback(null, true);
     return callback(new Error('Origin not allowed'));
   },
+  // Cookie sessions need credentials, and an exact origin (never '*').
+  credentials: true,
   methods: ['GET', 'POST'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Super-Authorization'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Super-Authorization',
+    'X-CSRF-Token',
+  ],
   maxAge: 600,
 });
