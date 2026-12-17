@@ -1234,4 +1234,113 @@ export const typeDefs = `#graphql
     addTaxRegistration(input: TaxRegistrationInput!): TaxRegistration!
     removeTaxRegistration(id: ID!): Boolean!
   }
+
+  # ---------- General ledger ----------
+
+  enum AccountType {
+    ASSET
+    LIABILITY
+    EQUITY
+    REVENUE
+    EXPENSE
+  }
+
+  enum NormalBalance {
+    DEBIT
+    CREDIT
+  }
+
+  enum JournalStatus {
+    DRAFT
+    POSTED
+    REVERSED
+  }
+
+  type Account {
+    id: ID!
+    code: String!
+    name: String!
+    type: AccountType!
+    normalBalance: NormalBalance!
+    isControl: Boolean!
+    isActive: Boolean!
+    parent: Account
+  }
+
+  type JournalLine {
+    id: ID!
+    account: Account!
+    debit: String!
+    credit: String!
+    amountCurrency: String
+    description: String
+    project: Project
+  }
+
+  type JournalEntry {
+    id: ID!
+    number: String!
+    date: String!
+    description: String
+    status: JournalStatus!
+    sourceType: String
+    sourceId: String
+    exchangeRate: String!
+    totalDebit: String!
+    totalCredit: String!
+    postedAt: String
+    createdAt: String!
+    project: Project
+    lines: [JournalLine!]!
+  }
+
+  input AccountInput {
+    code: String!
+    name: String!
+    type: AccountType!
+    normalBalance: NormalBalance
+    parentId: ID
+    isControl: Boolean
+    legalEntityId: ID
+  }
+
+  input AccountUpdateInput {
+    name: String
+    parentId: ID
+    isControl: Boolean
+    isActive: Boolean
+  }
+
+  input JournalLineInput {
+    accountId: ID!
+    projectId: ID
+    debit: String
+    credit: String
+    description: String
+  }
+
+  input PostJournalEntryInput {
+    date: String!
+    description: String
+    legalEntityId: ID
+    currencyId: ID
+    exchangeRate: String
+    projectId: ID
+    sourceType: String
+    sourceId: ID
+    lines: [JournalLineInput!]!
+  }
+
+  extend type Query {
+    accounts(skip: Int, take: Int): [Account!]!
+    journalEntries(periodId: ID, projectId: ID, skip: Int, take: Int): [JournalEntry!]!
+    journalEntry(id: ID!): JournalEntry
+  }
+
+  extend type Mutation {
+    createAccount(input: AccountInput!): Account!
+    updateAccount(id: ID!, input: AccountUpdateInput!): Account!
+    postJournalEntry(input: PostJournalEntryInput!): JournalEntry!
+    reverseJournalEntry(id: ID!, reason: String!, date: String): JournalEntry!
+  }
 `;

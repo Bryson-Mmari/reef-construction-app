@@ -140,6 +140,10 @@ model Company {
   fiscalYears       FiscalYear[]
   accountingPeriods AccountingPeriod[]
   sequences         Sequence[]
+  accounts          Account[]
+  journalEntries    JournalEntry[]
+  journalLines      JournalLine[]
+  journalSources    JournalSource[]
   taxProfiles       TaxProfile[]
   taxRegistrations  TaxRegistration[]
   iamRoles          IamRole[]
@@ -357,8 +361,9 @@ model AccountingPeriod {
   closedAt     DateTime?
   closedById   String?
 
-  company    Company    @relation(fields: [companyId], references: [id])
-  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id])
+  company    Company        @relation(fields: [companyId], references: [id])
+  fiscalYear FiscalYear     @relation(fields: [fiscalYearId], references: [id])
+  entries    JournalEntry[]
 
   @@unique([fiscalYearId, number])
   @@index([companyId, status])
@@ -592,6 +597,125 @@ model TaxRegistration {
   @@map("org_tax_registration")
 }
 
+// ---------- General ledger ----------
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum NormalBalance {
+  DEBIT
+  CREDIT
+}
+
+enum JournalStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+model Account {
+  id           String        @id @default(uuid())
+  companyId    String
+  legalEntityId String?
+  parentId     String?
+  code         String
+  name         String
+  type         AccountType
+  normalBalance NormalBalance
+  isControl    Boolean       @default(false)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  parent   Account? @relation("AccountTree", fields: [parentId], references: [id])
+  children Account[] @relation("AccountTree")
+  lines    JournalLine[]
+
+  @@unique([companyId, code])
+  @@index([companyId, type])
+  @@map("fin_account")
+}
+
+model JournalEntry {
+  id             String        @id @default(uuid())
+  companyId      String
+  legalEntityId  String?
+  periodId       String
+  currencyId     String?
+  number         String
+  date           DateTime      @db.Date
+  description    String?
+  sourceType     String?
+  sourceId       String?
+  status         JournalStatus @default(DRAFT)
+  exchangeRate   Decimal       @default(1) @db.Decimal(19, 8)
+  totalDebit     Decimal       @default(0) @db.Decimal(19, 4)
+  totalCredit    Decimal       @default(0) @db.Decimal(19, 4)
+  postedAt       DateTime?
+  postedById     String?
+  reversalOfId   String? @unique
+  reversedById   String? @unique
+  createdAt      DateTime      @default(now())
+
+  company    Company           @relation(fields: [companyId], references: [id])
+  period     AccountingPeriod  @relation(fields: [periodId], references: [id])
+  lines      JournalLine[]
+  source     JournalSource?
+  reversalOf JournalEntry?     @relation("Reversal", fields: [reversalOfId], references: [id])
+  reversedBy JournalEntry?     @relation("Reversal")
+  project    Project?          @relation(fields: [projectId], references: [id])
+  projectId  String?
+
+  @@unique([companyId, number])
+  @@index([companyId, periodId, date])
+  @@index([companyId, sourceType, sourceId])
+  @@map("fin_journal_entry")
+}
+
+model JournalLine {
+  id            String   @id @default(uuid())
+  companyId     String
+  entryId       String
+  accountId     String
+  projectId     String?
+  debit         Decimal  @default(0) @db.Decimal(19, 4)
+  credit        Decimal  @default(0) @db.Decimal(19, 4)
+  amountCurrency Decimal? @db.Decimal(19, 4)
+  currencyId    String?
+  description   String?
+  partyType     String?
+  partyId       String?
+
+  company Company      @relation(fields: [companyId], references: [id])
+  entry   JournalEntry @relation(fields: [entryId], references: [id])
+  account Account      @relation(fields: [accountId], references: [id])
+  project Project?     @relation(fields: [projectId], references: [id])
+
+  @@index([accountId, entryId])
+  @@index([companyId, projectId])
+  @@map("fin_journal_line")
+}
+
+model JournalSource {
+  id         String @id @default(uuid())
+  companyId  String
+  entryId    String @unique
+  sourceType String
+  sourceId   String
+
+  company Company      @relation(fields: [companyId], references: [id])
+  entry   JournalEntry @relation(fields: [entryId], references: [id])
+
+  @@unique([sourceType, sourceId])
+  @@index([companyId])
+  @@map("fin_journal_source")
+}
+
 // ---------- Approval engine ----------
 // One configurable engine for every document type: versioned workflows,
 // ordered steps with amount bands, per-step assignees and an append-only
@@ -820,6 +944,8 @@ model Project {
   budgetLines BudgetLine[]
   expenses    Expense[]
   invitations Invitation[]
+  journalEntries JournalEntry[]
+  journalLines JournalLine[]
 
   @@index([companyId])
   @@index([clientId])
