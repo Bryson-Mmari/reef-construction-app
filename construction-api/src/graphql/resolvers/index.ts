@@ -68,4 +68,5 @@ export const resolvers = {
   Department: organizationResolvers.Department,
   CostCenter: organizationResolvers.CostCenter,
   LegalEntity: organizationResolvers.LegalEntity,
+  User: authResolvers.User,
 };

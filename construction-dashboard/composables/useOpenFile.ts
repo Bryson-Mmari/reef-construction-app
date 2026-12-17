@@ -1,11 +1,10 @@
 export const useOpenFile = () => {
-  const auth = useAuthStore();
   const config = useRuntimeConfig();
 
   const open = async (key: string): Promise<string | null> => {
     const res = await fetch(
       `${config.public.apiUrl}/files/download?key=${encodeURIComponent(key)}`,
-      { headers: { authorization: `Bearer ${auth.token}` } }
+      { credentials: 'include' }
     );
     if (!res.ok) return 'Could not open the file.';
     const url = URL.createObjectURL(await res.blob());

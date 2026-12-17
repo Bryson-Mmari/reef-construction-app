@@ -95,7 +95,7 @@ const removeMember = async (m: any) => {
 const pdf = async () => {
   const config = useRuntimeConfig();
   const res = await fetch(`${config.public.apiUrl}/reports/project/${id}/pdf`, {
-    headers: { authorization: `Bearer ${auth.token}` },
+    credentials: 'include',
   });
   if (!res.ok) {
     error.value = 'Could not create the PDF report.';

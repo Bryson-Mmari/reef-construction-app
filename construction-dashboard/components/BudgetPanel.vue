@@ -160,7 +160,7 @@ const saveExpense = async () => {
 const openReceipt = async (key: string) => {
   const config = useRuntimeConfig();
   const res = await fetch(`${config.public.apiUrl}/files/download?key=${encodeURIComponent(key)}`, {
-    headers: { authorization: `Bearer ${auth.token}` },
+    credentials: 'include',
   });
   if (!res.ok) {
     error.value = 'Could not open the receipt.';

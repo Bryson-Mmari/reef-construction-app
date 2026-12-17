@@ -4,6 +4,8 @@ definePageMeta({ layout: 'plain', middleware: 'guest' });
 const auth = useAuthStore();
 const phone = ref('');
 const password = ref('');
+const mfaCode = ref('');
+const mfaNeeded = ref(false);
 const error = ref('');
 const busy = ref(false);
 
@@ -11,11 +13,20 @@ const submit = async () => {
   error.value = '';
   busy.value = true;
   try {
-    await auth.login(phone.value.trim(), password.value);
+    await auth.login(
+      phone.value.trim(),
+      password.value,
+      mfaNeeded.value ? mfaCode.value.trim() : undefined
+    );
     await navigateTo('/');
   } catch (e: any) {
-    const msg = e?.response?.errors?.[0]?.message || e?.message;
-    error.value = msg || 'Could not sign in. Check your connection.';
+    const first = e?.response?.errors?.[0];
+    if (first?.extensions?.code === 'MFA_REQUIRED') {
+      mfaNeeded.value = true;
+      error.value = 'Enter the six-digit code from your authenticator app.';
+    } else {
+      error.value = first?.message || e?.message || 'Could not sign in. Check your connection.';
+    }
   } finally {
     busy.value = false;
   }
@@ -50,10 +61,23 @@ const submit = async () => {
       />
     </div>
 
+    <div v-if="mfaNeeded">
+      <label class="label" for="mfa">Authenticator code</label>
+      <input
+        id="mfa"
+        v-model="mfaCode"
+        class="input text-center font-mono text-xl tracking-[0.3em]"
+        inputmode="numeric"
+        maxlength="6"
+        autocomplete="one-time-code"
+        required
+      />
+    </div>
+
     <p v-if="error" class="rounded-lg bg-red-50 p-3 text-sm text-danger">{{ error }}</p>
 
     <button class="btn-primary w-full" :disabled="busy">
-      {{ busy ? 'Signing in...' : 'Sign in' }}
+      {{ busy ? 'Signing in...' : mfaNeeded ? 'Verify and sign in' : 'Sign in' }}
     </button>
 
     <p class="text-center text-sm text-gray-600">

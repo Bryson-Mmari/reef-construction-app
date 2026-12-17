@@ -147,6 +147,7 @@ export const typeDefs = `#graphql
     email: String
     role: Role!
     isActive: Boolean!
+    mfaEnabled: Boolean!
     companyWideAccess: Boolean!
   }
 
@@ -400,6 +401,11 @@ export const typeDefs = `#graphql
     createdAt: String!
   }
 
+  type MfaSetupPayload {
+    secret: String!
+    otpauthUrl: String!
+  }
+
   type SuperAuthPayload {
     token: String!
     firstName: String!
@@ -576,7 +582,7 @@ export const typeDefs = `#graphql
 
   type Mutation {
     registerCompany(input: RegisterCompanyInput!, device: DeviceInput!): AuthPayload!
-    login(phone: String!, password: String!, device: DeviceInput!): AuthPayload!
+    login(phone: String!, password: String!, device: DeviceInput!, mfaCode: String): AuthPayload!
     loginWithGoogle(idToken: String!, device: DeviceInput!): AuthPayload!
     createInvitation(input: CreateInvitationInput!): InvitationResult!
     cancelInvitation(id: ID!): Boolean!
@@ -605,8 +611,11 @@ export const typeDefs = `#graphql
     updateTaskStatus(id: ID!, status: WorkStatus!): Task!
     submitReport(input: ReportInput!): ProgressReport!
     reviewReport(id: ID!, approve: Boolean!, note: String): ProgressReport!
-    refreshSession(refreshToken: String!, device: DeviceInput!): AuthPayload!
-    logout(refreshToken: String!): Boolean!
+    refreshSession(refreshToken: String, device: DeviceInput!): AuthPayload!
+    logout(refreshToken: String): Boolean!
+    mfaSetup: MfaSetupPayload!
+    mfaEnable(code: String!): Boolean!
+    mfaDisable(password: String!, code: String): Boolean!
     revokeSession(id: ID!): Boolean!
     logoutAllDevices: Boolean!
     registerDevice(deviceId: String!, token: String!, platform: String!): Boolean!

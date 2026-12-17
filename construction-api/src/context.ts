@@ -1,5 +1,6 @@
 import { prisma } from './lib/prisma.js';
 import { verifyToken, verifySuperToken } from './lib/auth.js';
+import { parseCookies, ACCESS_COOKIE } from './lib/cookies.js';
 import { defineAbilityFor, AppAbility } from './abilities/defineAbility.js';
 
 export type Context = {
@@ -15,9 +16,18 @@ export type Context = {
   ability: AppAbility | null;
   superAdmin: { id: string } | null;
   requestInfo: { ip: string | null; userAgent: string | null };
+  res: any | null;
+  cookies: Record<string, string>;
 };
 
-export const buildContext = async ({ req }: { req: any }): Promise<Context> => {
+export const buildContext = async ({
+  req,
+  res,
+}: {
+  req: any;
+  res?: any;
+}): Promise<Context> => {
+  const cookies = parseCookies(req.headers.cookie);
   const forwarded = req.headers['x-forwarded-for'];
   const requestInfo = {
     ip:
@@ -29,7 +39,9 @@ export const buildContext = async ({ req }: { req: any }): Promise<Context> => {
 
   // Super admins travel in their own header with their own secret. A normal
   // token can never reach super admin queries and the reverse.
-  const superHeader = req.headers['x-super-authorization'] || '';
+  const superHeader =
+    req.headers['x-super-authorization'] ||
+    (cookies.super_access ? `Bearer ${cookies.super_access}` : '');
   const superToken = String(superHeader).replace('Bearer ', '');
   const superPayload = superToken ? verifySuperToken(superToken) : null;
 
@@ -48,11 +60,13 @@ export const buildContext = async ({ req }: { req: any }): Promise<Context> => {
     if (sa) superAdmin = { id: sa.id };
   }
 
+  // Bearer (mobile, scripts) wins over the web session cookie.
   const header = req.headers.authorization || '';
-  const token = header.replace('Bearer ', '');
+  const bearer = header.replace('Bearer ', '');
+  const token = bearer || cookies[ACCESS_COOKIE] || '';
   const payload = token ? verifyToken(token) : null;
   if (!payload) {
-    return { prisma, user: null, ability: null, superAdmin, requestInfo };
+    return { prisma, user: null, ability: null, superAdmin, requestInfo, res: res ?? null, cookies };
   }
 
   const dbUser = await prisma.user.findFirst({
@@ -64,7 +78,7 @@ export const buildContext = async ({ req }: { req: any }): Promise<Context> => {
     },
   });
   if (!dbUser || !dbUser.company.isActive) {
-    return { prisma, user: null, ability: null, superAdmin, requestInfo };
+    return { prisma, user: null, ability: null, superAdmin, requestInfo, res: res ?? null, cookies };
   }
 
   // Client links are read from the database on every request, so removing a
@@ -92,5 +106,5 @@ export const buildContext = async ({ req }: { req: any }): Promise<Context> => {
   };
 
   const ability = defineAbilityFor(user);
-  return { prisma, user, ability, superAdmin, requestInfo };
+  return { prisma, user, ability, superAdmin, requestInfo, res: res ?? null, cookies };
 };

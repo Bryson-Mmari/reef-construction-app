@@ -1,11 +1,13 @@
 import { GraphQLClient, ClientError } from 'graphql-request';
 import { useAuthStore } from '~/stores/auth';
+import { useWebSession } from '~/composables/useWebSession';
 
 let refreshing: Promise<boolean> | null = null;
 
 export const useApi = () => {
   const config = useRuntimeConfig();
   const auth = useAuthStore();
+  const { webFetch, csrfHeaders } = useWebSession();
   const endpoint = `${config.public.apiUrl}/graphql`;
 
   const send = async <T = any>(
@@ -13,13 +15,12 @@ export const useApi = () => {
     variables: Record<string, unknown> = {},
     opts: { super?: boolean } = {}
   ): Promise<T> => {
-    const headers: Record<string, string> = {};
-    if (opts.super) {
-      if (auth.superToken) headers['x-super-authorization'] = `Bearer ${auth.superToken}`;
-    } else if (auth.token) {
-      headers['authorization'] = `Bearer ${auth.token}`;
+    // The web session is in HttpOnly cookies; writes carry the CSRF header.
+    const headers: Record<string, string> = { ...csrfHeaders() };
+    if (opts.super && auth.superToken) {
+      headers['x-super-authorization'] = `Bearer ${auth.superToken}`;
     }
-    const client = new GraphQLClient(endpoint, { headers });
+    const client = new GraphQLClient(endpoint, { headers, fetch: webFetch });
     return client.request<T>(query, variables);
   };
 
@@ -34,8 +35,9 @@ export const useApi = () => {
       const gqlErr = err as ClientError;
       const code = gqlErr.response?.errors?.[0]?.extensions?.code as string | undefined;
 
-      // An expired access token: refresh once, then repeat the request.
-      if (code === 'UNAUTHENTICATED' && !opts.super && auth.refreshToken) {
+      // An expired access token: refresh once with the refresh cookie, then
+      // repeat the request.
+      if (code === 'UNAUTHENTICATED' && !opts.super) {
         refreshing ??= auth.refresh().finally(() => {
           refreshing = null;
         });

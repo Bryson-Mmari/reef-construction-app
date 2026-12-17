@@ -151,6 +151,8 @@ model User {
   companyWideAccess Boolean @default(false) // owner grants this to an accountant
   failedLogins Int      @default(0) // wrong passwords since the last success
   lockedUntil  DateTime? // a short lock after too many failures
+  mfaSecret    String? // TOTP secret, base32; enabled only after a first valid code
+  mfaEnabledAt DateTime?
   language     String   @default("en") // en or sw
   createdAt    DateTime @default(now())
 

@@ -11,6 +11,8 @@ import {
 } from '../../lib/auth.js';
 import { normalizePhone, phoneVariants } from '../../lib/phone.js';
 import { parseInput } from '../../lib/validate.js';
+import { generateTotpSecret, verifyTotp, otpauthUrl } from '../../lib/totp.js';
+import { appendCookies, authCookies, clearAuthCookies } from '../../lib/cookies.js';
 import { checkOperationLimit } from '../../security/operationLimit.js';
 import { issueSession } from '../../lib/session.js';
 import { generateCode, hashCode } from '../../lib/invite.js';
@@ -26,10 +28,17 @@ const deviceSchema = z.object({
   deviceName: z.string().max(200).optional().nullable(),
 });
 const refreshInput = z.object({
-  refreshToken: z.string().min(20).max(200),
+  refreshToken: z.string().min(20).max(200).optional().nullable(),
   device: deviceSchema,
 });
-const logoutInput = z.object({ refreshToken: z.string().min(20).max(200) });
+const logoutInput = z.object({
+  refreshToken: z.string().min(20).max(200).optional().nullable(),
+});
+const mfaCodeInput = z.object({ code: z.string().regex(/^\d{6}$/, 'enter the six-digit code') });
+const mfaDisableInput = z.object({
+  password: z.string().min(1).max(200),
+  code: z.string().regex(/^\d{6}$/, 'enter the six-digit code').optional().nullable(),
+});
 const idInput = z.object({ id: z.string().uuid() });
 const wideInput = z.object({ userId: z.string().uuid(), enabled: z.boolean() });
 const unlinkInput = z.object({ userId: z.string().uuid(), clientId: z.string().uuid() });
@@ -41,6 +50,16 @@ const inviteInput = z.object({
   daysValid: z.number().int().min(1).max(14).optional(),
 });
 const acceptInput = z.object({ code: z.string().min(4).max(32) });
+
+// The web session is kept in HttpOnly cookies; the response body still
+// carries the tokens for mobile and API clients.
+const startWebSession = (
+  ctx: Context,
+  session: { token: string; refreshToken: string }
+) => {
+  if (ctx.res) appendCookies(ctx.res, authCookies(session));
+  return session;
+};
 
 const registerSchema = z.object({
   companyName: z.string().min(2),
@@ -118,12 +137,16 @@ export const authResolvers = {
         });
       });
 
-      const session = await issueSession(ctx.prisma, user, device);
+      const session = startWebSession(ctx, await issueSession(ctx.prisma, user, device));
       return { token: session.token, refreshToken: session.refreshToken, user };
     },
 
     // 2. Phone and password login
-    login: async (_: unknown, { phone, password, device }: any, ctx: Context) => {
+    login: async (
+      _: unknown,
+      { phone, password, device, mfaCode }: any,
+      ctx: Context
+    ) => {
       checkOperationLimit('login', ctx.requestInfo.ip);
       if (!phone || !password) throw fail('Phone and password are required');
 
@@ -169,6 +192,16 @@ export const authResolvers = {
       if (!user.company.isActive) {
         throw fail('This company is suspended', 'FORBIDDEN');
       }
+      if (user.mfaEnabledAt) {
+        if (!mfaCode) {
+          throw new GraphQLError('Enter the code from your authenticator app', {
+            extensions: { code: 'MFA_REQUIRED' },
+          });
+        }
+        if (!user.mfaSecret || !verifyTotp(mfaCode, user.mfaSecret)) {
+          throw fail('Wrong code', 'UNAUTHENTICATED');
+        }
+      }
       if (user.failedLogins > 0 || user.lockedUntil) {
         await ctx.prisma.user.update({
           where: { id: user.id },
@@ -181,7 +214,7 @@ export const authResolvers = {
           data: { passwordHash: await hashPassword(password) },
         });
       }
-      const session = await issueSession(ctx.prisma, user, device);
+      const session = startWebSession(ctx, await issueSession(ctx.prisma, user, device));
       return { token: session.token, refreshToken: session.refreshToken, user };
     },
 
@@ -453,7 +486,7 @@ export const authResolvers = {
         projectId: invite.projectId ?? undefined,
       });
 
-      const session = await issueSession(ctx.prisma, user, input.device);
+      const session = startWebSession(ctx, await issueSession(ctx.prisma, user, input.device));
       return { token: session.token, refreshToken: session.refreshToken, user };
     },
 
@@ -550,7 +583,10 @@ export const authResolvers = {
       ctx: Context
     ) => {
       checkOperationLimit('refreshSession', ctx.requestInfo.ip);
-      const { refreshToken, device } = parseInput(refreshInput, args);
+      const { refreshToken: given, device } = parseInput(refreshInput, args);
+      // The web sends no token: it comes from the HttpOnly cookie.
+      const refreshToken = given ?? ctx.cookies.reef_refresh;
+      if (!refreshToken) throw fail('Please log in again', 'UNAUTHENTICATED');
       const stored = await ctx.prisma.refreshToken.findUnique({
         where: { tokenHash: hashRefreshToken(refreshToken) },
         include: { user: true },
@@ -590,7 +626,7 @@ export const authResolvers = {
         data: { lastUsedAt: new Date() },
       });
 
-      const session = await issueSession(ctx.prisma, stored.user, device);
+      const session = startWebSession(ctx, await issueSession(ctx.prisma, stored.user, device));
       return {
         token: session.token,
         refreshToken: session.refreshToken,
@@ -599,20 +635,26 @@ export const authResolvers = {
     },
 
     logout: async (_: unknown, args: any, ctx: Context) => {
-      const { refreshToken } = parseInput(logoutInput, args);
-      const stored = await ctx.prisma.refreshToken.findUnique({
-        where: { tokenHash: hashRefreshToken(refreshToken) },
-      });
-      const result = await ctx.prisma.refreshToken.updateMany({
-        where: { tokenHash: hashRefreshToken(refreshToken), revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
+      const { refreshToken: given } = parseInput(logoutInput, args);
+      const refreshToken = given ?? ctx.cookies.reef_refresh;
+      const stored = refreshToken
+        ? await ctx.prisma.refreshToken.findUnique({
+            where: { tokenHash: hashRefreshToken(refreshToken) },
+          })
+        : null;
+      const result = refreshToken
+        ? await ctx.prisma.refreshToken.updateMany({
+            where: { tokenHash: hashRefreshToken(refreshToken), revokedAt: null },
+            data: { revokedAt: new Date() },
+          })
+        : { count: 0 };
       // The device is gone, so stop pushing to it.
       if (stored && result.count > 0) {
         await ctx.prisma.deviceToken.deleteMany({
           where: { userId: stored.userId, deviceId: stored.deviceId },
         });
       }
+      if (ctx.res) appendCookies(ctx.res, clearAuthCookies());
       return result.count > 0;
     },
 
@@ -637,5 +679,65 @@ export const authResolvers = {
       });
       return true;
     },
+
+    // ---------- Two-factor authentication (TOTP) ----------
+    mfaSetup: async (_: unknown, __: unknown, ctx: Context) => {
+      const { user } = requireUser(ctx);
+      const me = await ctx.prisma.user.findUniqueOrThrow({
+        where: { id: user.userId },
+      });
+      if (me.mfaEnabledAt) {
+        throw new GraphQLError(
+          'Turn off the current authenticator before setting up a new one'
+        );
+      }
+      const secret = generateTotpSecret();
+      await ctx.prisma.user.update({
+        where: { id: me.id },
+        data: { mfaSecret: secret },
+      });
+      const account = me.email || me.phone || me.id;
+      return { secret, otpauthUrl: otpauthUrl(account, secret) };
+    },
+
+    mfaEnable: async (_: unknown, args: any, ctx: Context) => {
+      const { user } = requireUser(ctx);
+      const { code } = parseInput(mfaCodeInput, args);
+      const me = await ctx.prisma.user.findUniqueOrThrow({
+        where: { id: user.userId },
+      });
+      if (!me.mfaSecret) throw new GraphQLError('Start the setup first');
+      if (!verifyTotp(code, me.mfaSecret)) throw new GraphQLError('Wrong code');
+      await ctx.prisma.user.update({
+        where: { id: me.id },
+        data: { mfaEnabledAt: new Date() },
+      });
+      return true;
+    },
+
+    mfaDisable: async (_: unknown, args: any, ctx: Context) => {
+      const { user } = requireUser(ctx);
+      const data = parseInput(mfaDisableInput, args);
+      const me = await ctx.prisma.user.findUniqueOrThrow({
+        where: { id: user.userId },
+      });
+      if (!me.passwordHash || !(await checkPassword(data.password, me.passwordHash))) {
+        throw fail('Wrong password', 'UNAUTHENTICATED');
+      }
+      if (me.mfaEnabledAt) {
+        if (!data.code || !me.mfaSecret || !verifyTotp(data.code, me.mfaSecret)) {
+          throw new GraphQLError('Enter a valid code from your authenticator');
+        }
+      }
+      await ctx.prisma.user.update({
+        where: { id: me.id },
+        data: { mfaEnabledAt: null, mfaSecret: null },
+      });
+      return true;
+    },
+  },
+
+  User: {
+    mfaEnabled: (u: any) => Boolean(u.mfaEnabledAt),
   },
 };

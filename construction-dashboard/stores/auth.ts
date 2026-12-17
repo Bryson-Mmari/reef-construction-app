@@ -1,23 +1,23 @@
 import { defineStore } from 'pinia';
 import { GraphQLClient } from 'graphql-request';
+import { useWebSession } from '~/composables/useWebSession';
 
-const LOGIN = `mutation($phone: String!, $password: String!, $device: DeviceInput!) {
-  login(phone: $phone, password: $password, device: $device) {
+const LOGIN = `mutation($phone: String!, $password: String!, $device: DeviceInput!, $mfaCode: String) {
+  login(phone: $phone, password: $password, device: $device, mfaCode: $mfaCode) {
     token
     refreshToken
     user { id companyId firstName lastName role }
   }
 }`;
 
-const REFRESH = `mutation($refreshToken: String!, $device: DeviceInput!) {
+const REFRESH = `mutation($refreshToken: String, $device: DeviceInput!) {
   refreshSession(refreshToken: $refreshToken, device: $device) {
     token
-    refreshToken
     user { id companyId firstName lastName role }
   }
 }`;
 
-const LOGOUT = `mutation($refreshToken: String!) { logout(refreshToken: $refreshToken) }`;
+const LOGOUT = `mutation($refreshToken: String) { logout(refreshToken: $refreshToken) }`;
 
 export type User = {
   id: string;
@@ -27,7 +27,7 @@ export type User = {
   role: string;
 };
 
-// A random ID for this browser, made once.
+// A random ID for this browser, made once. It is not a secret.
 const deviceId = () => {
   if (typeof localStorage === 'undefined') return 'server';
   let id = localStorage.getItem('device_id');
@@ -43,11 +43,6 @@ const device = () => ({ deviceId: deviceId(), deviceName: 'Web dashboard' });
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null as User | null,
-    token: null as string | null,
-    refreshToken:
-      (typeof localStorage !== 'undefined' ? localStorage.getItem('refresh_token') : null) as
-        | string
-        | null,
     superToken:
       (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('super_token') : null) as
         | string
@@ -72,57 +67,60 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     client() {
-      return new GraphQLClient(`${useRuntimeConfig().public.apiUrl}/graphql`);
+      const { webFetch, csrfHeaders } = useWebSession();
+      return new GraphQLClient(`${useRuntimeConfig().public.apiUrl}/graphql`, {
+        fetch: webFetch,
+        headers: csrfHeaders(),
+      });
     },
 
-    setSession(p: { token: string; refreshToken: string; user: User }) {
-      this.token = p.token;
-      this.refreshToken = p.refreshToken;
+    // The tokens are already in HttpOnly cookies; only the person is kept
+    // in memory. (Mobile builds of this API keep their own secure storage.)
+    setSession(p: { user: User }) {
       this.user = p.user;
-      localStorage.setItem('refresh_token', p.refreshToken);
     },
 
-    async login(phone: string, password: string) {
-      const res: any = await this.client().request(LOGIN, { phone, password, device: device() });
+    async login(phone: string, password: string, mfaCode?: string) {
+      const res: any = await this.client().request(LOGIN, {
+        phone,
+        password,
+        mfaCode: mfaCode ?? null,
+        device: device(),
+      });
       this.setSession(res.login);
     },
 
     // Called when the page opens, and when the access token expires.
     async refresh(): Promise<boolean> {
-      if (!this.refreshToken) return false;
       try {
         const res: any = await this.client().request(REFRESH, {
-          refreshToken: this.refreshToken,
+          refreshToken: null,
           device: device(),
         });
         this.setSession(res.refreshSession);
         return true;
       } catch {
-        this.token = null;
         this.user = null;
-        this.refreshToken = null;
-        localStorage.removeItem('refresh_token');
         return false;
       }
     },
 
     async restore() {
-      if (!this.user && this.refreshToken) await this.refresh();
+      // Remove tokens left by older versions of the dashboard.
+      if (typeof localStorage !== 'undefined') localStorage.removeItem('refresh_token');
+      if (!this.user) await this.refresh();
       this.ready = true;
     },
 
     async logout(callApi = true) {
-      if (callApi && this.refreshToken) {
+      if (callApi) {
         try {
-          await this.client().request(LOGOUT, { refreshToken: this.refreshToken });
+          await this.client().request(LOGOUT, { refreshToken: null });
         } catch {
           // local logout still happens
         }
       }
       this.user = null;
-      this.token = null;
-      this.refreshToken = null;
-      localStorage.removeItem('refresh_token');
     },
 
     setSuper(token: string, name: string) {

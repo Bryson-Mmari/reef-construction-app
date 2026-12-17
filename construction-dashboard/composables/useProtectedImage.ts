@@ -1,5 +1,4 @@
 export const useProtectedImage = () => {
-  const auth = useAuthStore();
   const config = useRuntimeConfig();
   const urls = new Map<string, string>();
 
@@ -8,7 +7,7 @@ export const useProtectedImage = () => {
     try {
       const res = await fetch(
         `${config.public.apiUrl}/files/download?key=${encodeURIComponent(key)}`,
-        { headers: { authorization: `Bearer ${auth.token}` } }
+        { credentials: 'include' }
       );
       if (!res.ok) return null;
       const url = URL.createObjectURL(await res.blob());

@@ -6,6 +6,7 @@ import {
   UsersIcon,
   BuildingOffice2Icon,
   CheckCircleIcon,
+  ShieldCheckIcon,
   BellIcon,
   ArrowRightOnRectangleIcon,
   Bars3Icon,
@@ -40,6 +41,7 @@ const links = computed(() => {
     { to: '/team', label: 'Team', icon: UsersIcon, show: auth.canManage },
     { to: '/admin/organization', label: 'Organization', icon: BuildingOffice2Icon, show: auth.canManage },
     { to: '/approvals', label: 'Approvals', icon: CheckCircleIcon, show: true },
+    { to: '/settings/security', label: 'Security', icon: ShieldCheckIcon, show: true },
     { to: '/notifications', label: 'Notifications', icon: BellIcon, show: true },
   ];
   return all.filter((l) => l.show);

@@ -13,6 +13,7 @@ import { reportRoutes } from './routes/reports.js';
 import { startOverdueJob } from './jobs/overdue.js';
 import { securityHeaders, corsPolicy } from './security/headers.js';
 import { generalLimit, uploadLimit } from './security/limits.js';
+import { parseCookies, ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE } from './lib/cookies.js';
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
@@ -57,12 +58,27 @@ if (isProd) app.use(securityHeaders);
 app.use(corsPolicy);
 app.use(generalLimit);
 
-app.use('/files/upload', uploadLimit);
+// When the browser authenticates with cookies, a state-changing request must
+// echo the CSRF cookie in a header (double submit). Bearer clients are exempt.
+const csrfGuard = (req: any, res: any, next: any) => {
+  const cookies = parseCookies(req.headers.cookie);
+  const hasSession = cookies[ACCESS_COOKIE] || cookies[REFRESH_COOKIE];
+  const hasBearer = req.headers.authorization || req.headers['x-super-authorization'];
+  if (!hasSession || hasBearer || req.method === 'GET') return next();
+  const header = req.headers['x-csrf-token'];
+  if (!cookies[CSRF_COOKIE] || !header || header !== cookies[CSRF_COOKIE]) {
+    return res.status(403).json({ error: 'Invalid CSRF token' });
+  }
+  return next();
+};
+
+app.use('/files/upload', csrfGuard, uploadLimit);
 app.use('/files', fileRoutes);
 app.use('/reports', reportRoutes);
 
 app.use(
   '/graphql',
+  csrfGuard,
   express.json({ limit: '1mb' }),
   expressMiddleware(server, { context: buildContext })
 );

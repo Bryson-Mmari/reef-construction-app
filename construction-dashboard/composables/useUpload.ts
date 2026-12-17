@@ -1,6 +1,6 @@
 export const useUpload = () => {
   const config = useRuntimeConfig();
-  const auth = useAuthStore();
+  const { csrfHeaders } = useWebSession();
 
   const upload = async (
     file: File,
@@ -19,7 +19,8 @@ export const useUpload = () => {
       `${config.public.apiUrl}/files/upload?kind=${encodeURIComponent(kind)}`,
       {
         method: 'POST',
-        headers: { authorization: `Bearer ${auth.token}` },
+        credentials: 'include',
+        headers: csrfHeaders(),
         body,
       }
     );
