@@ -14,6 +14,8 @@ import {
   parseCookies,
   appendCookies,
 } from '../src/lib/cookies.js';
+import { mfaPendingFor } from '../src/lib/mfa.js';
+import { requireUser } from '../src/abilities/guard.js';
 
 describe('TOTP', () => {
   const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'; // "12345678901234567890"
@@ -153,5 +155,24 @@ describe('MFA login', () => {
 
     const after = await login();
     expect(after.errors).toBeUndefined();
+  });
+});
+
+describe('privileged MFA enforcement', () => {
+  it('pends only for required roles without MFA when enforcement is on', () => {
+    const old = process.env.MFA_ENFORCE_PRIVILEGED;
+    process.env.MFA_ENFORCE_PRIVILEGED = 'true';
+    expect(mfaPendingFor('OWNER', null)).toBe(true);
+    expect(mfaPendingFor('ACCOUNTANT', null)).toBe(true);
+    expect(mfaPendingFor('OWNER', new Date())).toBe(false);
+    expect(mfaPendingFor('WORKER', null)).toBe(false);
+    process.env.MFA_ENFORCE_PRIVILEGED = 'false';
+    expect(mfaPendingFor('OWNER', null)).toBe(false);
+    process.env.MFA_ENFORCE_PRIVILEGED = old;
+  });
+
+  it('blocks a pending session in requireUser', () => {
+    const fake = { user: { userId: 'u' }, ability: {}, mfaPending: true } as any;
+    expect(() => requireUser(fake)).toThrowError(/two-factor/i);
   });
 });

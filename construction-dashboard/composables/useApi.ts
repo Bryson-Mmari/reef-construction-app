@@ -48,6 +48,9 @@ export const useApi = () => {
         auth.clearSuper();
         await navigateTo('/super/login');
       }
+      if (code === 'MFA_ENROLLMENT_REQUIRED') {
+        await navigateTo('/settings/security');
+      }
       throw toFriendlyError(err);
     }
   };

@@ -2,6 +2,7 @@ import { prisma } from './lib/prisma.js';
 import { verifyToken, verifySuperToken } from './lib/auth.js';
 import { parseCookies, ACCESS_COOKIE } from './lib/cookies.js';
 import { setTenant } from './lib/tenant.js';
+import { mfaPendingFor } from './lib/mfa.js';
 import { defineAbilityFor, AppAbility } from './abilities/defineAbility.js';
 
 type ContextUser = {
@@ -28,6 +29,7 @@ export type Context = {
   res: any | null;
   cookies: Record<string, string>;
   inTransaction: boolean;
+  mfaPending: boolean;
 };
 
 type TokenPayload = { userId: string; companyId: string };
@@ -37,7 +39,7 @@ type TokenPayload = { userId: string; companyId: string };
 const loadUser = async (
   db: any,
   payload: TokenPayload
-): Promise<{ user: ContextUser; ability: AppAbility } | null> => {
+): Promise<{ user: ContextUser; ability: AppAbility; mfaPending: boolean } | null> => {
   const dbUser = await db.user.findFirst({
     where: {
       id: payload.userId,
@@ -98,7 +100,11 @@ const loadUser = async (
     })),
   };
 
-  return { user, ability: defineAbilityFor(user) };
+  return {
+    user,
+    ability: defineAbilityFor(user),
+    mfaPending: mfaPendingFor(dbUser.role, dbUser.mfaEnabledAt),
+  };
 };
 
 export const buildContext = async ({
@@ -153,6 +159,7 @@ export const buildContext = async ({
     res: res ?? null,
     cookies,
     inTransaction: false,
+    mfaPending: false,
   };
 
   if (!payload) {
@@ -169,6 +176,7 @@ export const buildContext = async ({
       user: loaded?.user ?? null,
       ability: loaded?.ability ?? null,
       ...base,
+      mfaPending: loaded?.mfaPending ?? false,
     };
   }
 
@@ -191,6 +199,7 @@ export const buildContext = async ({
           res,
           cookies,
           inTransaction: true,
+          mfaPending: loaded?.mfaPending ?? false,
         });
 
         // Nothing else to do for an unknown user; the transaction can end.
@@ -216,6 +225,7 @@ export const buildContext = async ({
         res,
         cookies,
         inTransaction: false,
+        mfaPending: false,
       });
     });
 

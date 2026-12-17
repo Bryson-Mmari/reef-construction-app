@@ -19,7 +19,7 @@ import { checkOperationLimit } from '../../security/operationLimit.js';
 import { issueSession } from '../../lib/session.js';
 import { generateCode, hashCode } from '../../lib/invite.js';
 import { verifyGoogleToken } from '../../lib/google.js';
-import { requireUser, forbid } from '../../abilities/guard.js';
+import { requireUser, requireUserBase, forbid } from '../../abilities/guard.js';
 import { notifyLater } from '../../notifications/notify.js';
 import { sendMail } from '../../lib/mail.js';
 
@@ -705,7 +705,7 @@ export const authResolvers = {
 
     // ---------- Two-factor authentication (TOTP) ----------
     mfaSetup: async (_: unknown, __: unknown, ctx: Context) => {
-      const { user } = requireUser(ctx);
+      const { user } = requireUserBase(ctx);
       const me = await ctx.prisma.user.findUniqueOrThrow({
         where: { id: user.userId },
       });
@@ -724,7 +724,7 @@ export const authResolvers = {
     },
 
     mfaEnable: async (_: unknown, args: any, ctx: Context) => {
-      const { user } = requireUser(ctx);
+      const { user } = requireUserBase(ctx);
       const { code } = parseInput(mfaCodeInput, args);
       const me = await ctx.prisma.user.findUniqueOrThrow({
         where: { id: user.userId },
