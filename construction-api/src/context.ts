@@ -15,6 +15,7 @@ type ContextUser = {
     role: string;
     scopeType: 'COMPANY' | 'BRANCH' | 'DEPARTMENT' | 'PROJECT';
     scopeId: string;
+    permissions: { action: string; subject: string }[];
   }[];
 };
 
@@ -54,7 +55,14 @@ const loadUser = async (
             { OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] },
           ],
         },
-        include: { role: { select: { code: true } } },
+        include: {
+          role: {
+            select: {
+              code: true,
+              permissions: { select: { action: true, subject: true } },
+            },
+          },
+        },
       },
     },
   });
@@ -86,6 +94,7 @@ const loadUser = async (
       role: a.role.code,
       scopeType: a.scopeType,
       scopeId: a.scopeId,
+      permissions: a.role.permissions,
     })),
   };
 

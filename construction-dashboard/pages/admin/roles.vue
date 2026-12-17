@@ -5,7 +5,7 @@ const { request } = useApi();
 const auth = useAuthStore();
 
 const LOAD = `query {
-  iamRoles { id code name description isSystem }
+  iamRoles { id code name description isSystem permissions { id action subject } }
   roleAssignments {
     id user { id firstName lastName } role { id code name }
     scopeType scopeId maxApprovalAmount currency startsAt endsAt
@@ -67,6 +67,40 @@ const scopeName = (type: string, id: string) => {
     type === 'BRANCH' ? data.value?.branches : type === 'DEPARTMENT' ? data.value?.departments : data.value?.projects;
   return list?.find((x: any) => x.id === id)?.name ?? id;
 };
+
+// ---------- Permissions ----------
+const ACTIONS = ['read', 'create', 'update', 'delete', 'manage'];
+const SUBJECTS = [
+  'Project', 'Document', 'Stage', 'Task', 'ProgressReport', 'Media',
+  'BudgetLine', 'Expense', 'Invitation', 'User', 'Client',
+];
+const selectedRoleId = ref('');
+const selectedRole = computed(
+  () => data.value?.iamRoles.find((r: any) => r.id === selectedRoleId.value) ?? null
+);
+const draftPerms = ref<{ action: string; subject: string }[]>([]);
+const pick = reactive({ action: 'read', subject: 'Project' });
+
+const pickRole = (r: any) => {
+  selectedRoleId.value = r.id;
+  draftPerms.value = (r.permissions ?? []).map((p: any) => ({ action: p.action, subject: p.subject }));
+};
+const addPerm = () => {
+  if (!draftPerms.value.some((p) => p.action === pick.action && p.subject === pick.subject)) {
+    draftPerms.value.push({ action: pick.action, subject: pick.subject });
+  }
+};
+const savePerms = () =>
+  run(
+    () =>
+      request(
+        `mutation($input: SetRolePermissionsInput!) {
+          setRolePermissions(input: $input) { id }
+        }`,
+        { input: { roleId: selectedRoleId.value, permissions: draftPerms.value } }
+      ),
+    'Permissions saved.'
+  );
 
 // ---------- Create role ----------
 const role = reactive({ code: '', name: '', description: '' });
@@ -140,9 +174,49 @@ watch(
                 <span class="font-medium">{{ r.name }}</span>
                 <span class="ml-2 text-xs text-gray-500">{{ r.code }}</span>
               </div>
-              <span v-if="r.isSystem" class="badge bg-gray-100 text-gray-600">Built-in</span>
+              <div class="flex items-center gap-2">
+                <span v-if="r.isSystem" class="badge bg-gray-100 text-gray-600">Built-in</span>
+                <button class="btn-ghost" @click="pickRole(r)">Permissions</button>
+              </div>
             </li>
           </ul>
+
+          <div v-if="selectedRole" class="mt-4 space-y-3 border-t border-gray-100 pt-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-medium">Permissions of {{ selectedRole.name }}</h3>
+              <button class="text-xs underline" @click="selectedRoleId = ''">Close</button>
+            </div>
+            <p v-if="selectedRole.isSystem" class="text-xs text-gray-500">
+              This is a built-in role. Its abilities are fixed by the system.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <span
+                v-for="(p, i) in draftPerms"
+                :key="`${p.action}-${p.subject}`"
+                class="badge bg-brand-light text-charcoal"
+              >
+                {{ p.action }} {{ p.subject }}
+                <button v-if="!selectedRole.isSystem" class="ml-2 font-bold" @click="removePerm(i)">×</button>
+              </span>
+              <span v-if="draftPerms.length === 0" class="text-sm text-gray-500">No permissions yet.</span>
+            </div>
+            <div v-if="!selectedRole.isSystem" class="flex flex-wrap items-end gap-2">
+              <div>
+                <label class="label">Action</label>
+                <select v-model="pick.action" class="input">
+                  <option v-for="a in ACTIONS" :key="a" :value="a">{{ a }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">Subject</label>
+                <select v-model="pick.subject" class="input">
+                  <option v-for="x in SUBJECTS" :key="x" :value="x">{{ x }}</option>
+                </select>
+              </div>
+              <button type="button" class="btn-ghost" @click="addPerm">Add</button>
+              <button type="button" class="btn-primary" @click="savePerms">Save permissions</button>
+            </div>
+          </div>
 
           <form v-if="isOwner" class="mt-4 space-y-3 border-t border-gray-100 pt-4" @submit.prevent="createRole">
             <h3 class="font-medium">Add a role</h3>

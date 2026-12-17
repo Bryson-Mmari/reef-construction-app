@@ -85,5 +85,6 @@ export const resolvers = {
   TaxCodeVersion: taxResolvers.TaxCodeVersion,
   TaxProfile: taxResolvers.TaxProfile,
   TaxRegistration: taxResolvers.TaxRegistration,
+  IamRole: iamResolvers.IamRole,
   IamRoleAssignment: iamResolvers.IamRoleAssignment,
 };

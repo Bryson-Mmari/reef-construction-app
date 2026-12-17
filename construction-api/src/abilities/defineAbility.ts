@@ -38,6 +38,7 @@ export type RoleAssignment = {
   role: string;
   scopeType: 'COMPANY' | 'BRANCH' | 'DEPARTMENT' | 'PROJECT';
   scopeId: string;
+  permissions?: { action: string; subject: string }[];
 };
 
 export type AbilityUser = {
@@ -56,7 +57,22 @@ type Scope = { companyId: string; projectIds: string[] | 'all' };
 export function defineAbilityFor(u: AbilityUser): AppAbility {
   const { can, build } = new AbilityBuilder<AppAbility>(createPrismaAbility);
 
-  const applyRole = (role: string, scope: Scope) => {
+  // Subjects that carry projectId, so a project scope can filter them.
+  const PROJECT_SUBJECTS = new Set([
+    'Document',
+    'Stage',
+    'Task',
+    'ProgressReport',
+    'Media',
+    'BudgetLine',
+    'Expense',
+  ]);
+
+  const applyRole = (
+    role: string,
+    scope: Scope,
+    permissions: { action: string; subject: string }[] = []
+  ) => {
     const company = { companyId: scope.companyId };
     const projectMatch =
       scope.projectIds === 'all'
@@ -152,6 +168,19 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
           status: 'APPROVED',
         });
         return;
+
+      // Custom roles carry their permissions from the database.
+      default:
+        for (const perm of permissions) {
+          const cond =
+            perm.subject === 'Project'
+              ? projectMatch
+              : PROJECT_SUBJECTS.has(perm.subject)
+                ? childMatch
+                : company;
+          can(perm.action as Actions, perm.subject as any, cond as any);
+        }
+        return;
     }
   };
 
@@ -168,9 +197,17 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
   // projects do not carry a branch or department.
   for (const a of u.assignments ?? []) {
     if (a.scopeType === 'COMPANY') {
-      applyRole(a.role, { companyId: u.companyId, projectIds: 'all' });
+      applyRole(
+        a.role,
+        { companyId: u.companyId, projectIds: 'all' },
+        a.permissions ?? []
+      );
     } else if (a.scopeType === 'PROJECT') {
-      applyRole(a.role, { companyId: u.companyId, projectIds: [a.scopeId] });
+      applyRole(
+        a.role,
+        { companyId: u.companyId, projectIds: [a.scopeId] },
+        a.permissions ?? []
+      );
     }
   }
 

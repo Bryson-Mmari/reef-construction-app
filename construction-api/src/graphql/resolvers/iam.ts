@@ -26,6 +26,33 @@ const listInput = z.object({
   userId: z.string().uuid().optional().nullable(),
 });
 
+const SUBJECTS = [
+  'Project',
+  'Document',
+  'Stage',
+  'Task',
+  'ProgressReport',
+  'Media',
+  'BudgetLine',
+  'Expense',
+  'Invitation',
+  'User',
+  'Client',
+] as const;
+const ACTIONS = ['manage', 'create', 'read', 'update', 'delete'] as const;
+
+const permissionInput = z.object({
+  roleId: z.string().uuid(),
+  permissions: z
+    .array(
+      z.object({
+        action: z.enum(ACTIONS),
+        subject: z.enum(SUBJECTS),
+      })
+    )
+    .max(100),
+});
+
 const reader = (ctx: Context) => {
   const { user } = requireUser(ctx);
   if (!['OWNER', 'ENGINEER'].includes(user.role)) throw forbid();
@@ -45,6 +72,7 @@ export const iamResolvers = {
       await ensureRoles(ctx.prisma, user.companyId);
       return ctx.prisma.iamRole.findMany({
         where: { companyId: user.companyId },
+        include: { permissions: { orderBy: [{ subject: 'asc' }, { action: 'asc' }] } },
         orderBy: [{ isSystem: 'desc' }, { code: 'asc' }],
       });
     },
@@ -159,6 +187,39 @@ export const iamResolvers = {
       }
     },
 
+    // Replace what a custom role may do. Built-in roles are fixed by code.
+    setRolePermissions: async (_: unknown, { input }: any, ctx: Context) => {
+      const user = owner(ctx);
+      const data = parseInput(permissionInput, input);
+      const role = await ctx.prisma.iamRole.findFirst({
+        where: { id: data.roleId, companyId: user.companyId },
+      });
+      if (!role) throw new GraphQLError('Role not found');
+      if (role.isSystem) {
+        throw new GraphQLError('Built-in roles are defined by the system', {
+          extensions: { code: 'BAD_REQUEST' },
+        });
+      }
+
+      return ctx.prisma.$transaction(async (tx) => {
+        await tx.iamPermission.deleteMany({ where: { roleId: role.id } });
+        if (data.permissions.length > 0) {
+          await tx.iamPermission.createMany({
+            data: data.permissions.map((p) => ({
+              companyId: user.companyId,
+              roleId: role.id,
+              action: p.action,
+              subject: p.subject,
+            })),
+          });
+        }
+        return tx.iamRole.findUniqueOrThrow({
+          where: { id: role.id },
+          include: { permissions: true },
+        });
+      });
+    },
+
     revokeRole: async (_: unknown, { id }: any, ctx: Context) => {
       const user = owner(ctx);
       if (!id) throw new GraphQLError('An id is required');
@@ -167,6 +228,10 @@ export const iamResolvers = {
       });
       return res.count > 0;
     },
+  },
+
+  IamRole: {
+    permissions: (r: any) => r.permissions ?? [],
   },
 
   IamRoleAssignment: {

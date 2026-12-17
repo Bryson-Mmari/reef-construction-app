@@ -915,12 +915,19 @@ export const typeDefs = `#graphql
     PROJECT
   }
 
+  type IamPermission {
+    id: ID!
+    action: String!
+    subject: String!
+  }
+
   type IamRole {
     id: ID!
     code: String!
     name: String!
     description: String
     isSystem: Boolean!
+    permissions: [IamPermission!]!
   }
 
   type IamRoleAssignment {
@@ -942,6 +949,16 @@ export const typeDefs = `#graphql
     description: String
   }
 
+  input IamPermissionInput {
+    action: String!
+    subject: String!
+  }
+
+  input SetRolePermissionsInput {
+    roleId: ID!
+    permissions: [IamPermissionInput!]!
+  }
+
   input AssignRoleInput {
     userId: ID!
     roleId: ID!
@@ -960,6 +977,7 @@ export const typeDefs = `#graphql
 
   extend type Mutation {
     createIamRole(input: IamRoleInput!): IamRole!
+    setRolePermissions(input: SetRolePermissionsInput!): IamRole!
     assignRole(input: AssignRoleInput!): IamRoleAssignment!
     revokeRole(id: ID!): Boolean!
   }

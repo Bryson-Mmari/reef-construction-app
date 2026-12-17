@@ -134,6 +134,66 @@ describe('scoped role assignments', () => {
     expect(res.errors).toBeDefined();
   });
 
+  it('a custom role gets exactly the configured permissions', async () => {
+    // A fresh worker, so earlier assignments in this file cannot interfere.
+    const fresh = await makeUser(ctx.company.id, 'WORKER');
+    await addMember(ctx.a.id, fresh.user.id, 'WORKER');
+    await addMember(ctx.b.id, fresh.user.id, 'WORKER');
+
+    const created = await gql(
+      `mutation($input: IamRoleInput!) { createIamRole(input: $input) { id } }`,
+      { input: { code: 'BUDGET_VIEWER', name: 'Budget viewer' } },
+      ctx.owner
+    );
+    const roleId = created.data!.createIamRole.id;
+
+    const saved = await gql(
+      `mutation($input: SetRolePermissionsInput!) {
+        setRolePermissions(input: $input) { id permissions { action subject } }
+      }`,
+      { input: { roleId, permissions: [{ action: 'read', subject: 'BudgetLine' }] } },
+      ctx.owner
+    );
+    expect(saved.errors).toBeUndefined();
+    expect(saved.data!.setRolePermissions.permissions).toEqual([
+      { action: 'read', subject: 'BudgetLine' },
+    ]);
+
+    await gql(
+      `mutation($input: AssignRoleInput!) { assignRole(input: $input) { id } }`,
+      {
+        input: {
+          userId: fresh.user.id,
+          roleId,
+          scopeType: 'PROJECT',
+          scopeId: ctx.a.id,
+        },
+      },
+      ctx.owner
+    );
+
+    expect((await summary(fresh, ctx.a.id)).errors).toBeUndefined();
+    expect((await summary(fresh, ctx.b.id)).errors?.[0].code).toBe('FORBIDDEN');
+
+    await gql(
+      `mutation($input: SetRolePermissionsInput!) { setRolePermissions(input: $input) { id } }`,
+      { input: { roleId, permissions: [] } },
+      ctx.owner
+    );
+    expect((await summary(fresh, ctx.a.id)).errors?.[0].code).toBe('FORBIDDEN');
+  });
+
+  it('built-in role permissions are not editable', async () => {
+    const roles = await gql(`query { iamRoles { id isSystem } }`, {}, ctx.owner);
+    const system = roles.data!.iamRoles.find((r: any) => r.isSystem);
+    const res = await gql(
+      `mutation($input: SetRolePermissionsInput!) { setRolePermissions(input: $input) { id } }`,
+      { input: { roleId: system.id, permissions: [] } },
+      ctx.owner
+    );
+    expect(res.errors?.[0].code).toBe('BAD_REQUEST');
+  });
+
   it('revoking the assignment removes the extra access', async () => {
     const res = await gql(
       `mutation($id: ID!) { revokeRole(id: $id) }`,
