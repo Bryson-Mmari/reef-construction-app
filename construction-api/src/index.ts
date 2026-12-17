@@ -7,6 +7,7 @@ import { typeDefs } from './graphql/typeDefs.js';
 import { resolvers } from './graphql/resolvers/index.js';
 import { buildContext, Context } from './context.js';
 import { prisma } from './lib/prisma.js';
+import { checkEnv } from './lib/env.js';
 import { fileRoutes } from './routes/files.js';
 import { reportRoutes } from './routes/reports.js';
 import { startOverdueJob } from './jobs/overdue.js';
@@ -15,6 +16,7 @@ import { generalLimit, uploadLimit } from './security/limits.js';
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
+checkEnv();
 
 const server = new ApolloServer<Context>({
   typeDefs,

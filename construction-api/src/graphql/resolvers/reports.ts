@@ -7,6 +7,7 @@ import { loadProject } from '../../lib/projectAccess.js';
 import { checkLocation } from '../../lib/locationCheck.js';
 import { assertFileInProject } from '../../storage/check.js';
 import { notifyLater } from '../../notifications/notify.js';
+import { parseInput } from '../../lib/validate.js';
 import {
   projectStaff,
   companyOwners,
@@ -42,7 +43,7 @@ export const reportResolvers = {
   Mutation: {
     submitReport: async (_: unknown, { input }: any, ctx: Context) => {
       const { user } = requireUser(ctx);
-      const data = reportSchema.parse(input);
+      const data = parseInput(reportSchema, input);
 
       // Retrying the same report returns the one already saved
       const duplicate = await ctx.prisma.progressReport.findUnique({

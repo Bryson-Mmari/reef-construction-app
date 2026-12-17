@@ -31,9 +31,12 @@ export const verifyToken = (token: string): TokenPayload | null => {
   }
 };
 
-export const hashPassword = (password: string) => bcrypt.hash(password, 10);
+export const hashPassword = (password: string) => bcrypt.hash(password, 12);
 export const checkPassword = (password: string, hash: string) =>
   bcrypt.compare(password, hash);
+
+// Hashes made with a lower cost are upgraded after a successful login.
+export const passwordNeedsRehash = (hash: string) => bcrypt.getRounds(hash) < 12;
 
 // The 8 character minimum is only a floor. These are the first guesses an
 // attacker tries, so they are refused even though they are long enough.

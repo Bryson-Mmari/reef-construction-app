@@ -6,24 +6,32 @@ import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { toDecimal } from '../../lib/money.js';
+import { moneyString, dateString, parseInput } from '../../lib/validate.js';
 import { notifyLater } from '../../notifications/notify.js';
 import {
   projectClientUsers,
   companyOwners,
 } from '../../notifications/audience.js';
 
-const projectSchema = z.object({
-  clientId: z.string().uuid(),
+const projectInputFields = {
   name: z.string().min(2),
   type: z.enum(['HOUSE', 'ROAD', 'COMMERCIAL', 'OTHER']),
-  description: z.string().optional().nullable(),
+  description: z.string().max(2000).optional().nullable(),
   siteLat: z.number().min(-90).max(90),
   siteLng: z.number().min(-180).max(180),
   siteRadiusM: z.number().int().min(20).max(5000).optional(),
-  totalBudget: z.string(),
-  startDate: z.string().optional().nullable(),
-  endDate: z.string().optional().nullable(),
+  totalBudget: moneyString,
+  startDate: dateString.optional().nullable(),
+  endDate: dateString.optional().nullable(),
+};
+
+const createProjectSchema = z.object({
+  clientId: z.string().uuid(),
+  ...projectInputFields,
 });
+
+// The client of a project is not changed by an edit.
+const updateProjectSchema = z.object(projectInputFields);
 
 const PHASE_ORDER = [
   'PLANNING',
@@ -69,7 +77,7 @@ export const projectResolvers = {
     createProject: async (_: unknown, { input }: any, ctx: Context) => {
       const { user } = requireUser(ctx);
       if (!['OWNER', 'ENGINEER'].includes(user.role)) throw forbid();
-      const data = projectSchema.parse(input);
+      const data = parseInput(createProjectSchema, input);
 
       const client = await ctx.prisma.client.findFirst({
         where: { id: data.clientId, companyId: user.companyId },
@@ -110,7 +118,7 @@ export const projectResolvers = {
       if (!ability.can('update', subject('Project', project as any))) {
         throw forbid();
       }
-      const data = projectSchema.parse(input);
+      const data = parseInput(updateProjectSchema, input);
       return ctx.prisma.project.update({
         where: { id: project.id },
         data: {

@@ -5,6 +5,7 @@ import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { notifyLater } from '../../notifications/notify.js';
+import { parseInput } from '../../lib/validate.js';
 
 const MANAGERS = ['OWNER', 'ENGINEER', 'SUPERVISOR'];
 
@@ -14,6 +15,15 @@ const stageSchema = z.object({
   position: z.number().int().min(1).optional(),
   startDate: z.string().optional().nullable(),
   endDate: z.string().optional().nullable(),
+});
+
+const assignInput = z.object({
+  id: z.string().uuid(),
+  assigneeId: z.string().uuid().optional().nullable(),
+});
+const taskStatusInput = z.object({
+  id: z.string().uuid(),
+  status: z.enum(['NOT_STARTED', 'IN_PROGRESS', 'DONE', 'DELAYED']),
 });
 
 const taskSchema = z.object({
@@ -78,7 +88,7 @@ export const stageResolvers = {
     createStage: async (_: unknown, { input }: any, ctx: Context) => {
       const { user } = requireUser(ctx);
       if (!['OWNER', 'ENGINEER'].includes(user.role)) throw forbid();
-      const data = stageSchema.parse(input);
+      const data = parseInput(stageSchema, input);
       const project = await loadProject(ctx, data.projectId);
 
       // New stages go to the end unless a position is given
@@ -126,7 +136,7 @@ export const stageResolvers = {
     createTask: async (_: unknown, { input }: any, ctx: Context) => {
       const { user } = requireUser(ctx);
       if (!MANAGERS.includes(user.role)) throw forbid();
-      const data = taskSchema.parse(input);
+      const data = parseInput(taskSchema, input);
 
       const stage = await ctx.prisma.stage.findFirst({
         where: { id: data.stageId, companyId: user.companyId },
@@ -171,8 +181,9 @@ export const stageResolvers = {
       return task;
     },
 
-    assignTask: async (_: unknown, { id, assigneeId }: any, ctx: Context) => {
+    assignTask: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
+      const { id, assigneeId } = parseInput(assignInput, args);
       if (!MANAGERS.includes(user.role)) throw forbid();
       const task = await ctx.prisma.task.findFirst({
         where: { id, companyId: user.companyId },
@@ -202,8 +213,9 @@ export const stageResolvers = {
     },
 
     // Workers may start their own tasks. Finishing needs an approved report.
-    updateTaskStatus: async (_: unknown, { id, status }: any, ctx: Context) => {
+    updateTaskStatus: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
+      const { id, status } = parseInput(taskStatusInput, args);
       const task = await ctx.prisma.task.findFirst({
         where: { id, companyId: user.companyId },
       });

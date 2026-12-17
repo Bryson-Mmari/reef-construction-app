@@ -20,6 +20,10 @@ const PROJECT = `query($id: ID!) {
     id name position status taskCount doneCount
     tasks { id title status priority dueDate progressPercent assignee { id firstName lastName } }
   }
+  reports(projectId: $id, take: 20) {
+    id notes status capturedAt locationVerified flags progressPercent
+    author { id firstName lastName }
+  }
 }`;
 
 const data = ref<any>(null);
@@ -209,6 +213,42 @@ const pdf = async () => {
         :project="data.project"
         @changed="load"
       />
+
+      <!-- Reports tab -->
+      <div v-else-if="tab === 'reports'" class="card overflow-x-auto">
+        <EmptyState
+          v-if="data.reports.length === 0"
+          title="No reports yet"
+          text="Progress reports sent from the site appear here."
+        />
+        <table v-else class="min-w-full text-sm">
+          <thead class="text-left text-xs uppercase text-gray-500">
+            <tr>
+              <th class="py-2">Date</th>
+              <th class="py-2">Author</th>
+              <th class="py-2 text-right">Progress</th>
+              <th class="py-2">Location</th>
+              <th class="py-2">Status</th>
+              <th class="py-2" />
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr v-for="r in data.reports" :key="r.id">
+              <td class="py-3">{{ date(r.capturedAt) }}</td>
+              <td class="py-3">{{ memberName(r.author) }}</td>
+              <td class="py-3 text-right">{{ r.progressPercent ?? '-' }}%</td>
+              <td class="py-3">
+                <span v-if="r.locationVerified" class="text-success">Verified</span>
+                <span v-else class="text-warning">{{ r.flags.map((f: string) => words(f)).join(', ') || 'Not verified' }}</span>
+              </td>
+              <td class="py-3"><StatusBadge :status="r.status" /></td>
+              <td class="py-3 text-right">
+                <NuxtLink v-if="auth.canManage" :to="`/reviews/${r.id}`" class="btn-ghost">Open</NuxtLink>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <!-- People tab -->
       <div v-else-if="tab === 'people'" class="space-y-4">

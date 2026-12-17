@@ -3,6 +3,7 @@ import { accessibleBy } from '@casl/prisma';
 import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
+import { parseInput } from '../../lib/validate.js';
 
 const clientSchema = z.object({
   type: z.enum(['PERSON', 'COMPANY']),
@@ -41,7 +42,7 @@ export const clientResolvers = {
     createClient: async (_: unknown, { input }: any, ctx: Context) => {
       const { user } = requireUser(ctx);
       if (!canManageClients(user.role)) throw forbid();
-      const data = clientSchema.parse(input);
+      const data = parseInput(clientSchema, input);
       return ctx.prisma.client.create({
         data: { ...data, companyId: user.companyId },
       });
@@ -50,7 +51,7 @@ export const clientResolvers = {
     updateClient: async (_: unknown, { id, input }: any, ctx: Context) => {
       const { user } = requireUser(ctx);
       if (!canManageClients(user.role)) throw forbid();
-      const data = clientSchema.parse(input);
+      const data = parseInput(clientSchema, input);
       const existing = await ctx.prisma.client.findFirst({
         where: { id, companyId: user.companyId },
       });

@@ -7,7 +7,10 @@ import {
   checkPassword,
   hashRefreshToken,
   isCommonPassword,
+  passwordNeedsRehash,
 } from '../../lib/auth.js';
+import { normalizePhone, phoneVariants } from '../../lib/phone.js';
+import { parseInput } from '../../lib/validate.js';
 import { checkOperationLimit } from '../../security/operationLimit.js';
 import { issueSession } from '../../lib/session.js';
 import { generateCode, hashCode } from '../../lib/invite.js';
@@ -17,6 +20,27 @@ import { notifyLater } from '../../notifications/notify.js';
 
 const fail = (message: string, code = 'BAD_REQUEST') =>
   new GraphQLError(message, { extensions: { code } });
+
+const deviceSchema = z.object({
+  deviceId: z.string().min(1).max(200),
+  deviceName: z.string().max(200).optional().nullable(),
+});
+const refreshInput = z.object({
+  refreshToken: z.string().min(20).max(200),
+  device: deviceSchema,
+});
+const logoutInput = z.object({ refreshToken: z.string().min(20).max(200) });
+const idInput = z.object({ id: z.string().uuid() });
+const wideInput = z.object({ userId: z.string().uuid(), enabled: z.boolean() });
+const unlinkInput = z.object({ userId: z.string().uuid(), clientId: z.string().uuid() });
+const inviteInput = z.object({
+  role: z.enum(['OWNER', 'ENGINEER', 'SUPERVISOR', 'ACCOUNTANT', 'WORKER', 'CLIENT']),
+  projectId: z.string().uuid().optional().nullable(),
+  clientId: z.string().uuid().optional().nullable(),
+  maxUses: z.number().int().min(1).max(10).optional(),
+  daysValid: z.number().int().min(1).max(14).optional(),
+});
+const acceptInput = z.object({ code: z.string().min(4).max(32) });
 
 const registerSchema = z.object({
   companyName: z.string().min(2),
@@ -53,28 +77,27 @@ export const authResolvers = {
     // 1. First user creates a company and becomes OWNER
     registerCompany: async (_: unknown, { input, device }: any, ctx: Context) => {
       checkOperationLimit('registerCompany', ctx.requestInfo.ip);
-      const data = registerSchema.parse(input);
+      const data = parseInput(registerSchema, input);
       if (isCommonPassword(data.password)) {
         throw fail('Choose a stronger password');
       }
 
-      const existing = await ctx.prisma.user.findFirst({
-        where: { phone: data.phone },
-      });
-      if (existing) throw fail('This phone is already registered');
-
+      const phone = normalizePhone(data.phone);
       const passwordHash = await hashPassword(data.password);
 
+      // A company is a new tenant, so its per-company phone unique index cannot
+      // clash. The same phone may belong to people in different companies and
+      // login tells them apart by password.
       const user = await ctx.prisma.$transaction(async (tx) => {
         const company = await tx.company.create({
-          data: { name: data.companyName, phone: data.phone, email: data.email },
+          data: { name: data.companyName, phone, email: data.email },
         });
         return tx.user.create({
           data: {
             companyId: company.id,
             firstName: data.firstName,
             lastName: data.lastName,
-            phone: data.phone,
+            phone,
             email: data.email,
             passwordHash,
             role: 'OWNER',
@@ -89,41 +112,60 @@ export const authResolvers = {
     // 2. Phone and password login
     login: async (_: unknown, { phone, password, device }: any, ctx: Context) => {
       checkOperationLimit('login', ctx.requestInfo.ip);
-      const user = await ctx.prisma.user.findFirst({
-        where: { phone },
+      if (!phone || !password) throw fail('Phone and password are required');
+
+      // The same phone may exist in more than one company. Compare the
+      // password with each candidate (usually one) and pick the match.
+      const candidates = await ctx.prisma.user.findMany({
+        where: { phone: { in: phoneVariants(String(phone)) } },
         include: { company: { select: { isActive: true } } },
+        take: 10,
       });
-      if (!user || !user.passwordHash || !user.isActive) {
-        throw fail('Wrong phone or password', 'UNAUTHENTICATED');
-      }
-      if (!user.company.isActive) {
-        throw fail('This company is suspended', 'FORBIDDEN');
-      }
-      if (user.lockedUntil && user.lockedUntil > new Date()) {
-        throw fail(
-          'Too many wrong passwords. Try again in 15 minutes.',
-          'FORBIDDEN'
-        );
+
+      let user: (typeof candidates)[number] | null = null;
+      for (const c of candidates) {
+        if (!c.passwordHash || !c.isActive) continue;
+        if (!(await checkPassword(password, c.passwordHash))) continue;
+        if (c.lockedUntil && c.lockedUntil > new Date()) {
+          throw fail(
+            'Too many wrong passwords. Try again in 15 minutes.',
+            'FORBIDDEN'
+          );
+        }
+        user = c;
+        break;
       }
 
-      const ok = await checkPassword(password, user.passwordHash);
-      if (!ok) {
-        // Lock the account, not just the address, so a changed IP does not help
-        const failed = user.failedLogins + 1;
-        await ctx.prisma.user.update({
-          where: { id: user.id },
-          data: {
-            failedLogins: failed,
-            lockedUntil:
-              failed >= 10 ? new Date(Date.now() + 15 * 60_000) : null,
-          },
-        });
+      if (!user) {
+        // Lock the account when the phone identifies exactly one person.
+        const only = candidates.length === 1 ? candidates[0] : null;
+        if (only) {
+          const failed = only.failedLogins + 1;
+          await ctx.prisma.user.update({
+            where: { id: only.id },
+            data: {
+              failedLogins: failed,
+              lockedUntil:
+                failed >= 10 ? new Date(Date.now() + 15 * 60_000) : null,
+            },
+          });
+        }
         throw fail('Wrong phone or password', 'UNAUTHENTICATED');
+      }
+
+      if (!user.company.isActive) {
+        throw fail('This company is suspended', 'FORBIDDEN');
       }
       if (user.failedLogins > 0 || user.lockedUntil) {
         await ctx.prisma.user.update({
           where: { id: user.id },
           data: { failedLogins: 0, lockedUntil: null },
+        });
+      }
+      if (user.passwordHash && passwordNeedsRehash(user.passwordHash)) {
+        await ctx.prisma.user.update({
+          where: { id: user.id },
+          data: { passwordHash: await hashPassword(password) },
         });
       }
       const session = await issueSession(ctx.prisma, user, device);
@@ -154,6 +196,7 @@ export const authResolvers = {
     // 4. Admin creates an invitation
     createInvitation: async (_: unknown, { input }: any, ctx: Context) => {
       const { user, ability } = requireUser(ctx);
+      parseInput(inviteInput, input);
       if (
         !ability.can(
           'create',
@@ -238,8 +281,9 @@ export const authResolvers = {
     },
 
     // 6. Owner gives an accountant access to every company project
-    setCompanyWideAccess: async (_: unknown, { userId, enabled }: any, ctx: Context) => {
+    setCompanyWideAccess: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
+      const { userId, enabled } = parseInput(wideInput, args);
       if (user.role !== 'OWNER') throw forbid();
 
       const target = await ctx.prisma.user.findFirst({
@@ -256,6 +300,10 @@ export const authResolvers = {
     // 5. New person joins with a code, by password or by Google
     joinWithCode: async (_: unknown, { input }: any, ctx: Context) => {
       checkOperationLimit('joinWithCode', ctx.requestInfo.ip);
+      if (!input?.code || !input?.device?.deviceId) {
+        throw fail('The invitation code and device are required');
+      }
+      const phone = input.phone ? normalizePhone(String(input.phone)) : null;
       const invite = await ctx.prisma.invitation.findUnique({
         where: { codeHash: hashCode(input.code) },
       });
@@ -300,8 +348,12 @@ export const authResolvers = {
         if (isCommonPassword(input.password)) {
           throw fail('Choose a stronger password');
         }
+        // Only within this company: the same phone may exist elsewhere.
         const taken = await ctx.prisma.user.findFirst({
-          where: { phone: input.phone },
+          where: {
+            companyId: invite.companyId,
+            phone: { in: phoneVariants(String(input.phone)) },
+          },
         });
         if (taken) {
           if (invite.role === 'CLIENT') {
@@ -319,12 +371,24 @@ export const authResolvers = {
       }
 
       const user = await ctx.prisma.$transaction(async (tx) => {
+        // Claim one use first. Two people cannot spend the last use together.
+        const claimed = await tx.invitation.updateMany({
+          where: {
+            id: invite.id,
+            status: 'PENDING',
+            expiresAt: { gt: new Date() },
+            usedCount: { lt: invite.maxUses },
+          },
+          data: { usedCount: { increment: 1 } },
+        });
+        if (claimed.count === 0) throw fail('This code is invalid or has expired');
+
         const created = await tx.user.create({
           data: {
             companyId: invite.companyId,
             firstName: input.firstName.trim(),
             lastName: input.lastName.trim(),
-            phone: input.phone ?? null,
+            phone,
             email,
             passwordHash,
             googleId,
@@ -354,14 +418,15 @@ export const authResolvers = {
           });
         }
 
-        const used = invite.usedCount + 1;
-        await tx.invitation.update({
+        const fresh = await tx.invitation.findUniqueOrThrow({
           where: { id: invite.id },
-          data: {
-            usedCount: used,
-            status: used >= invite.maxUses ? 'USED' : 'PENDING',
-          },
         });
+        if (fresh.usedCount >= fresh.maxUses) {
+          await tx.invitation.update({
+            where: { id: invite.id },
+            data: { status: 'USED' },
+          });
+        }
 
         return created;
       });
@@ -383,6 +448,7 @@ export const authResolvers = {
     // joining an office and later receiving a code for their own home.
     acceptInvitation: async (_: unknown, { code }: any, ctx: Context) => {
       checkOperationLimit('acceptInvitation', ctx.requestInfo.ip);
+      parseInput(acceptInput, { code });
       const { user } = requireUser(ctx);
 
       const invite = await ctx.prisma.invitation.findUnique({
@@ -401,6 +467,19 @@ export const authResolvers = {
       }
 
       await ctx.prisma.$transaction(async (tx) => {
+        const claimed = await tx.invitation.updateMany({
+          where: {
+            id: invite.id,
+            status: 'PENDING',
+            expiresAt: { gt: new Date() },
+            usedCount: { lt: invite.maxUses },
+          },
+          data: { usedCount: { increment: 1 } },
+        });
+        if (claimed.count === 0) {
+          throw fail('This code is invalid, expired, or not for your account');
+        }
+
         await tx.clientUser.upsert({
           where: {
             userId_clientId: { userId: user.userId, clientId: invite.clientId! },
@@ -412,14 +491,15 @@ export const authResolvers = {
             clientId: invite.clientId!,
           },
         });
-        const used = invite.usedCount + 1;
-        await tx.invitation.update({
+        const fresh = await tx.invitation.findUniqueOrThrow({
           where: { id: invite.id },
-          data: {
-            usedCount: used,
-            status: used >= invite.maxUses ? 'USED' : 'PENDING',
-          },
         });
+        if (fresh.usedCount >= fresh.maxUses) {
+          await tx.invitation.update({
+            where: { id: invite.id },
+            data: { status: 'USED' },
+          });
+        }
       });
 
       const accepted = await ctx.prisma.user.findUniqueOrThrow({
@@ -437,8 +517,9 @@ export const authResolvers = {
     },
 
     // Remove one client link without touching the person's other clients.
-    unlinkClientUser: async (_: unknown, { userId, clientId }: any, ctx: Context) => {
+    unlinkClientUser: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
+      const { userId, clientId } = parseInput(unlinkInput, args);
       if (!['OWNER', 'ENGINEER'].includes(user.role)) throw forbid();
 
       const result = await ctx.prisma.clientUser.updateMany({
@@ -452,10 +533,11 @@ export const authResolvers = {
     // retired token used again revokes the whole device session.
     refreshSession: async (
       _: unknown,
-      { refreshToken, device }: any,
+      args: any,
       ctx: Context
     ) => {
       checkOperationLimit('refreshSession', ctx.requestInfo.ip);
+      const { refreshToken, device } = parseInput(refreshInput, args);
       const stored = await ctx.prisma.refreshToken.findUnique({
         where: { tokenHash: hashRefreshToken(refreshToken) },
         include: { user: true },
@@ -503,7 +585,8 @@ export const authResolvers = {
       };
     },
 
-    logout: async (_: unknown, { refreshToken }: any, ctx: Context) => {
+    logout: async (_: unknown, args: any, ctx: Context) => {
+      const { refreshToken } = parseInput(logoutInput, args);
       const stored = await ctx.prisma.refreshToken.findUnique({
         where: { tokenHash: hashRefreshToken(refreshToken) },
       });
@@ -520,8 +603,9 @@ export const authResolvers = {
       return result.count > 0;
     },
 
-    revokeSession: async (_: unknown, { id }: any, ctx: Context) => {
+    revokeSession: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
+      const { id } = parseInput(idInput, args);
       const result = await ctx.prisma.refreshToken.updateMany({
         where: { id, userId: user.userId, revokedAt: null },
         data: { revokedAt: new Date() },

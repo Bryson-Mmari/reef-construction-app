@@ -500,6 +500,18 @@ export const typeDefs = `#graphql
     endDate: String
   }
 
+  input ProjectUpdateInput {
+    name: String!
+    type: ProjectType!
+    description: String
+    siteLat: Float!
+    siteLng: Float!
+    siteRadiusM: Int
+    totalBudget: String!
+    startDate: String
+    endDate: String
+  }
+
   input BudgetLineInput {
     projectId: ID!
     stageId: ID
@@ -576,7 +588,7 @@ export const typeDefs = `#graphql
     createClient(input: ClientInput!): Client!
     updateClient(id: ID!, input: ClientInput!): Client!
     createProject(input: ProjectInput!): Project!
-    updateProject(id: ID!, input: ProjectInput!): Project!
+    updateProject(id: ID!, input: ProjectUpdateInput!): Project!
     changeProjectPhase(id: ID!, phase: ProjectPhase!): Project!
     addProjectMember(projectId: ID!, userId: ID!): ProjectMember!
     removeProjectMember(projectId: ID!, userId: ID!): Boolean!

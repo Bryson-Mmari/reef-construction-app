@@ -1,11 +1,13 @@
 import { GraphQLError } from 'graphql';
 import crypto from 'crypto';
+import { z } from 'zod';
 import { accessibleBy } from '@casl/prisma';
 import { subject } from '@casl/ability';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { assertFileInProject } from '../../storage/check.js';
+import { parseInput, dateString } from '../../lib/validate.js';
 import { storage } from '../../storage/index.js';
 import { loadReportData } from '../../reports/loadReportData.js';
 import { buildPdf } from '../../reports/buildPdf.js';
@@ -15,6 +17,25 @@ import {
   projectStaff,
   companyOwners,
 } from '../../notifications/audience.js';
+
+const documentInput = z.object({
+  projectId: z.string().uuid(),
+  category: z.enum(['BLUEPRINT', 'MEASUREMENT', 'QUOTATION', 'BUDGET', 'CONTRACT', 'PERMIT', 'OTHER']),
+  title: z.string().min(2).max(200),
+  fileUrl: z.string().min(5).max(500),
+});
+
+const statusInput = z.object({
+  id: z.string().uuid(),
+  status: z.enum(['DRAFT', 'SENT', 'SIGNED', 'REJECTED']),
+  note: z.string().max(2000).optional().nullable(),
+});
+
+const reportDocumentInput = z.object({
+  projectId: z.string().uuid(),
+  from: dateString.optional().nullable(),
+  to: dateString.optional().nullable(),
+});
 
 // Allowed status moves: who may do them is checked below.
 const NEXT: Record<string, string[]> = {
@@ -93,7 +114,8 @@ export const documentResolvers = {
   Mutation: {
     uploadDocument: async (_: unknown, { input }: any, ctx: Context) => {
       const { user, ability } = requireUser(ctx);
-      const project = await loadProject(ctx, input.projectId);
+      const data = parseInput(documentInput, input);
+      const project = await loadProject(ctx, data.projectId);
       if (
         !ability.can(
           'create',
@@ -108,14 +130,14 @@ export const documentResolvers = {
 
       // The key must belong to this project; otherwise a document could
       // point at a file someone else uploaded elsewhere.
-      await assertFileInProject(input.fileUrl, project.companyId, project.id);
+      await assertFileInProject(data.fileUrl, project.companyId, project.id);
 
       return ctx.prisma.$transaction(async (tx) => {
         const previous = await tx.document.findFirst({
           where: {
             projectId: project.id,
-            category: input.category,
-            title: input.title,
+            category: data.category,
+            title: data.title,
             isCurrent: true,
           },
         });
@@ -134,9 +156,9 @@ export const documentResolvers = {
           data: {
             companyId: user.companyId,
             projectId: project.id,
-            category: input.category,
-            title: input.title,
-            fileUrl: input.fileUrl,
+            category: data.category,
+            title: data.title,
+            fileUrl: data.fileUrl,
             version: (previous?.version ?? 0) + 1,
             uploadedBy: user.userId,
           },
@@ -151,10 +173,11 @@ export const documentResolvers = {
 
     changeDocumentStatus: async (
       _: unknown,
-      { id, status, note }: any,
+      args: any,
       ctx: Context
     ) => {
       const { user, ability } = requireUser(ctx);
+      const { id, status, note } = parseInput(statusInput, args);
       const doc = await ctx.prisma.document.findFirst({
         where: { id, companyId: user.companyId },
       });
@@ -247,10 +270,11 @@ export const documentResolvers = {
     // so it can be sent and signed like any other document.
     saveReportAsDocument: async (
       _: unknown,
-      { projectId, from, to }: any,
+      args: any,
       ctx: Context
     ) => {
       const { user, ability } = requireUser(ctx);
+      const { projectId, from, to } = parseInput(reportDocumentInput, args);
       const project = await loadProject(ctx, projectId);
       if (
         !ability.can(

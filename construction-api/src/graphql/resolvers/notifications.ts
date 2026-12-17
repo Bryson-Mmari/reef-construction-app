@@ -1,5 +1,7 @@
+import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser } from '../../abilities/guard.js';
+import { parseInput } from '../../lib/validate.js';
 
 const ALL_TYPES = [
   'TASK_ASSIGNED',
@@ -14,6 +16,15 @@ const ALL_TYPES = [
   'INVITE_ACCEPTED',
   'BUDGET_EXCEEDED',
 ] as const;
+
+const deviceInput = z.object({
+  deviceId: z.string().min(1).max(200),
+  token: z.string().min(1).max(1000),
+  platform: z.enum(['android', 'ios']),
+});
+const deviceIdInput = z.object({ deviceId: z.string().min(1).max(200) });
+const readInput = z.object({ id: z.string().uuid() });
+const settingInput = z.object({ type: z.enum(ALL_TYPES), push: z.boolean() });
 
 const shape = (n: any) => ({
   ...n,
@@ -76,10 +87,11 @@ export const notificationResolvers = {
   Mutation: {
     registerDevice: async (
       _: unknown,
-      { deviceId, token, platform }: any,
+      args: any,
       ctx: Context
     ) => {
       const { user } = requireUser(ctx);
+      const { deviceId, token, platform } = parseInput(deviceInput, args);
       // A token belongs to one device. If it moved to another user, take it over.
       await ctx.prisma.deviceToken.deleteMany({ where: { token } });
       await ctx.prisma.deviceToken.upsert({
@@ -96,16 +108,18 @@ export const notificationResolvers = {
       return true;
     },
 
-    unregisterDevice: async (_: unknown, { deviceId }: any, ctx: Context) => {
+    unregisterDevice: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
+      const { deviceId } = parseInput(deviceIdInput, args);
       await ctx.prisma.deviceToken.deleteMany({
         where: { userId: user.userId, deviceId },
       });
       return true;
     },
 
-    markNotificationRead: async (_: unknown, { id }: any, ctx: Context) => {
+    markNotificationRead: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
+      const { id } = parseInput(readInput, args);
       const r = await ctx.prisma.notification.updateMany({
         where: { id, userId: user.userId, readAt: null },
         data: { readAt: new Date() },
@@ -124,10 +138,11 @@ export const notificationResolvers = {
 
     setNotificationSetting: async (
       _: unknown,
-      { type, push }: any,
+      args: any,
       ctx: Context
     ) => {
       const { user } = requireUser(ctx);
+      const { type, push } = parseInput(settingInput, args);
       const row = await ctx.prisma.notificationPreference.upsert({
         where: { userId_type: { userId: user.userId, type } },
         update: { push },

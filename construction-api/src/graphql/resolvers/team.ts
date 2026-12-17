@@ -1,6 +1,13 @@
 import { GraphQLError } from 'graphql';
+import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
+import { parseInput } from '../../lib/validate.js';
+
+const activeInput = z.object({
+  userId: z.string().uuid(),
+  active: z.boolean(),
+});
 
 const MANAGERS = ['OWNER', 'ENGINEER'];
 
@@ -83,8 +90,9 @@ export const teamResolvers = {
 
   Mutation: {
     // Owner only. A deactivated person is cut off on their very next request.
-    setUserActive: async (_: unknown, { userId, active }: any, ctx: Context) => {
+    setUserActive: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
+      const { userId, active } = parseInput(activeInput, args);
       if (user.role !== 'OWNER') throw forbid();
       if (userId === user.userId) throw new GraphQLError('You cannot deactivate yourself');
 

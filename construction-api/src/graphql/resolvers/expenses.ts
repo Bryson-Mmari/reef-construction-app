@@ -1,16 +1,27 @@
 import { GraphQLError } from 'graphql';
 import { subject } from '@casl/ability';
+import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { toDecimal } from '../../lib/money.js';
 import { assertFileInProject } from '../../storage/check.js';
+import { parseInput, moneyString, dateString } from '../../lib/validate.js';
 import { notifyLater } from '../../notifications/notify.js';
 import {
   projectStaff,
   companyOwners,
   companyWideAccountants,
 } from '../../notifications/audience.js';
+
+const expenseInput = z.object({
+  projectId: z.string().uuid(),
+  budgetLineId: z.string().uuid().optional().nullable(),
+  amount: moneyString,
+  description: z.string().min(1).max(500),
+  receiptUrl: z.string().min(5).max(500).optional().nullable(),
+  spentOn: dateString,
+});
 
 export const expenseResolvers = {
   Query: {
@@ -51,7 +62,8 @@ export const expenseResolvers = {
   Mutation: {
     addExpense: async (_: unknown, { input }: any, ctx: Context) => {
       const { user, ability } = requireUser(ctx);
-      const project = await loadProject(ctx, input.projectId);
+      const data = parseInput(expenseInput, input);
+      const project = await loadProject(ctx, data.projectId);
       if (
         !ability.can(
           'create',
@@ -64,18 +76,18 @@ export const expenseResolvers = {
         throw forbid();
       }
 
-      if (input.budgetLineId) {
+      if (data.budgetLineId) {
         const line = await ctx.prisma.budgetLine.findFirst({
-          where: { id: input.budgetLineId, projectId: project.id },
+          where: { id: data.budgetLineId, projectId: project.id },
         });
         if (!line) {
           throw new GraphQLError('Budget line not found in this project');
         }
       }
 
-      if (input.receiptUrl) {
+      if (data.receiptUrl) {
         await assertFileInProject(
-          input.receiptUrl,
+          data.receiptUrl,
           project.companyId,
           project.id
         );
@@ -85,18 +97,18 @@ export const expenseResolvers = {
         data: {
           companyId: user.companyId,
           projectId: project.id,
-          budgetLineId: input.budgetLineId ?? null,
-          amount: toDecimal(input.amount),
-          description: input.description,
-          receiptUrl: input.receiptUrl ?? null,
-          spentOn: new Date(input.spentOn),
+          budgetLineId: data.budgetLineId ?? null,
+          amount: toDecimal(data.amount),
+          description: data.description,
+          receiptUrl: data.receiptUrl ?? null,
+          spentOn: new Date(data.spentOn),
           recordedById: user.userId,
         },
       });
 
-      if (input.budgetLineId) {
+      if (data.budgetLineId) {
         const line = await ctx.prisma.budgetLine.findUnique({
-          where: { id: input.budgetLineId },
+          where: { id: data.budgetLineId },
           include: { expenses: { select: { amount: true } } },
         });
         if (line) {

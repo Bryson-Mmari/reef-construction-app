@@ -2,19 +2,38 @@ import { Router } from 'express';
 import multer from 'multer';
 import crypto from 'crypto';
 import { subject } from '@casl/ability';
+import { accessibleBy } from '@casl/prisma';
 import { prisma } from '../lib/prisma.js';
 import { buildContext } from '../context.js';
 import { storage } from '../storage/index.js';
 import { detectType, maxBytes, FileKind } from '../storage/rules.js';
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 150 * 1024 * 1024, files: 1 },
-});
-
 export const fileRoutes = Router();
 
 const KINDS: FileKind[] = ['document', 'receipt', 'photo', 'video'];
+
+// The kind is sent in the query string, so the size limit applies while the
+// file is still arriving instead of after it is all in memory.
+const uploaderFor = (kind: FileKind) =>
+  multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: maxBytes(kind), files: 1 },
+  }).single('file');
+
+const uploadByKind = (req: any, res: any, next: any) => {
+  const kind = String(req.query.kind || '');
+  const limiter = uploaderFor(
+    KINDS.includes(kind as FileKind) ? (kind as FileKind) : 'video'
+  );
+  limiter(req, res, (err: any) => {
+    if (!err) return next();
+    if (err?.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: 'File is too large' });
+    }
+    console.error(err);
+    return res.status(400).json({ error: 'Upload failed' });
+  });
+};
 
 // Which permission the upload needs, by kind
 const permissionFor = (kind: FileKind) =>
@@ -25,14 +44,14 @@ const permissionFor = (kind: FileKind) =>
     video: ['create', 'ProgressReport'],
   } as const)[kind];
 
-fileRoutes.post('/upload', upload.single('file'), async (req, res) => {
+fileRoutes.post('/upload', uploadByKind, async (req, res) => {
   try {
     const ctx = await buildContext({ req });
     if (!ctx.user || !ctx.ability) {
       return res.status(401).json({ error: 'Please log in' });
     }
 
-    const kind = req.body.kind as FileKind;
+    const kind = (req.body.kind || req.query.kind) as FileKind;
     const projectId = req.body.projectId as string;
     if (!KINDS.includes(kind) || !projectId || !req.file) {
       return res
@@ -120,13 +139,54 @@ fileRoutes.get('/download', async (req, res) => {
       return res.status(404).json({ error: 'File not found' });
     }
 
-    const canRead = ctx.ability.can(
-      'read',
-      subject('Project', {
-        companyId: file.companyId,
-        id: file.projectId,
-      } as any)
-    );
+    // A file is readable only through the record that owns it: a document,
+    // an expense receipt or a progress-report photo. Project access alone is
+    // not enough (a worker must not read a receipt).
+    const ability = ctx.ability;
+
+    const [document, expense, media] = await Promise.all([
+      prisma.document.findFirst({
+        where: {
+          AND: [
+            { companyId: file.companyId, fileUrl: file.key },
+            accessibleBy(ability, 'read').Document,
+          ],
+        },
+        select: { id: true },
+      }),
+      prisma.expense.findFirst({
+        where: {
+          AND: [
+            { companyId: file.companyId, receiptUrl: file.key },
+            accessibleBy(ability, 'read').Expense,
+          ],
+        },
+        select: { id: true },
+      }),
+      prisma.media.findFirst({
+        where: { companyId: file.companyId, fileKey: file.key },
+        select: { reportId: true },
+      }),
+    ]);
+
+    let canRead = Boolean(document || expense);
+    if (!canRead && media) {
+      const report = await prisma.progressReport.findFirst({
+        where: {
+          AND: [
+            { id: media.reportId, companyId: file.companyId },
+            accessibleBy(ability, 'read').ProgressReport,
+          ],
+        },
+        select: { id: true },
+      });
+      canRead = Boolean(report);
+    }
+    // Nothing linked yet: only the uploader can open their own file.
+    if (!canRead && !document && !expense && !media) {
+      canRead = file.uploadedBy === ctx.user.userId;
+    }
+
     if (!canRead) return res.status(404).json({ error: 'File not found' });
 
     const { stream, size } = await storage.read(key);

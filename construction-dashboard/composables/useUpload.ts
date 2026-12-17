@@ -15,11 +15,14 @@ export const useUpload = () => {
     body.append('kind', kind);
     body.append('projectId', projectId);
 
-    const res = await fetch(`${config.public.apiUrl}/files/upload`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${auth.token}` },
-      body,
-    });
+    const res = await fetch(
+      `${config.public.apiUrl}/files/upload?kind=${encodeURIComponent(kind)}`,
+      {
+        method: 'POST',
+        headers: { authorization: `Bearer ${auth.token}` },
+        body,
+      }
+    );
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error((json as any).error || 'Upload failed');

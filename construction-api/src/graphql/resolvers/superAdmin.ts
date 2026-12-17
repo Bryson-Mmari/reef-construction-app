@@ -1,10 +1,39 @@
 import { GraphQLError } from 'graphql';
 import crypto from 'crypto';
+import { z } from 'zod';
 import { Context } from '../../context.js';
 import { checkPassword, signSuperToken } from '../../lib/auth.js';
 import { requireSuperAdmin, writeAudit } from '../../lib/audit.js';
 import { sendMail } from '../../lib/mail.js';
 import { checkOperationLimit } from '../../security/operationLimit.js';
+import { parseInput } from '../../lib/validate.js';
+
+const loginInput = z.object({
+  email: z.string().email(),
+  password: z.string().min(1).max(200),
+});
+const codeInput = z.object({
+  loginId: z.string().uuid(),
+  code: z.string().regex(/^\d{6}$/, 'enter the six-digit code'),
+});
+const detailInput = z.object({
+  companyId: z.string().uuid(),
+  reason: z.string().max(500).optional().nullable(),
+});
+const auditInput = z.object({
+  companyId: z.string().uuid().optional().nullable(),
+  action: z.string().max(100).optional().nullable(),
+  hideRoutine: z.boolean().optional().nullable(),
+  skip: z.number().int().min(0).optional(),
+  take: z.number().int().min(1).max(100).optional(),
+});
+const statusInput = z.object({
+  companyId: z.string().uuid(),
+  sessionId: z.string().uuid(),
+  active: z.boolean(),
+  reason: z.string().min(3).max(500),
+});
+const sessionInput = z.object({ sessionId: z.string().uuid() });
 
 const SESSION_MINUTES = 60;
 
@@ -131,10 +160,11 @@ export const superAdminResolvers = {
     // Drill-down: opens a short support session for one company.
     companyDetail: async (
       _: unknown,
-      { companyId, reason }: any,
+      args: any,
       ctx: Context
     ) => {
       const sa = requireSuperAdmin(ctx);
+      const { companyId, reason } = parseInput(detailInput, args);
       const company = await ctx.prisma.company.findUnique({
         where: { id: companyId },
       });
@@ -179,10 +209,11 @@ export const superAdminResolvers = {
 
     auditLogs: async (
       _: unknown,
-      { companyId, action, hideRoutine, skip = 0, take = 50 }: any,
+      args: any,
       ctx: Context
     ) => {
       requireSuperAdmin(ctx);
+      const { companyId, action, hideRoutine, skip = 0, take = 50 } = parseInput(auditInput, args);
       const logs = await ctx.prisma.auditLog.findMany({
         where: {
           AND: [
@@ -200,8 +231,9 @@ export const superAdminResolvers = {
   },
 
   Mutation: {
-    superLogin: async (_: unknown, { email, password }: any, ctx: Context) => {
+    superLogin: async (_: unknown, args: any, ctx: Context) => {
       checkOperationLimit('superLogin', ctx.requestInfo.ip);
+      const { email, password } = parseInput(loginInput, args);
       const sa = await ctx.prisma.superAdmin.findUnique({ where: { email } });
       const ok = sa && sa.isActive && (await checkPassword(password, sa.passwordHash));
       if (!sa || !ok) {
@@ -240,8 +272,9 @@ export const superAdminResolvers = {
       };
     },
 
-    superVerifyCode: async (_: unknown, { loginId, code }: any, ctx: Context) => {
+    superVerifyCode: async (_: unknown, args: any, ctx: Context) => {
       checkOperationLimit('superVerifyCode', ctx.requestInfo.ip);
+      const { loginId, code } = parseInput(codeInput, args);
       const row = await ctx.prisma.superLoginCode.findUnique({
         where: { id: loginId },
         include: { superAdmin: true },
@@ -294,10 +327,11 @@ export const superAdminResolvers = {
     // Example change action: suspend or reactivate a company.
     setCompanyActive: async (
       _: unknown,
-      { companyId, sessionId, active, reason }: any,
+      args: any,
       ctx: Context
     ) => {
       const sa = requireSuperAdmin(ctx);
+      const { companyId, sessionId, active, reason } = parseInput(statusInput, args);
       if (!reason?.trim()) throw new GraphQLError('A reason is required');
 
       const session = await ctx.prisma.supportSession.findFirst({
@@ -333,8 +367,9 @@ export const superAdminResolvers = {
       return after;
     },
 
-    endSupportSession: async (_: unknown, { sessionId }: any, ctx: Context) => {
+    endSupportSession: async (_: unknown, args: any, ctx: Context) => {
       const sa = requireSuperAdmin(ctx);
+      const { sessionId } = parseInput(sessionInput, args);
       const session = await ctx.prisma.supportSession.findFirst({
         where: { id: sessionId, superAdminId: sa.id, endedAt: null },
       });
