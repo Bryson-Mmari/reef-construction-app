@@ -17,6 +17,7 @@ type ContextUser = {
     scopeType: 'COMPANY' | 'BRANCH' | 'DEPARTMENT' | 'PROJECT';
     scopeId: string;
     permissions: { action: string; subject: string }[];
+    projectIds?: string[];
   }[];
 };
 
@@ -85,6 +86,29 @@ const loadUser = async (
     ];
   }
 
+  // Projects inside the branches/departments a person is assigned to.
+  const branchIds = dbUser.roleAssignments
+    .filter((a: any) => a.scopeType === 'BRANCH')
+    .map((a: any) => a.scopeId);
+  const departmentIds = dbUser.roleAssignments
+    .filter((a: any) => a.scopeType === 'DEPARTMENT')
+    .map((a: any) => a.scopeId);
+  const scopedProjects =
+    branchIds.length || departmentIds.length
+      ? await db.project.findMany({
+          where: {
+            companyId: dbUser.companyId,
+            OR: [
+              ...(branchIds.length ? [{ branchId: { in: branchIds } }] : []),
+              ...(departmentIds.length
+                ? [{ departmentId: { in: departmentIds } }]
+                : []),
+            ],
+          },
+          select: { id: true, branchId: true, departmentId: true },
+        })
+      : [];
+
   const user: ContextUser = {
     userId: dbUser.id,
     companyId: dbUser.companyId,
@@ -97,6 +121,19 @@ const loadUser = async (
       scopeType: a.scopeType,
       scopeId: a.scopeId,
       permissions: a.role.permissions,
+      // Branch/department scopes become the projects they contain.
+      projectIds:
+        a.scopeType === 'PROJECT'
+          ? [a.scopeId]
+          : a.scopeType === 'BRANCH'
+            ? scopedProjects
+                .filter((p: any) => p.branchId === a.scopeId)
+                .map((p: any) => p.id)
+            : a.scopeType === 'DEPARTMENT'
+              ? scopedProjects
+                  .filter((p: any) => p.departmentId === a.scopeId)
+                  .map((p: any) => p.id)
+              : undefined,
     })),
   };
 

@@ -17,6 +17,8 @@ import {
 } from '../../notifications/audience.js';
 
 const projectInputFields = {
+  branchId: z.string().uuid().optional().nullable(),
+  departmentId: z.string().uuid().optional().nullable(),
   name: z.string().min(2),
   type: z.enum(['HOUSE', 'ROAD', 'COMMERCIAL', 'OTHER']),
   description: z.string().max(2000).optional().nullable(),
@@ -35,6 +37,23 @@ const createProjectSchema = z.object({
 
 // The client of a project is not changed by an edit.
 const updateProjectSchema = z.object(projectInputFields);
+
+// Branch and department must belong to the same company as the project.
+const assertOrgScope = async (
+  ctx: Context,
+  companyId: string,
+  branchId?: string | null,
+  departmentId?: string | null
+) => {
+  if (branchId) {
+    const b = await ctx.prisma.branch.findFirst({ where: { id: branchId, companyId } });
+    if (!b) throw new GraphQLError('Branch not found');
+  }
+  if (departmentId) {
+    const d = await ctx.prisma.department.findFirst({ where: { id: departmentId, companyId } });
+    if (!d) throw new GraphQLError('Department not found');
+  }
+};
 
 const PHASE_ORDER = [
   'PLANNING',
@@ -88,12 +107,15 @@ export const projectResolvers = {
         where: { id: data.clientId, companyId: user.companyId },
       });
       if (!client) throw new GraphQLError('Client not found');
+      await assertOrgScope(ctx, user.companyId, data.branchId, data.departmentId);
 
       return withTx(ctx, async (tx) => {
         const project = await tx.project.create({
           data: {
             companyId: user.companyId,
             clientId: data.clientId,
+            branchId: data.branchId ?? null,
+            departmentId: data.departmentId ?? null,
             name: data.name,
             type: data.type,
             description: data.description ?? null,
@@ -124,9 +146,12 @@ export const projectResolvers = {
         throw forbid();
       }
       const data = parseInput(updateProjectSchema, input);
+      await assertOrgScope(ctx, project.companyId, data.branchId, data.departmentId);
       return ctx.prisma.project.update({
         where: { id: project.id },
         data: {
+          branchId: data.branchId ?? null,
+          departmentId: data.departmentId ?? null,
           name: data.name,
           type: data.type,
           description: data.description ?? null,
@@ -256,6 +281,16 @@ export const projectResolvers = {
   Project: {
     client: (p: any, _: unknown, ctx: Context) =>
       ctx.prisma.client.findUniqueOrThrow({ where: { id: p.clientId } }),
+
+    branch: (p: any, _: unknown, ctx: Context) =>
+      p.branchId
+        ? ctx.prisma.branch.findUnique({ where: { id: p.branchId } })
+        : null,
+
+    department: (p: any, _: unknown, ctx: Context) =>
+      p.departmentId
+        ? ctx.prisma.department.findUnique({ where: { id: p.departmentId } })
+        : null,
 
     members: (p: any, _: unknown, ctx: Context) =>
       ctx.prisma.projectMember.findMany({

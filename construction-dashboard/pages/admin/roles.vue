@@ -286,8 +286,8 @@ watch(
       </div>
 
       <p class="text-xs text-gray-500">
-        Scope enforcement: company and project assignments change what a person can open today.
-        Branch and department assignments are stored for when project records carry those fields.
+        Scope enforcement: company, branch, department and project assignments all apply.
+        Branch and department scopes cover the projects that belong to them.
       </p>
     </template>
   </div>

@@ -178,6 +178,8 @@ export const typeDefs = `#graphql
     phase: ProjectPhase!
     description: String
     client: Client!
+    branch: Branch
+    department: Department
     siteLat: Float!
     siteLng: Float!
     siteRadiusM: Int!
@@ -502,6 +504,8 @@ export const typeDefs = `#graphql
 
   input ProjectInput {
     clientId: ID!
+    branchId: ID
+    departmentId: ID
     name: String!
     type: ProjectType!
     description: String
@@ -514,6 +518,8 @@ export const typeDefs = `#graphql
   }
 
   input ProjectUpdateInput {
+    branchId: ID
+    departmentId: ID
     name: String!
     type: ProjectType!
     description: String

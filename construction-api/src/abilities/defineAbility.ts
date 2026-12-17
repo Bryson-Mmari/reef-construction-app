@@ -39,6 +39,7 @@ export type RoleAssignment = {
   scopeType: 'COMPANY' | 'BRANCH' | 'DEPARTMENT' | 'PROJECT';
   scopeId: string;
   permissions?: { action: string; subject: string }[];
+  projectIds?: string[]; // resolved for branch/department scopes
 };
 
 export type AbilityUser = {
@@ -193,8 +194,7 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
   });
 
   // Scoped assignments add their role inside their scope. Branch and
-  // department scopes are stored but not applied to project data yet, because
-  // projects do not carry a branch or department.
+  // department scopes were resolved to their project ids in the context.
   for (const a of u.assignments ?? []) {
     if (a.scopeType === 'COMPANY') {
       applyRole(
@@ -202,13 +202,16 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
         { companyId: u.companyId, projectIds: 'all' },
         a.permissions ?? []
       );
-    } else if (a.scopeType === 'PROJECT') {
-      applyRole(
-        a.role,
-        { companyId: u.companyId, projectIds: [a.scopeId] },
-        a.permissions ?? []
-      );
+      continue;
     }
+    const ids =
+      a.projectIds ?? (a.scopeType === 'PROJECT' ? [a.scopeId] : []);
+    if (ids.length === 0) continue;
+    applyRole(
+      a.role,
+      { companyId: u.companyId, projectIds: ids },
+      a.permissions ?? []
+    );
   }
 
   return build();

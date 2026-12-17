@@ -8,11 +8,15 @@ const { words } = useFormat();
 if (!auth.canManage) await navigateTo('/projects');
 
 const clients = ref<{ id: string; name: string; type: string }[]>([]);
+const branches = ref<{ id: string; name: string }[]>([]);
+const departments = ref<{ id: string; name: string; branch: { id: string } | null }[]>([]);
 const error = ref('');
 const busy = ref(false);
 
 const form = reactive({
   clientId: '',
+  branchId: '',
+  departmentId: '',
   name: '',
   type: 'HOUSE',
   description: '',
@@ -28,8 +32,26 @@ const newClient = reactive({ show: false, name: '', type: 'PERSON', phone: '' })
 
 const loadClients = async () => {
   clients.value = (await request(`query { clients(take: 100) { id name type } }`)).clients;
+  const org: any = await request(
+    `query { branches(take: 100) { id name } departments(take: 100) { id name branch { id } } }`
+  );
+  branches.value = org.branches;
+  departments.value = org.departments;
 };
 onMounted(loadClients);
+
+// Departments of the chosen branch (or all when no branch is chosen).
+const departmentChoices = computed(() =>
+  departments.value.filter((d) => !form.branchId || d.branch?.id === form.branchId)
+);
+watch(
+  () => form.branchId,
+  () => {
+    if (form.departmentId && !departmentChoices.value.some((d) => d.id === form.departmentId)) {
+      form.departmentId = '';
+    }
+  }
+);
 
 const addClient = async () => {
   error.value = '';
@@ -66,6 +88,8 @@ const submit = async () => {
       {
         input: {
           clientId: form.clientId,
+          branchId: form.branchId || null,
+          departmentId: form.departmentId || null,
           name: form.name.trim(),
           type: form.type,
           description: form.description || null,
@@ -115,6 +139,23 @@ const submit = async () => {
           <button type="button" class="btn-dark" :disabled="newClient.name.trim().length < 2" @click="addClient">
             Add
           </button>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="label">Branch / office</label>
+          <select v-model="form.branchId" class="input">
+            <option value="">Not set</option>
+            <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">Department</label>
+          <select v-model="form.departmentId" class="input">
+            <option value="">Not set</option>
+            <option v-for="d in departmentChoices" :key="d.id" :value="d.id">{{ d.name }}</option>
+          </select>
         </div>
       </div>
 

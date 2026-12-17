@@ -7,6 +7,7 @@ import {
   makeProject,
   addMember,
 } from './helpers/factory.js';
+import { prisma } from '../src/lib/prisma.js';
 
 let ctx: any;
 
@@ -192,6 +193,46 @@ describe('scoped role assignments', () => {
       ctx.owner
     );
     expect(res.errors?.[0].code).toBe('BAD_REQUEST');
+  });
+
+  it('a branch-scoped assignment covers the projects of that branch', async () => {
+    const legal = await prisma.legalEntity.create({
+      data: { companyId: ctx.company.id, name: 'Scope HQ', code: 'HQ' },
+    });
+    const branch = await prisma.branch.create({
+      data: {
+        companyId: ctx.company.id,
+        legalEntityId: legal.id,
+        name: 'Branch A',
+        code: 'BRA',
+      },
+    });
+    await prisma.project.update({
+      where: { id: ctx.a.id },
+      data: { branchId: branch.id },
+    });
+
+    const person = await makeUser(ctx.company.id, 'WORKER');
+    const roles = await gql(`query { iamRoles { id code } }`, {}, ctx.owner);
+    const accountant = roles.data!.iamRoles.find((r: any) => r.code === 'ACCOUNTANT');
+
+    const assigned = await gql(
+      `mutation($input: AssignRoleInput!) { assignRole(input: $input) { id } }`,
+      {
+        input: {
+          userId: person.user.id,
+          roleId: accountant.id,
+          scopeType: 'BRANCH',
+          scopeId: branch.id,
+        },
+      },
+      ctx.owner
+    );
+    expect(assigned.errors).toBeUndefined();
+
+    expect((await summary(person, ctx.a.id)).errors).toBeUndefined();
+    // No access at all is answered as not found, not as forbidden.
+    expect((await summary(person, ctx.b.id)).errors?.[0].code).toBe('NOT_FOUND');
   });
 
   it('revoking the assignment removes the extra access', async () => {

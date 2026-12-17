@@ -234,6 +234,7 @@ model Branch {
   legalEntity LegalEntity  @relation(fields: [legalEntityId], references: [id])
   departments Department[]
   costCenters CostCenter[]
+  projects    Project[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -255,6 +256,7 @@ model Department {
   parent      Department?  @relation("DepartmentTree", fields: [parentId], references: [id])
   children    Department[] @relation("DepartmentTree")
   costCenters CostCenter[]
+  projects    Project[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -786,10 +788,12 @@ model ClientUser {
 // ---------- Projects ----------
 
 model Project {
-  id          String       @id @default(uuid())
-  companyId   String
-  clientId    String
-  name        String
+  id           String       @id @default(uuid())
+  companyId    String
+  clientId     String
+  branchId     String?
+  departmentId String?
+  name         String
   type        ProjectType
   phase       ProjectPhase @default(PLANNING)
   description String?
@@ -803,8 +807,10 @@ model Project {
   signedAt    DateTime? // construction may start only after this is set
   createdAt   DateTime     @default(now())
 
-  company Company @relation(fields: [companyId], references: [id])
-  client  Client  @relation(fields: [clientId], references: [id])
+  company    Company     @relation(fields: [companyId], references: [id])
+  client     Client      @relation(fields: [clientId], references: [id])
+  branch     Branch?     @relation(fields: [branchId], references: [id])
+  department Department? @relation(fields: [departmentId], references: [id])
 
   members     ProjectMember[]
   documents   Document[]
@@ -817,6 +823,8 @@ model Project {
 
   @@index([companyId])
   @@index([clientId])
+  @@index([branchId])
+  @@index([departmentId])
   @@index([sitePoint], type: Gist, map: "Project_sitePoint_gist_idx")
 }
 
