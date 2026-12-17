@@ -1,0 +1,1172 @@
+enum Role {
+  OWNER
+  ENGINEER
+  SUPERVISOR
+  ACCOUNTANT
+  WORKER
+  CLIENT
+}
+
+enum ProjectType {
+  HOUSE
+  ROAD
+  COMMERCIAL
+  OTHER
+}
+
+enum ProjectPhase {
+  PLANNING
+  SIGNING
+  CONSTRUCTION
+  HANDOVER
+  COMPLETED
+}
+
+enum ClientType {
+  PERSON
+  COMPANY
+}
+
+enum DocumentCategory {
+  BLUEPRINT
+  MEASUREMENT
+  QUOTATION
+  BUDGET
+  CONTRACT
+  PERMIT
+  OTHER
+}
+
+enum DocumentStatus {
+  DRAFT
+  SENT
+  SIGNED
+  REJECTED
+}
+
+enum WorkStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  DONE
+  DELAYED
+}
+
+enum ReportStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum MediaType {
+  PHOTO
+  VIDEO
+  FILE
+}
+
+enum LocationFlag {
+  OUTSIDE_RADIUS
+  MOCK_LOCATION
+  POOR_ACCURACY
+  OLD_CAPTURE
+  CLOCK_MISMATCH
+  NO_LOCATION
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  REPORT_SUBMITTED
+  REPORT_UNVERIFIED
+  REPORT_REVIEWED
+  DOCUMENT_SENT
+  DOCUMENT_SIGNED
+  DOCUMENT_REJECTED
+  PHASE_CHANGED
+  TASK_OVERDUE
+  INVITE_ACCEPTED
+  BUDGET_EXCEEDED
+}
+
+type CompanyOverview {
+  activeProjects: Int!
+  pendingReviews: Int!
+  unverifiedReports: Int!
+  overdueTasks: Int!
+  reportsThisWeek: Int!
+}
+
+type QueueReport {
+  id: ID!
+  projectId: ID!
+  projectName: String!
+  taskTitle: String!
+  authorName: String!
+  capturedAt: String!
+  receivedAt: String!
+  locationVerified: Boolean!
+  flags: [LocationFlag!]!
+  distanceFromSite: Float
+  photoCount: Int!
+  status: ReportStatus!
+}
+
+type Query {
+  health: String!
+  me: User
+  companyOverview: CompanyOverview!
+  projects(skip: Int, take: Int): [Project!]!
+  project(id: ID!): Project
+  tasks(skip: Int, take: Int): [Task!]!
+  stages(projectId: ID!): [Stage!]!
+  myTasks(status: WorkStatus, skip: Int, take: Int): [Task!]!
+  task(id: ID!): Task
+  reports(projectId: ID!, status: ReportStatus, onlyUnverified: Boolean, skip: Int, take: Int): [ProgressReport!]!
+  report(id: ID!): ProgressReport
+  reviewQueue(projectId: ID, onlyUnverified: Boolean, skip: Int, take: Int): [QueueReport!]!
+  clients(search: String, skip: Int, take: Int): [Client!]!
+  client(id: ID!): Client
+  team(skip: Int, take: Int): [TeamMember!]!
+  invitations(skip: Int, take: Int): [InvitationRow!]!
+  budgetSummary(projectId: ID!): BudgetSummary!
+  budgetChanges(projectId: ID!, take: Int): [BudgetChange!]!
+  expenses(projectId: ID!, skip: Int, take: Int): [Expense!]!
+  documents(projectId: ID!, category: DocumentCategory, includeOld: Boolean, skip: Int, take: Int): [Document!]!
+  documentVersions(projectId: ID!, category: DocumentCategory!, title: String!): [DocumentVersion!]!
+  mySessions: [DeviceSession!]!
+  notifications(unreadOnly: Boolean, skip: Int, take: Int): NotificationPage!
+  unreadCount: Int!
+  notificationSettings: [NotificationSetting!]!
+  platformOverview: PlatformOverview!
+  companies(search: String, skip: Int, take: Int): [CompanySummary!]!
+  companyDetail(companyId: ID!, reason: String): CompanyDetail!
+  auditLogs(companyId: ID, action: String, hideRoutine: Boolean, skip: Int, take: Int): [AuditEntry!]!
+  legalEntities(skip: Int, take: Int): [LegalEntity!]!
+  branches(skip: Int, take: Int): [Branch!]!
+  departments(skip: Int, take: Int): [Department!]!
+  costCenters(skip: Int, take: Int): [CostCenter!]!
+  approvalWorkflows: [ApprovalWorkflow!]!
+  approvalRequests(status: ApprovalStatus, mine: Boolean, skip: Int, take: Int): [ApprovalRequest!]!
+  approvalRequest(id: ID!): ApprovalRequest
+  myApprovalTasks: [ApprovalRequest!]!
+  iamRoles: [IamRole!]!
+  roleAssignments(userId: ID, skip: Int, take: Int): [IamRoleAssignment!]!
+  currencies: [Currency!]!
+  exchangeRates(currencyId: ID): [ExchangeRate!]!
+  fiscalYears: [FiscalYear!]!
+  accountingPeriods(fiscalYearId: ID): [AccountingPeriod!]!
+  sequences: [Sequence!]!
+  taxRulePacks(jurisdiction: String): [TaxRulePack!]!
+  applicableTaxCodes(jurisdiction: String!, onDate: String!): [TaxCodeVersion!]!
+  taxProfiles: [TaxProfile!]!
+  taxRegistrations(legalEntityId: ID): [TaxRegistration!]!
+}
+
+type User {
+  id: ID!
+  companyId: ID!
+  firstName: String!
+  lastName: String!
+  phone: String
+  email: String
+  role: Role!
+  isActive: Boolean!
+  mfaEnabled: Boolean!
+  emailVerified: Boolean!
+  companyWideAccess: Boolean!
+}
+
+type Company {
+  id: ID!
+  name: String!
+  isActive: Boolean!
+}
+
+type Client {
+  id: ID!
+  companyId: ID!
+  type: ClientType!
+  name: String!
+  phone: String
+  email: String
+  address: String
+  projectCount: Int!
+}
+
+type Project {
+  id: ID!
+  companyId: ID!
+  clientId: ID!
+  name: String!
+  type: ProjectType!
+  phase: ProjectPhase!
+  description: String
+  client: Client!
+  siteLat: Float!
+  siteLng: Float!
+  siteRadiusM: Int!
+  totalBudget: String
+  spentTotal: String
+  startDate: String
+  endDate: String
+  signedAt: String
+  members: [ProjectMember!]!
+  progressPercent: Int!
+  createdAt: String!
+}
+
+type ProjectMember {
+  id: ID!
+  role: Role!
+  user: User!
+}
+
+type BudgetLine {
+  id: ID!
+  category: String!
+  description: String
+  plannedAmount: String!
+  spentAmount: String!
+  remaining: String!
+  stageId: ID
+}
+
+type BudgetChange {
+  id: ID!
+  budgetLineId: ID!
+  category: String!
+  oldAmount: String!
+  newAmount: String!
+  reason: String!
+  changedByName: String!
+  createdAt: String!
+}
+
+type BudgetSummary {
+  totalBudget: String!
+  totalPlanned: String!
+  totalSpent: String!
+  unallocated: String!
+  lines: [BudgetLine!]!
+}
+
+type Document {
+  id: ID!
+  category: DocumentCategory!
+  title: String!
+  version: Int!
+  fileUrl: String!
+  status: DocumentStatus!
+  isCurrent: Boolean!
+  signedAt: String
+  signedByName: String
+  signedNote: String
+  createdAt: String!
+}
+
+type DocumentVersion {
+  id: ID!
+  version: Int!
+  status: DocumentStatus!
+  fileUrl: String!
+  isCurrent: Boolean!
+  uploadedByName: String!
+  signedAt: String
+  createdAt: String!
+}
+
+type Stage {
+  id: ID!
+  projectId: ID!
+  name: String!
+  position: Int!
+  status: WorkStatus!
+  startDate: String
+  endDate: String
+  taskCount: Int!
+  doneCount: Int!
+  tasks: [Task!]!
+}
+
+type Task {
+  id: ID!
+  companyId: ID!
+  projectId: ID!
+  stageId: ID!
+  assigneeId: ID
+  title: String!
+  description: String
+  status: WorkStatus!
+  priority: Int!
+  dueDate: String
+  progressPercent: Int!
+  assignee: User
+  reportCount: Int!
+  createdAt: String!
+}
+
+type Media {
+  id: ID!
+  type: MediaType!
+  fileKey: String!
+  capturedAt: String!
+  lat: Float
+  lng: Float
+}
+
+type ProgressReport {
+  id: ID!
+  taskId: ID!
+  projectId: ID!
+  author: User!
+  notes: String
+  capturedAt: String!
+  receivedAt: String!
+  captureLat: Float
+  captureLng: Float
+  accuracyM: Float
+  distanceFromSite: Float
+  locationVerified: Boolean!
+  flags: [LocationFlag!]!
+  status: ReportStatus!
+  reviewNote: String
+  reviewedAt: String
+  progressPercent: Int
+  media: [Media!]!
+}
+
+type Expense {
+  id: ID!
+  companyId: ID!
+  projectId: ID!
+  budgetLineId: ID
+  amount: String!
+  description: String!
+  receiptUrl: String
+  spentOn: String!
+  recordedById: ID!
+  createdAt: String!
+}
+
+type AuthPayload {
+  token: String!
+  refreshToken: String!
+  user: User!
+}
+
+type DeviceSession {
+  id: ID!
+  deviceName: String
+  lastUsedAt: String
+  createdAt: String!
+}
+
+type Notification {
+  id: ID!
+  type: NotificationType!
+  title: String!
+  body: String!
+  projectId: ID
+  targetType: String
+  targetId: String
+  readAt: String
+  createdAt: String!
+}
+
+type NotificationPage {
+  items: [Notification!]!
+  unreadCount: Int!
+}
+
+type NotificationSetting {
+  type: NotificationType!
+  push: Boolean!
+}
+
+type PlatformOverview {
+  totalCompanies: Int!
+  activeCompanies: Int!
+  totalUsers: Int!
+  totalProjects: Int!
+  activeProjects: Int!
+  reportsToday: Int!
+  newCompaniesThisMonth: Int!
+  recentActivity: [AuditEntry!]!
+}
+
+type CompanySummary {
+  id: ID!
+  name: String!
+  isActive: Boolean!
+  userCount: Int!
+  projectCount: Int!
+  lastActivityAt: String
+}
+
+type CompanyDetail {
+  id: ID!
+  name: String!
+  isActive: Boolean!
+  users: [User!]!
+  projects: [Project!]!
+  sessionId: ID!
+  sessionExpiresAt: String!
+}
+
+type AuditEntry {
+  id: ID!
+  action: String!
+  companyId: ID
+  companyName: String
+  superAdminName: String!
+  targetType: String
+  targetId: String
+  details: String
+  ipAddress: String
+  createdAt: String!
+}
+
+type RequestResetResult {
+  sent: Boolean!
+  message: String!
+}
+
+type MfaSetupPayload {
+  secret: String!
+  otpauthUrl: String!
+}
+
+type SuperAuthPayload {
+  token: String!
+  firstName: String!
+  lastName: String!
+  expiresAt: String!
+}
+
+type SuperLoginStep {
+  loginId: ID!
+  message: String!
+}
+
+input DeviceInput {
+  deviceId: String!
+  deviceName: String
+}
+
+type InvitationResult {
+  id: ID!
+  code: String!
+  role: Role!
+  expiresAt: String!
+}
+
+type ProjectRef {
+  id: ID!
+  name: String!
+}
+
+type TeamMember {
+  id: ID!
+  fullName: String!
+  role: Role!
+  phone: String
+  email: String
+  isActive: Boolean!
+  companyWideAccess: Boolean!
+  projects: [ProjectRef!]!
+}
+
+type InvitationRow {
+  id: ID!
+  role: Role!
+  status: String!
+  maxUses: Int!
+  usedCount: Int!
+  expiresAt: String!
+  createdAt: String!
+  projectName: String
+  clientName: String
+}
+
+input RegisterCompanyInput {
+  companyName: String!
+  firstName: String!
+  lastName: String!
+  phone: String!
+  email: String
+  password: String!
+}
+
+input JoinWithCodeInput {
+  code: String!
+  firstName: String!
+  lastName: String!
+  phone: String
+  email: String
+  password: String
+  googleIdToken: String
+  device: DeviceInput!
+}
+
+input CreateInvitationInput {
+  role: Role!
+  projectId: ID
+  clientId: ID
+  maxUses: Int
+  daysValid: Int
+}
+
+input ClientInput {
+  type: ClientType!
+  name: String!
+  phone: String
+  email: String
+  address: String
+}
+
+input ProjectInput {
+  clientId: ID!
+  name: String!
+  type: ProjectType!
+  description: String
+  siteLat: Float!
+  siteLng: Float!
+  siteRadiusM: Int
+  totalBudget: String!
+  startDate: String
+  endDate: String
+}
+
+input ProjectUpdateInput {
+  name: String!
+  type: ProjectType!
+  description: String
+  siteLat: Float!
+  siteLng: Float!
+  siteRadiusM: Int
+  totalBudget: String!
+  startDate: String
+  endDate: String
+}
+
+input BudgetLineInput {
+  projectId: ID!
+  stageId: ID
+  category: String!
+  description: String
+  plannedAmount: String!
+}
+
+input ExpenseInput {
+  projectId: ID!
+  budgetLineId: ID
+  amount: String!
+  description: String!
+  receiptUrl: String
+  spentOn: String!
+}
+
+input DocumentInput {
+  projectId: ID!
+  category: DocumentCategory!
+  title: String!
+  fileUrl: String!
+}
+
+input StageInput {
+  projectId: ID!
+  name: String!
+  position: Int
+  startDate: String
+  endDate: String
+}
+
+input TaskInput {
+  stageId: ID!
+  title: String!
+  description: String
+  assigneeId: ID
+  priority: Int
+  dueDate: String
+}
+
+input MediaInput {
+  type: MediaType!
+  fileKey: String!
+  capturedAt: String!
+  lat: Float
+  lng: Float
+}
+
+input ReportInput {
+  clientReportId: String!
+  taskId: ID!
+  notes: String
+  capturedAt: String!
+  lat: Float
+  lng: Float
+  accuracyM: Float
+  mockLocation: Boolean
+  progressPercent: Int
+  media: [MediaInput!]!
+}
+
+type Mutation {
+  registerCompany(input: RegisterCompanyInput!, device: DeviceInput!): AuthPayload!
+  login(phone: String!, password: String!, device: DeviceInput!, mfaCode: String): AuthPayload!
+  loginWithGoogle(idToken: String!, device: DeviceInput!): AuthPayload!
+  createInvitation(input: CreateInvitationInput!): InvitationResult!
+  cancelInvitation(id: ID!): Boolean!
+  joinWithCode(input: JoinWithCodeInput!): AuthPayload!
+  acceptInvitation(code: String!): User!
+  unlinkClientUser(userId: ID!, clientId: ID!): Boolean!
+  setCompanyWideAccess(userId: ID!, enabled: Boolean!): User!
+  setUserActive(userId: ID!, active: Boolean!): Boolean!
+  createClient(input: ClientInput!): Client!
+  updateClient(id: ID!, input: ClientInput!): Client!
+  createProject(input: ProjectInput!): Project!
+  updateProject(id: ID!, input: ProjectUpdateInput!): Project!
+  changeProjectPhase(id: ID!, phase: ProjectPhase!): Project!
+  addProjectMember(projectId: ID!, userId: ID!): ProjectMember!
+  removeProjectMember(projectId: ID!, userId: ID!): Boolean!
+  createBudgetLine(input: BudgetLineInput!): BudgetLine!
+  changeBudgetLine(id: ID!, newAmount: String!, reason: String!): BudgetLine!
+  addExpense(input: ExpenseInput!): Expense!
+  uploadDocument(input: DocumentInput!): Document!
+  changeDocumentStatus(id: ID!, status: DocumentStatus!, note: String): Document!
+  saveReportAsDocument(projectId: ID!, from: String, to: String): Document!
+  createStage(input: StageInput!): Stage!
+  updateStage(id: ID!, name: String, status: WorkStatus): Stage!
+  createTask(input: TaskInput!): Task!
+  assignTask(id: ID!, assigneeId: ID): Task!
+  updateTaskStatus(id: ID!, status: WorkStatus!): Task!
+  submitReport(input: ReportInput!): ProgressReport!
+  reviewReport(id: ID!, approve: Boolean!, note: String): ProgressReport!
+  refreshSession(refreshToken: String, device: DeviceInput!): AuthPayload!
+  logout(refreshToken: String): Boolean!
+  mfaSetup: MfaSetupPayload!
+  mfaEnable(code: String!): Boolean!
+  mfaDisable(password: String!, code: String): Boolean!
+  requestPasswordReset(identifier: String!): RequestResetResult!
+  resetPassword(code: String!, newPassword: String!): Boolean!
+  requestEmailVerification: Boolean!
+  verifyEmail(code: String!): Boolean!
+  revokeSession(id: ID!): Boolean!
+  logoutAllDevices: Boolean!
+  registerDevice(deviceId: String!, token: String!, platform: String!): Boolean!
+  unregisterDevice(deviceId: String!): Boolean!
+  markNotificationRead(id: ID!): Boolean!
+  markAllNotificationsRead: Boolean!
+  setNotificationSetting(type: NotificationType!, push: Boolean!): NotificationSetting!
+  superLogin(email: String!, password: String!): SuperLoginStep!
+  superVerifyCode(loginId: ID!, code: String!): SuperAuthPayload!
+  superLogout: Boolean!
+  setCompanyActive(companyId: ID!, sessionId: ID!, active: Boolean!, reason: String!): Company!
+  endSupportSession(sessionId: ID!): Boolean!
+  updateLegalEntity(id: ID!, input: LegalEntityInput!): LegalEntity!
+  createBranch(input: BranchInput!): Branch!
+  updateBranch(id: ID!, input: BranchUpdateInput!): Branch!
+  createDepartment(input: DepartmentInput!): Department!
+  updateDepartment(id: ID!, input: DepartmentUpdateInput!): Department!
+  createCostCenter(input: CostCenterInput!): CostCenter!
+  updateCostCenter(id: ID!, input: CostCenterUpdateInput!): CostCenter!
+  createApprovalWorkflow(input: ApprovalWorkflowInput!): ApprovalWorkflow!
+  updateApprovalWorkflow(id: ID!, input: ApprovalWorkflowInput!): ApprovalWorkflow!
+  submitForApproval(input: SubmitApprovalInput!): ApprovalRequest!
+  decideApproval(input: DecideApprovalInput!): ApprovalRequest!
+  delegateApproval(input: DelegateApprovalInput!): ApprovalRequest!
+  cancelApproval(requestId: ID!): ApprovalRequest!
+  createIamRole(input: IamRoleInput!): IamRole!
+  setRolePermissions(input: SetRolePermissionsInput!): IamRole!
+  assignRole(input: AssignRoleInput!): IamRoleAssignment!
+  revokeRole(id: ID!): Boolean!
+  createCurrency(input: CurrencyInput!): Currency!
+  updateCurrency(id: ID!, input: CurrencyUpdateInput!): Currency!
+  setBaseCurrency(id: ID!): Currency!
+  addExchangeRate(input: ExchangeRateInput!): ExchangeRate!
+  createFiscalYear(input: FiscalYearInput!): FiscalYear!
+  setPeriodStatus(id: ID!, status: AccountingPeriodStatus!): AccountingPeriod!
+  createSequence(input: SequenceInput!): Sequence!
+  updateSequence(id: ID!, input: SequenceUpdateInput!): Sequence!
+  createTaxRulePack(input: TaxRulePackInput!): TaxRulePack!
+  publishTaxRulePack(id: ID!): TaxRulePack!
+  addTaxCodeVersion(input: TaxCodeVersionInput!): TaxCodeVersion!
+  upsertTaxProfile(input: TaxProfileInput!): TaxProfile!
+  addTaxRegistration(input: TaxRegistrationInput!): TaxRegistration!
+  removeTaxRegistration(id: ID!): Boolean!
+}
+
+type LegalEntity {
+  id: ID!
+  name: String!
+  code: String!
+  tin: String
+  vrn: String
+  currency: String!
+  isActive: Boolean!
+  createdAt: String!
+}
+
+type Branch {
+  id: ID!
+  name: String!
+  code: String!
+  address: String
+  phone: String
+  isActive: Boolean!
+  legalEntity: LegalEntity!
+  createdAt: String!
+}
+
+type Department {
+  id: ID!
+  name: String!
+  code: String!
+  isActive: Boolean!
+  branch: Branch
+  parent: Department
+  createdAt: String!
+}
+
+type CostCenter {
+  id: ID!
+  name: String!
+  code: String!
+  isActive: Boolean!
+  branch: Branch
+  department: Department
+  createdAt: String!
+}
+
+input LegalEntityInput {
+  name: String!
+  code: String
+  tin: String
+  vrn: String
+  currency: String
+  isActive: Boolean
+}
+
+input BranchInput {
+  legalEntityId: ID!
+  name: String!
+  code: String!
+  address: String
+  phone: String
+}
+
+input BranchUpdateInput {
+  name: String
+  code: String
+  address: String
+  phone: String
+  isActive: Boolean
+}
+
+input DepartmentInput {
+  branchId: ID
+  parentId: ID
+  name: String!
+  code: String!
+}
+
+input DepartmentUpdateInput {
+  branchId: ID
+  parentId: ID
+  name: String
+  code: String
+  isActive: Boolean
+}
+
+input CostCenterInput {
+  branchId: ID
+  departmentId: ID
+  name: String!
+  code: String!
+}
+
+input CostCenterUpdateInput {
+  branchId: ID
+  departmentId: ID
+  name: String
+  code: String
+  isActive: Boolean
+}
+
+enum ApprovalMode {
+  ANY
+  ALL
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ApprovalDecision {
+  APPROVE
+  REJECT
+  DELEGATE
+}
+
+enum ApprovalAssigneeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  DELEGATED
+  SKIPPED
+}
+
+type ApprovalStep {
+  id: ID!
+  position: Int!
+  role: Role!
+  minAmount: String
+  maxAmount: String
+  approvalMode: ApprovalMode!
+  dueAfterHours: Int
+  escalateToRole: Role
+}
+
+type ApprovalWorkflow {
+  id: ID!
+  code: String!
+  name: String!
+  entityType: String!
+  version: Int!
+  isActive: Boolean!
+  steps: [ApprovalStep!]!
+  createdAt: String!
+}
+
+type ApprovalAction {
+  id: ID!
+  stepPosition: Int!
+  actor: User!
+  decision: ApprovalDecision!
+  note: String
+  delegatedFrom: User
+  createdAt: String!
+}
+
+type ApprovalAssignee {
+  id: ID!
+  stepPosition: Int!
+  user: User!
+  status: ApprovalAssigneeStatus!
+}
+
+type ApprovalRequest {
+  id: ID!
+  workflow: ApprovalWorkflow!
+  entityType: String!
+  entityId: ID!
+  amount: String!
+  currency: String!
+  payload: String
+  status: ApprovalStatus!
+  requestedBy: User!
+  currentStep: Int!
+  dueAt: String
+  escalatedAt: String
+  decidedAt: String
+  createdAt: String!
+  actions: [ApprovalAction!]!
+  assignees: [ApprovalAssignee!]!
+}
+
+input ApprovalStepInput {
+  position: Int!
+  role: Role!
+  minAmount: String
+  maxAmount: String
+  approvalMode: ApprovalMode
+  dueAfterHours: Int
+  escalateToRole: Role
+}
+
+input ApprovalWorkflowInput {
+  code: String!
+  name: String!
+  entityType: String!
+  steps: [ApprovalStepInput!]!
+}
+
+input SubmitApprovalInput {
+  workflowCode: String!
+  entityType: String!
+  entityId: ID!
+  amount: String
+  currency: String
+  payload: String
+}
+
+input DecideApprovalInput {
+  requestId: ID!
+  approve: Boolean!
+  note: String
+}
+
+input DelegateApprovalInput {
+  requestId: ID!
+  toUserId: ID!
+  note: String
+}
+
+enum IamScopeType {
+  COMPANY
+  BRANCH
+  DEPARTMENT
+  PROJECT
+}
+
+type IamPermission {
+  id: ID!
+  action: String!
+  subject: String!
+}
+
+type IamRole {
+  id: ID!
+  code: String!
+  name: String!
+  description: String
+  isSystem: Boolean!
+  permissions: [IamPermission!]!
+}
+
+type IamRoleAssignment {
+  id: ID!
+  user: User!
+  role: IamRole!
+  scopeType: IamScopeType!
+  scopeId: ID!
+  maxApprovalAmount: String
+  currency: String
+  startsAt: String
+  endsAt: String
+  createdAt: String!
+}
+
+input IamRoleInput {
+  code: String!
+  name: String!
+  description: String
+}
+
+input IamPermissionInput {
+  action: String!
+  subject: String!
+}
+
+input SetRolePermissionsInput {
+  roleId: ID!
+  permissions: [IamPermissionInput!]!
+}
+
+input AssignRoleInput {
+  userId: ID!
+  roleId: ID!
+  scopeType: IamScopeType!
+  scopeId: ID!
+  maxApprovalAmount: String
+  currency: String
+  startsAt: String
+  endsAt: String
+}
+
+enum AccountingPeriodStatus {
+  OPEN
+  CLOSED
+  LOCKED
+}
+
+type Currency {
+  id: ID!
+  code: String!
+  name: String!
+  symbol: String
+  decimals: Int!
+  isBase: Boolean!
+  isActive: Boolean!
+}
+
+type ExchangeRate {
+  id: ID!
+  from: Currency!
+  to: Currency!
+  rate: String!
+  effectiveDate: String!
+  source: String
+  createdAt: String!
+}
+
+type AccountingPeriod {
+  id: ID!
+  number: Int!
+  startDate: String!
+  endDate: String!
+  status: AccountingPeriodStatus!
+}
+
+type FiscalYear {
+  id: ID!
+  name: String!
+  startDate: String!
+  endDate: String!
+  periods: [AccountingPeriod!]!
+  createdAt: String!
+}
+
+type Sequence {
+  id: ID!
+  key: String!
+  year: Int!
+  prefix: String!
+  padding: Int!
+  nextNumber: Int!
+}
+
+input CurrencyInput {
+  code: String!
+  name: String!
+  symbol: String
+  decimals: Int
+}
+
+input CurrencyUpdateInput {
+  name: String
+  symbol: String
+  decimals: Int
+  isActive: Boolean
+}
+
+input ExchangeRateInput {
+  fromCurrencyId: ID!
+  toCurrencyId: ID!
+  rate: String!
+  effectiveDate: String!
+  source: String
+}
+
+input FiscalYearInput {
+  name: String!
+  startDate: String!
+  endDate: String!
+  periodCount: Int
+}
+
+input SequenceInput {
+  key: String!
+  year: Int
+  prefix: String!
+  padding: Int
+}
+
+input SequenceUpdateInput {
+  prefix: String
+  padding: Int
+}
+
+enum TaxRulePackStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  RETIRED
+}
+
+enum TaxCodeCategory {
+  VAT_OUTPUT
+  VAT_INPUT
+  WHT
+  PAYROLL
+  OTHER
+}
+
+type TaxRulePack {
+  id: ID!
+  jurisdiction: String!
+  code: String!
+  name: String!
+  version: Int!
+  reviewStatus: TaxRulePackStatus!
+  effectiveFrom: String!
+  effectiveTo: String
+  publishedAt: String
+  sourceLegislation: String
+  sourceUrl: String
+}
+
+type TaxCodeVersion {
+  id: ID!
+  code: String!
+  name: String!
+  category: TaxCodeCategory!
+  rate: String!
+  effectiveFrom: String!
+  effectiveTo: String
+  legalReference: String
+  pack: TaxRulePack!
+}
+
+type TaxProfile {
+  id: ID!
+  jurisdiction: String!
+  taxpayerType: String
+  vatRegistered: Boolean!
+  elections: String
+  legalEntity: LegalEntity!
+  pack: TaxRulePack
+  registrations: [TaxRegistration!]!
+  effectiveFrom: String!
+}
+
+type TaxRegistration {
+  id: ID!
+  kind: String!
+  number: String!
+  effectiveFrom: String
+  effectiveTo: String
+  isPrimary: Boolean!
+}
+
+input TaxRulePackInput {
+  jurisdiction: String!
+  code: String!
+  name: String!
+  effectiveFrom: String!
+  effectiveTo: String
+  sourceLegislation: String
+  sourceUrl: String
+}
+
+input TaxCodeVersionInput {
+  packId: ID!
+  code: String!
+  name: String!
+  category: TaxCodeCategory!
+  rate: String!
+  effectiveFrom: String!
+  effectiveTo: String
+  legalReference: String
+  amendmentNote: String
+}
+
+input TaxProfileInput {
+  legalEntityId: ID!
+  jurisdiction: String!
+  packId: ID
+  taxpayerType: String
+  vatRegistered: Boolean
+  elections: String
+  effectiveFrom: String!
+}
+
+input TaxRegistrationInput {
+  legalEntityId: ID!
+  kind: String!
+  number: String!
+  effectiveFrom: String
+  effectiveTo: String
+  isPrimary: Boolean
+}
