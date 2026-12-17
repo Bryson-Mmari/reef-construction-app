@@ -64,13 +64,6 @@ const verifyEmailInput = z.object({
 
 const resetCode = () => String(crypto.randomInt(100000, 1000000));
 
-// b****n@example.com: enough to recognize, not enough to leak.
-const maskEmail = (email: string) => {
-  const [name, domain] = email.split('@');
-  if (!domain) return '***';
-  const kept = name.slice(0, 1);
-  return `${kept}***@${domain}`;
-};
 
 // The web session is kept in HttpOnly cookies; the response body still
 // carries the tokens for mobile and API clients.
@@ -780,8 +773,7 @@ export const authResolvers = {
         },
       });
       // The product owner chose to say when nothing matches, so people are
-      // not left waiting for a code. The masked address never reveals the
-      // full email, and the operation is rate limited.
+      // not left waiting for a code. The operation is rate limited.
       if (!user) {
         return {
           sent: false,
@@ -811,9 +803,15 @@ export const authResolvers = {
         'Reset your Construction password',
         `Your reset code is ${code}. It expires in 15 minutes. If this was not you, ignore this email.`
       );
+      // Mention what the person entered. A phone match still delivers by
+      // email, so never claim the code went to the phone.
+      const entered = identifier.trim();
+      const byEmail = user.email.toLowerCase() === entered.toLowerCase();
       return {
         sent: true,
-        message: `A code was sent to ${maskEmail(user.email)}. It lasts 15 minutes.`,
+        message: byEmail
+          ? `A code was sent to ${entered}. It lasts 15 minutes.`
+          : `A code was sent to the email address on file for ${entered}. It lasts 15 minutes.`,
       };
     },
 

@@ -66,8 +66,8 @@ describe('password reset', () => {
   it('stores only a hash of the code and resets the password', async () => {
     const req = await resetRequest(ctx.email);
     expect(req.data!.requestPasswordReset.sent).toBe(true);
-    // The address is masked in the message.
-    expect(req.data!.requestPasswordReset.message).not.toContain(ctx.email);
+    // The message names what the person entered.
+    expect(req.data!.requestPasswordReset.message).toContain(ctx.email);
     const code = lastCode();
     expect(code).toMatch(/^\d{6}$/);
 
@@ -89,6 +89,15 @@ describe('password reset', () => {
 
     // The same code cannot be used twice.
     expect((await reset(code, 'anotherpass123')).errors).toBeDefined();
+  });
+
+  it('names the entered phone without claiming the code went to it', async () => {
+    const res = await resetRequest(ctx.user.user.phone);
+    expect(res.data!.requestPasswordReset.sent).toBe(true);
+    const msg = res.data!.requestPasswordReset.message;
+    expect(msg).toContain(ctx.user.user.phone);
+    expect(msg).not.toContain(ctx.email);
+    expect(msg).toContain('email address on file');
   });
 
   it('refuses an expired code', async () => {
