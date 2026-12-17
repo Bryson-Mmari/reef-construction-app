@@ -6,10 +6,10 @@ const auth = useAuthStore();
 const { date } = useFormat();
 
 const LOAD = `query {
-  legalEntities { id name code tin vrn currency isActive createdAt }
-  branches { id name code address phone isActive legalEntity { id name } createdAt }
-  departments { id name code isActive branch { id name } parent { id name } createdAt }
-  costCenters { id name code isActive branch { id name } department { id name } createdAt }
+  legalEntities(take: 100) { id name code tin vrn currency isActive createdAt }
+  branches(take: 100) { id name code address phone isActive legalEntity { id name } createdAt }
+  departments(take: 100) { id name code isActive branch { id name } parent { id name } createdAt }
+  costCenters(take: 100) { id name code isActive branch { id name } department { id name } createdAt }
 }`;
 
 const data = ref<any>(null);

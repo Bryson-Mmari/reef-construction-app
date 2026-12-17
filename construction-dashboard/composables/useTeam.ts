@@ -3,7 +3,7 @@ export const useTeam = () => {
 
   const people = () =>
     request(`query {
-      team {
+      team(take: 100) {
         id fullName role phone email isActive companyWideAccess
         projects { id name }
       }
@@ -11,7 +11,7 @@ export const useTeam = () => {
 
   const invitations = () =>
     request(`query {
-      invitations {
+      invitations(take: 100) {
         id role status maxUses usedCount expiresAt createdAt projectName clientName
       }
     }`);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput } from '../../lib/validate.js';
+import { page } from '../../lib/pagination.js';
 
 const activeInput = z.object({
   userId: z.string().uuid(),
@@ -16,7 +17,7 @@ const nameOf = (u: { firstName: string; lastName: string }) =>
 
 export const teamResolvers = {
   Query: {
-    team: async (_: unknown, __: unknown, ctx: Context) => {
+    team: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
       if (!MANAGERS.includes(user.role)) throw forbid();
       const isOwner = user.role === 'OWNER';
@@ -24,6 +25,7 @@ export const teamResolvers = {
       const users = await ctx.prisma.user.findMany({
         where: { companyId: user.companyId, ...(isOwner ? {} : { isActive: true }) },
         orderBy: [{ role: 'asc' }, { firstName: 'asc' }, { lastName: 'asc' }],
+        ...page(args),
         include: {
           projectMembers: {
             include: { project: { select: { id: true, name: true } } },
@@ -49,7 +51,7 @@ export const teamResolvers = {
       });
     },
 
-    invitations: async (_: unknown, __: unknown, ctx: Context) => {
+    invitations: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
       if (!MANAGERS.includes(user.role)) throw forbid();
 
@@ -60,7 +62,7 @@ export const teamResolvers = {
           ...(user.role === 'OWNER' ? {} : { createdById: user.userId }),
         },
         orderBy: { createdAt: 'desc' },
-        take: 100,
+        ...page(args),
         include: { project: { select: { name: true } } },
       });
 

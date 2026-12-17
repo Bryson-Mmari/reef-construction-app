@@ -46,7 +46,7 @@ watch(
       maxUses: 1,
     });
     try {
-      const res: any = await request(`query { projects { id name } clients { id name } }`);
+      const res: any = await request(`query { projects(take: 100) { id name } clients(take: 100) { id name } }`);
       projects.value = res.projects;
       clients.value = res.clients;
     } catch (e: any) {

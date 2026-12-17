@@ -27,7 +27,7 @@ const form = reactive({
 const newClient = reactive({ show: false, name: '', type: 'PERSON', phone: '' });
 
 const loadClients = async () => {
-  clients.value = (await request(`query { clients { id name type } }`)).clients;
+  clients.value = (await request(`query { clients(take: 100) { id name type } }`)).clients;
 };
 onMounted(loadClients);
 

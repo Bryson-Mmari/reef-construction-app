@@ -114,23 +114,23 @@ export const typeDefs = `#graphql
     health: String!
     me: User
     companyOverview: CompanyOverview!
-    projects: [Project!]!
+    projects(skip: Int, take: Int): [Project!]!
     project(id: ID!): Project
-    tasks: [Task!]!
+    tasks(skip: Int, take: Int): [Task!]!
     stages(projectId: ID!): [Stage!]!
-    myTasks(status: WorkStatus): [Task!]!
+    myTasks(status: WorkStatus, skip: Int, take: Int): [Task!]!
     task(id: ID!): Task
     reports(projectId: ID!, status: ReportStatus, onlyUnverified: Boolean, skip: Int, take: Int): [ProgressReport!]!
     report(id: ID!): ProgressReport
     reviewQueue(projectId: ID, onlyUnverified: Boolean, skip: Int, take: Int): [QueueReport!]!
-    clients(search: String): [Client!]!
+    clients(search: String, skip: Int, take: Int): [Client!]!
     client(id: ID!): Client
-    team: [TeamMember!]!
-    invitations: [InvitationRow!]!
+    team(skip: Int, take: Int): [TeamMember!]!
+    invitations(skip: Int, take: Int): [InvitationRow!]!
     budgetSummary(projectId: ID!): BudgetSummary!
     budgetChanges(projectId: ID!, take: Int): [BudgetChange!]!
     expenses(projectId: ID!, skip: Int, take: Int): [Expense!]!
-    documents(projectId: ID!, category: DocumentCategory, includeOld: Boolean): [Document!]!
+    documents(projectId: ID!, category: DocumentCategory, includeOld: Boolean, skip: Int, take: Int): [Document!]!
     documentVersions(projectId: ID!, category: DocumentCategory!, title: String!): [DocumentVersion!]!
     mySessions: [DeviceSession!]!
     notifications(unreadOnly: Boolean, skip: Int, take: Int): NotificationPage!
@@ -762,10 +762,10 @@ export const typeDefs = `#graphql
   }
 
   extend type Query {
-    legalEntities: [LegalEntity!]!
-    branches: [Branch!]!
-    departments: [Department!]!
-    costCenters: [CostCenter!]!
+    legalEntities(skip: Int, take: Int): [LegalEntity!]!
+    branches(skip: Int, take: Int): [Branch!]!
+    departments(skip: Int, take: Int): [Department!]!
+    costCenters(skip: Int, take: Int): [CostCenter!]!
   }
 
   extend type Mutation {
@@ -904,7 +904,7 @@ export const typeDefs = `#graphql
 
   extend type Query {
     approvalWorkflows: [ApprovalWorkflow!]!
-    approvalRequests(status: ApprovalStatus, mine: Boolean): [ApprovalRequest!]!
+    approvalRequests(status: ApprovalStatus, mine: Boolean, skip: Int, take: Int): [ApprovalRequest!]!
     approvalRequest(id: ID!): ApprovalRequest
     myApprovalTasks: [ApprovalRequest!]!
   }
@@ -984,7 +984,7 @@ export const typeDefs = `#graphql
 
   extend type Query {
     iamRoles: [IamRole!]!
-    roleAssignments(userId: ID): [IamRoleAssignment!]!
+    roleAssignments(userId: ID, skip: Int, take: Int): [IamRoleAssignment!]!
   }
 
   extend type Mutation {

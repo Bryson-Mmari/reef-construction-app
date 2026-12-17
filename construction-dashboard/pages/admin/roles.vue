@@ -5,15 +5,15 @@ const { request } = useApi();
 const auth = useAuthStore();
 
 const LOAD = `query {
-  iamRoles { id code name description isSystem permissions { id action subject } }
-  roleAssignments {
+  iamRoles(take: 100) { id code name description isSystem permissions { id action subject } }
+  roleAssignments(take: 100) {
     id user { id firstName lastName } role { id code name }
     scopeType scopeId maxApprovalAmount currency startsAt endsAt
   }
-  team { id fullName isActive }
+  team(take: 100) { id fullName isActive }
   branches { id name }
   departments { id name }
-  projects { id name }
+  projects(take: 100) { id name }
 }`;
 
 const data = ref<any>(null);

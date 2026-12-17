@@ -7,7 +7,7 @@ const auth = useAuthStore();
 
 const OVERVIEW = `query {
   companyOverview { activeProjects pendingReviews unverifiedReports overdueTasks reportsThisWeek }
-  projects { id name type phase progressPercent client { name } }
+  projects(take: 100) { id name type phase progressPercent client { name } }
 }`;
 
 const data = ref<any>(null);

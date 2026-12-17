@@ -10,6 +10,7 @@ import { withTx } from '../../lib/tenant.js';
 import { assertFileInProject } from '../../storage/check.js';
 import { parseInput, dateString } from '../../lib/validate.js';
 import { recordActivity } from '../../lib/activity.js';
+import { page } from '../../lib/pagination.js';
 import { storage } from '../../storage/index.js';
 import { loadReportData } from '../../reports/loadReportData.js';
 import { buildPdf } from '../../reports/buildPdf.js';
@@ -51,10 +52,11 @@ export const documentResolvers = {
   Query: {
     documents: async (
       _: unknown,
-      { projectId, category, includeOld }: any,
+      args: any,
       ctx: Context
     ) => {
       const { ability } = requireUser(ctx);
+      const { projectId, category, includeOld } = args;
       const project = await loadProject(ctx, projectId);
       const docs = await ctx.prisma.document.findMany({
         where: {
@@ -66,6 +68,7 @@ export const documentResolvers = {
           ],
         },
         orderBy: [{ category: 'asc' }, { createdAt: 'desc' }],
+        ...page(args),
       });
       return docs.map((d) => ({
         ...d,

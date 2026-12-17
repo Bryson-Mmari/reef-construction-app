@@ -5,6 +5,7 @@ import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput, moneyString, dateString } from '../../lib/validate.js';
 import { ensureRoles } from '../../lib/iam.js';
 import { recordActivity } from '../../lib/activity.js';
+import { page } from '../../lib/pagination.js';
 
 const roleInput = z.object({
   code: z.string().regex(/^[A-Za-z0-9_]{2,30}$/, 'letters, numbers and _ only'),
@@ -88,7 +89,7 @@ export const iamResolvers = {
         },
         include: { role: true, user: true },
         orderBy: { createdAt: 'desc' },
-        take: 500,
+        ...page(args),
       });
     },
   },

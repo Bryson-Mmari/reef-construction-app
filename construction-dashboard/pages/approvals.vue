@@ -14,7 +14,7 @@ const MINE = `query {
 }`;
 
 const PENDING = `query {
-  approvalRequests(status: PENDING) {
+  approvalRequests(status: PENDING, take: 100) {
     id entityType amount currency status currentStep createdAt
     workflow { code name }
     requestedBy { id firstName lastName }

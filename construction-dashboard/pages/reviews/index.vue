@@ -13,7 +13,7 @@ const QUEUE = `query($projectId: ID, $onlyUnverified: Boolean) {
     id projectId projectName taskTitle authorName capturedAt receivedAt
     locationVerified flags distanceFromSite photoCount
   }
-  projects { id name }
+  projects(take: 100) { id name }
 }`;
 
 const items = ref<any[]>([]);

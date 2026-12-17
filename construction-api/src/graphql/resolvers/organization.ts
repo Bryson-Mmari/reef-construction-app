@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput } from '../../lib/validate.js';
+import { page } from '../../lib/pagination.js';
 
 const READERS = ['OWNER', 'ENGINEER'];
 
@@ -83,35 +84,39 @@ const writer = (ctx: Context) => {
 
 export const organizationResolvers = {
   Query: {
-    legalEntities: async (_: unknown, __: unknown, ctx: Context) => {
+    legalEntities: async (_: unknown, args: any, ctx: Context) => {
       const user = reader(ctx);
       return ctx.prisma.legalEntity.findMany({
         where: { companyId: user.companyId },
         orderBy: { createdAt: 'asc' },
+        ...page(args),
       });
     },
 
-    branches: async (_: unknown, __: unknown, ctx: Context) => {
+    branches: async (_: unknown, args: any, ctx: Context) => {
       const user = reader(ctx);
       return ctx.prisma.branch.findMany({
         where: { companyId: user.companyId },
         orderBy: { name: 'asc' },
+        ...page(args),
       });
     },
 
-    departments: async (_: unknown, __: unknown, ctx: Context) => {
+    departments: async (_: unknown, args: any, ctx: Context) => {
       const user = reader(ctx);
       return ctx.prisma.department.findMany({
         where: { companyId: user.companyId },
         orderBy: { name: 'asc' },
+        ...page(args),
       });
     },
 
-    costCenters: async (_: unknown, __: unknown, ctx: Context) => {
+    costCenters: async (_: unknown, args: any, ctx: Context) => {
       const user = reader(ctx);
       return ctx.prisma.costCenter.findMany({
         where: { companyId: user.companyId },
         orderBy: { name: 'asc' },
+        ...page(args),
       });
     },
   },

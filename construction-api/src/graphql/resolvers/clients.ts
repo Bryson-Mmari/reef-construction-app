@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput } from '../../lib/validate.js';
+import { page } from '../../lib/pagination.js';
 
 const clientSchema = z.object({
   type: z.enum(['PERSON', 'COMPANY']),
@@ -17,8 +18,9 @@ const canManageClients = (role: string) => ['OWNER', 'ENGINEER'].includes(role);
 
 export const clientResolvers = {
   Query: {
-    clients: async (_: unknown, { search }: any, ctx: Context) => {
+    clients: async (_: unknown, args: any, ctx: Context) => {
       const { ability } = requireUser(ctx);
+      const { search } = args ?? {};
       return ctx.prisma.client.findMany({
         where: {
           AND: [
@@ -27,6 +29,7 @@ export const clientResolvers = {
           ],
         },
         orderBy: { name: 'asc' },
+        ...page(args),
       });
     },
 

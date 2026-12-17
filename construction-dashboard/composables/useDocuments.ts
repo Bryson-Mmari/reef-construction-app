@@ -4,7 +4,7 @@ export const useDocuments = () => {
   const list = (projectId: string) =>
     request(
       `query($id: ID!) {
-        documents(projectId: $id) {
+        documents(projectId: $id, take: 100) {
           id category title version fileUrl status isCurrent
           signedAt signedByName signedNote createdAt
         }

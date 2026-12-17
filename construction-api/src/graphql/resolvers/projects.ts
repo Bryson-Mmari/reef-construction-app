@@ -9,6 +9,7 @@ import { withTx } from '../../lib/tenant.js';
 import { toDecimal } from '../../lib/money.js';
 import { moneyString, dateString, parseInput } from '../../lib/validate.js';
 import { recordActivity } from '../../lib/activity.js';
+import { page } from '../../lib/pagination.js';
 import { notifyLater } from '../../notifications/notify.js';
 import {
   projectClientUsers,
@@ -50,11 +51,12 @@ export const projectResolvers = {
   Query: {
     // Owners and company-wide accountants get all company projects.
     // Everyone else gets only the projects their rules allow.
-    projects: async (_: unknown, __: unknown, ctx: Context) => {
+    projects: async (_: unknown, args: any, ctx: Context) => {
       const { ability } = requireUser(ctx);
       return ctx.prisma.project.findMany({
         where: accessibleBy(ability, 'read').Project,
         orderBy: { createdAt: 'desc' },
+        ...page(args),
       });
     },
 
@@ -66,11 +68,12 @@ export const projectResolvers = {
     },
 
     // Workers see only tasks assigned to them; supervisors see company tasks.
-    tasks: async (_: unknown, __: unknown, ctx: Context) => {
+    tasks: async (_: unknown, args: any, ctx: Context) => {
       const { ability } = requireUser(ctx);
       return ctx.prisma.task.findMany({
         where: accessibleBy(ability, 'read').Task,
         orderBy: { createdAt: 'desc' },
+        ...page(args),
       });
     },
   },

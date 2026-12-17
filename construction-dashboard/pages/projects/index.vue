@@ -5,30 +5,44 @@ const { request } = useApi();
 const { words, money } = useFormat();
 const auth = useAuthStore();
 
-const LIST = `query {
-  projects {
+const LIST = `query($skip: Int, $take: Int) {
+  projects(skip: $skip, take: $take) {
     id name type phase progressPercent totalBudget spentTotal endDate
     client { name }
   }
 }`;
 
+const PAGE = 50;
 const projects = ref<any[]>([]);
 const loading = ref(true);
+const loadingMore = ref(false);
+const hasMore = ref(false);
+const skip = ref(0);
 const error = ref('');
 
 const search = ref('');
 const phase = ref('');
 const type = ref('');
 
-onMounted(async () => {
+const load = async (more = false) => {
+  if (more) loadingMore.value = true;
+  else loading.value = true;
   try {
-    projects.value = (await request(LIST)).projects;
+    // One extra row tells us whether a next page exists.
+    const rows = (await request(LIST, { skip: skip.value, take: PAGE + 1 })).projects;
+    hasMore.value = rows.length > PAGE;
+    const pageRows = rows.slice(0, PAGE);
+    projects.value = more ? [...projects.value, ...pageRows] : pageRows;
+    skip.value += pageRows.length;
+    error.value = '';
   } catch (e: any) {
     error.value = e.message;
   } finally {
     loading.value = false;
+    loadingMore.value = false;
   }
-});
+};
+onMounted(() => load());
 
 const filtered = computed(() =>
   projects.value.filter((p) => {
@@ -108,6 +122,11 @@ const filtered = computed(() =>
           </tr>
         </tbody>
       </table>
+      <div v-if="hasMore" class="border-t border-gray-100 p-3 text-center">
+        <button class="btn-ghost" :disabled="loadingMore" @click="load(true)">
+          {{ loadingMore ? 'Loading...' : 'Load more' }}
+        </button>
+      </div>
     </div>
   </div>
 </template>

@@ -6,6 +6,7 @@ import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { notifyLater } from '../../notifications/notify.js';
 import { parseInput } from '../../lib/validate.js';
+import { page } from '../../lib/pagination.js';
 
 const MANAGERS = ['OWNER', 'ENGINEER', 'SUPERVISOR'];
 
@@ -61,8 +62,9 @@ export const stageResolvers = {
     },
 
     // The worker's own list, across all their projects
-    myTasks: async (_: unknown, { status }: any, ctx: Context) => {
+    myTasks: async (_: unknown, args: any, ctx: Context) => {
       const { user } = requireUser(ctx);
+      const { status } = args ?? {};
       return ctx.prisma.task.findMany({
         where: {
           companyId: user.companyId,
@@ -70,6 +72,7 @@ export const stageResolvers = {
           ...(status ? { status } : {}),
         },
         orderBy: [{ dueDate: 'asc' }, { priority: 'asc' }],
+        ...page(args),
       });
     },
 

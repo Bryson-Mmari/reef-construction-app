@@ -5,6 +5,7 @@ import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput, moneyString } from '../../lib/validate.js';
 import { withTx } from '../../lib/tenant.js';
 import { toDecimal } from '../../lib/money.js';
+import { page } from '../../lib/pagination.js';
 
 const ROLES = [
   'OWNER',
@@ -162,7 +163,7 @@ export const approvalResolvers = {
         },
         include: requestInclude,
         orderBy: { createdAt: 'desc' },
-        take: 100,
+        ...page(args),
       });
       return rows.map(shapeRequest);
     },
