@@ -1019,4 +1019,125 @@ export const typeDefs = `#graphql
     createSequence(input: SequenceInput!): Sequence!
     updateSequence(id: ID!, input: SequenceUpdateInput!): Sequence!
   }
+
+  # ---------- Tax governance ----------
+
+  enum TaxRulePackStatus {
+    DRAFT
+    IN_REVIEW
+    PUBLISHED
+    RETIRED
+  }
+
+  enum TaxCodeCategory {
+    VAT_OUTPUT
+    VAT_INPUT
+    WHT
+    PAYROLL
+    OTHER
+  }
+
+  type TaxRulePack {
+    id: ID!
+    jurisdiction: String!
+    code: String!
+    name: String!
+    version: Int!
+    reviewStatus: TaxRulePackStatus!
+    effectiveFrom: String!
+    effectiveTo: String
+    publishedAt: String
+    sourceLegislation: String
+    sourceUrl: String
+  }
+
+  type TaxCodeVersion {
+    id: ID!
+    code: String!
+    name: String!
+    category: TaxCodeCategory!
+    rate: String!
+    effectiveFrom: String!
+    effectiveTo: String
+    legalReference: String
+    pack: TaxRulePack!
+  }
+
+  type TaxProfile {
+    id: ID!
+    jurisdiction: String!
+    taxpayerType: String
+    vatRegistered: Boolean!
+    elections: String
+    legalEntity: LegalEntity!
+    pack: TaxRulePack
+    registrations: [TaxRegistration!]!
+    effectiveFrom: String!
+  }
+
+  type TaxRegistration {
+    id: ID!
+    kind: String!
+    number: String!
+    effectiveFrom: String
+    effectiveTo: String
+    isPrimary: Boolean!
+  }
+
+  input TaxRulePackInput {
+    jurisdiction: String!
+    code: String!
+    name: String!
+    effectiveFrom: String!
+    effectiveTo: String
+    sourceLegislation: String
+    sourceUrl: String
+  }
+
+  input TaxCodeVersionInput {
+    packId: ID!
+    code: String!
+    name: String!
+    category: TaxCodeCategory!
+    rate: String!
+    effectiveFrom: String!
+    effectiveTo: String
+    legalReference: String
+    amendmentNote: String
+  }
+
+  input TaxProfileInput {
+    legalEntityId: ID!
+    jurisdiction: String!
+    packId: ID
+    taxpayerType: String
+    vatRegistered: Boolean
+    elections: String
+    effectiveFrom: String!
+  }
+
+  input TaxRegistrationInput {
+    legalEntityId: ID!
+    kind: String!
+    number: String!
+    effectiveFrom: String
+    effectiveTo: String
+    isPrimary: Boolean
+  }
+
+  extend type Query {
+    taxRulePacks(jurisdiction: String): [TaxRulePack!]!
+    applicableTaxCodes(jurisdiction: String!, onDate: String!): [TaxCodeVersion!]!
+    taxProfiles: [TaxProfile!]!
+    taxRegistrations(legalEntityId: ID): [TaxRegistration!]!
+  }
+
+  extend type Mutation {
+    createTaxRulePack(input: TaxRulePackInput!): TaxRulePack!
+    publishTaxRulePack(id: ID!): TaxRulePack!
+    addTaxCodeVersion(input: TaxCodeVersionInput!): TaxCodeVersion!
+    upsertTaxProfile(input: TaxProfileInput!): TaxProfile!
+    addTaxRegistration(input: TaxRegistrationInput!): TaxRegistration!
+    removeTaxRegistration(id: ID!): Boolean!
+  }
 `;

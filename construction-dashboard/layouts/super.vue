@@ -6,6 +6,7 @@ const links = [
   { to: '/super', label: 'Overview' },
   { to: '/super/companies', label: 'Companies' },
   { to: '/super/audit', label: 'Audit log' },
+  { to: '/super/tax-rule-packs', label: 'Tax rule packs' },
 ];
 const isActive = (to: string) => (to === '/super' ? route.path === '/super' : route.path.startsWith(to));
 

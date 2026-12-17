@@ -19,6 +19,7 @@ import { teamResolvers } from './team.js';
 import { organizationResolvers } from './organization.js';
 import { approvalResolvers } from './approvals.js';
 import { financeSettingsResolvers } from './financeSettings.js';
+import { taxResolvers } from './tax.js';
 
 export const resolvers = {
   Query: {
@@ -38,6 +39,7 @@ export const resolvers = {
     ...organizationResolvers.Query,
     ...approvalResolvers.Query,
     ...financeSettingsResolvers.Query,
+    ...taxResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -60,6 +62,7 @@ export const resolvers = {
     ...organizationResolvers.Mutation,
     ...approvalResolvers.Mutation,
     ...financeSettingsResolvers.Mutation,
+    ...taxResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,
@@ -75,4 +78,8 @@ export const resolvers = {
   ExchangeRate: financeSettingsResolvers.ExchangeRate,
   FiscalYear: financeSettingsResolvers.FiscalYear,
   AccountingPeriod: financeSettingsResolvers.AccountingPeriod,
+  TaxRulePack: taxResolvers.TaxRulePack,
+  TaxCodeVersion: taxResolvers.TaxCodeVersion,
+  TaxProfile: taxResolvers.TaxProfile,
+  TaxRegistration: taxResolvers.TaxRegistration,
 };

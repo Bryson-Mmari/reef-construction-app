@@ -70,5 +70,33 @@ export const useSuper = () => {
       }
     );
 
-  return { overview, companies, openCompany, setActive, endSession, audit };
+  const taxPacks = () =>
+    call(`query {
+      taxRulePacks {
+        id jurisdiction code name version reviewStatus effectiveFrom effectiveTo
+        publishedAt sourceLegislation sourceUrl
+      }
+    }`);
+
+  const createTaxRulePack = (input: Record<string, unknown>) =>
+    call(`mutation($input: TaxRulePackInput!) { createTaxRulePack(input: $input) { id } }`, { input });
+
+  const addTaxCodeVersion = (input: Record<string, unknown>) =>
+    call(`mutation($input: TaxCodeVersionInput!) { addTaxCodeVersion(input: $input) { id } }`, { input });
+
+  const publishTaxRulePack = (id: string) =>
+    call(`mutation($id: ID!) { publishTaxRulePack(id: $id) { id } }`, { id });
+
+  return {
+    overview,
+    companies,
+    openCompany,
+    setActive,
+    endSession,
+    audit,
+    taxPacks,
+    createTaxRulePack,
+    addTaxCodeVersion,
+    publishTaxRulePack,
+  };
 };

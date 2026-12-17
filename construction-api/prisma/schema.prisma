@@ -140,6 +140,8 @@ model Company {
   fiscalYears       FiscalYear[]
   accountingPeriods AccountingPeriod[]
   sequences         Sequence[]
+  taxProfiles       TaxProfile[]
+  taxRegistrations  TaxRegistration[]
 }
 
 model User {
@@ -203,6 +205,8 @@ model LegalEntity {
 
   company  Company  @relation(fields: [companyId], references: [id])
   branches Branch[]
+  taxProfiles TaxProfile[]
+  taxRegistrations TaxRegistration[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -369,6 +373,122 @@ model Sequence {
   @@unique([companyId, key, year])
   @@index([companyId])
   @@map("org_sequence")
+}
+
+// ---------- Tax rule governance ----------
+// Platform packs hold legal tax content; each legal entity has a profile and
+// registrations. Posted documents snapshot the applied code version.
+
+enum TaxRulePackStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  RETIRED
+}
+
+enum TaxCodeCategory {
+  VAT_OUTPUT
+  VAT_INPUT
+  WHT
+  PAYROLL
+  OTHER
+}
+
+model TaxRulePack {
+  id                String            @id @default(uuid())
+  jurisdiction      String // TZ-MAINLAND, TZ-ZANZIBAR, ...
+  code              String
+  name              String
+  version           Int               @default(1)
+  sourceLegislation String?
+  sourceUrl         String?
+  publishedAt       DateTime?
+  effectiveFrom     DateTime          @db.Date
+  effectiveTo       DateTime?         @db.Date
+  reviewStatus      TaxRulePackStatus @default(DRAFT)
+  reviewedBy        String?
+  reviewedAt        DateTime?
+  createdAt         DateTime          @default(now())
+
+  codes TaxCode[]
+
+  @@unique([jurisdiction, code, version])
+  @@index([jurisdiction, reviewStatus])
+  @@map("plt_tax_rule_pack")
+}
+
+model TaxCode {
+  id       String          @id @default(uuid())
+  packId   String
+  code     String
+  name     String
+  category TaxCodeCategory
+  isActive Boolean         @default(true)
+
+  pack     TaxRulePack     @relation(fields: [packId], references: [id])
+  versions TaxCodeVersion[]
+
+  @@unique([packId, code])
+  @@map("plt_tax_code")
+}
+
+model TaxCodeVersion {
+  id              String    @id @default(uuid())
+  taxCodeId       String
+  rate            Decimal   @db.Decimal(9, 4)
+  effectiveFrom   DateTime  @db.Date
+  effectiveTo     DateTime? @db.Date
+  legalReference  String?
+  amendmentNote   String?
+  publishedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  taxCode TaxCode @relation(fields: [taxCodeId], references: [id])
+
+  @@unique([taxCodeId, effectiveFrom])
+  @@index([effectiveFrom, effectiveTo])
+  @@map("plt_tax_code_version")
+}
+
+model TaxProfile {
+  id            String   @id @default(uuid())
+  companyId     String
+  legalEntityId String
+  jurisdiction  String
+  packId        String?
+  taxpayerType  String?
+  vatRegistered Boolean  @default(false)
+  elections     Json?
+  effectiveFrom DateTime @db.Date
+  createdAt     DateTime @default(now())
+
+  company     Company      @relation(fields: [companyId], references: [id])
+  legalEntity LegalEntity  @relation(fields: [legalEntityId], references: [id])
+  registrations TaxRegistration[]
+
+  @@unique([legalEntityId, jurisdiction])
+  @@index([companyId])
+  @@map("org_tax_profile")
+}
+
+model TaxRegistration {
+  id            String    @id @default(uuid())
+  companyId     String
+  legalEntityId String
+  taxProfileId  String?
+  kind          String // TIN, VAT, WHT, PAYE, NSSF, WCF...
+  number        String
+  effectiveFrom DateTime? @db.Date
+  effectiveTo   DateTime? @db.Date
+  isPrimary     Boolean   @default(false)
+
+  company     Company     @relation(fields: [companyId], references: [id])
+  legalEntity LegalEntity @relation(fields: [legalEntityId], references: [id])
+  taxProfile  TaxProfile? @relation(fields: [taxProfileId], references: [id])
+
+  @@unique([legalEntityId, kind])
+  @@index([companyId])
+  @@map("org_tax_registration")
 }
 
 // ---------- Approval engine ----------
