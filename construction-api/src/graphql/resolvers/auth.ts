@@ -1,4 +1,5 @@
 import { GraphQLError } from 'graphql';
+import crypto from 'crypto';
 import { subject } from '@casl/ability';
 import { z } from 'zod';
 import { Context } from '../../context.js';
@@ -20,6 +21,7 @@ import { generateCode, hashCode } from '../../lib/invite.js';
 import { verifyGoogleToken } from '../../lib/google.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { notifyLater } from '../../notifications/notify.js';
+import { sendMail } from '../../lib/mail.js';
 
 const fail = (message: string, code = 'BAD_REQUEST') =>
   new GraphQLError(message, { extensions: { code } });
@@ -51,6 +53,16 @@ const inviteInput = z.object({
   daysValid: z.number().int().min(1).max(14).optional(),
 });
 const acceptInput = z.object({ code: z.string().min(4).max(32) });
+const resetRequestInput = z.object({ identifier: z.string().min(3).max(200) });
+const resetInput = z.object({
+  code: z.string().regex(/^\d{6}$/, 'enter the six-digit code'),
+  newPassword: z.string().min(8).max(200),
+});
+const verifyEmailInput = z.object({
+  code: z.string().regex(/^\d{6}$/, 'enter the six-digit code'),
+});
+
+const resetCode = () => String(crypto.randomInt(100000, 1000000));
 
 // The web session is kept in HttpOnly cookies; the response body still
 // carries the tokens for mobile and API clients.
@@ -745,9 +757,140 @@ export const authResolvers = {
       });
       return true;
     },
+
+    // ---------- Password reset and email verification ----------
+    requestPasswordReset: async (_: unknown, args: any, ctx: Context) => {
+      checkOperationLimit('requestPasswordReset', ctx.requestInfo.ip);
+      const { identifier } = parseInput(resetRequestInput, args);
+      const user = await ctx.prisma.user.findFirst({
+        where: {
+          isActive: true,
+          OR: [
+            { email: { equals: identifier, mode: 'insensitive' } },
+            { phone: { in: phoneVariants(identifier) } },
+          ],
+        },
+      });
+      // The same answer whether or not the account exists.
+      if (user?.email) {
+        const code = resetCode();
+        await ctx.prisma.resetCode.create({
+          data: {
+            companyId: user.companyId,
+            userId: user.id,
+            kind: 'PASSWORD_RESET',
+            codeHash: hashCode(code),
+            expiresAt: new Date(Date.now() + 15 * 60_000),
+          },
+        });
+        await sendMail(
+          user.email,
+          'Reset your Construction password',
+          `Your reset code is ${code}. It expires in 15 minutes. If this was not you, ignore this email.`
+        );
+      }
+      return true;
+    },
+
+    resetPassword: async (_: unknown, args: any, ctx: Context) => {
+      checkOperationLimit('resetPassword', ctx.requestInfo.ip);
+      const data = parseInput(resetInput, args);
+      if (isCommonPassword(data.newPassword)) {
+        throw fail('Choose a stronger password');
+      }
+      const row = await ctx.prisma.resetCode.findFirst({
+        where: {
+          codeHash: hashCode(data.code),
+          kind: 'PASSWORD_RESET',
+          usedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        include: { user: true },
+      });
+      if (!row || !row.user.isActive) {
+        throw fail('This code is invalid or has expired');
+      }
+      const passwordHash = await hashPassword(data.newPassword);
+
+      await withTx(ctx, async (tx) => {
+        const claimed = await tx.resetCode.updateMany({
+          where: { id: row.id, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        if (claimed.count === 0) throw fail('This code was already used');
+        await tx.user.update({
+          where: { id: row.userId },
+          data: { passwordHash, failedLogins: 0, lockedUntil: null },
+        });
+        // A reset signs the person out everywhere.
+        await tx.refreshToken.updateMany({
+          where: { userId: row.userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        await tx.deviceToken.deleteMany({ where: { userId: row.userId } });
+      });
+      return true;
+    },
+
+    requestEmailVerification: async (_: unknown, __: unknown, ctx: Context) => {
+      checkOperationLimit('requestEmailVerification', ctx.requestInfo.ip);
+      const { user } = requireUser(ctx);
+      const me = await ctx.prisma.user.findUniqueOrThrow({
+        where: { id: user.userId },
+      });
+      if (!me.email) throw new GraphQLError('Add an email to your account first');
+      if (me.emailVerifiedAt) return true;
+
+      const code = resetCode();
+      await ctx.prisma.resetCode.create({
+        data: {
+          companyId: me.companyId,
+          userId: me.id,
+          kind: 'EMAIL_VERIFY',
+          codeHash: hashCode(code),
+          expiresAt: new Date(Date.now() + 15 * 60_000),
+        },
+      });
+      await sendMail(
+        me.email,
+        'Verify your Construction email',
+        `Your verification code is ${code}. It expires in 15 minutes.`
+      );
+      return true;
+    },
+
+    verifyEmail: async (_: unknown, args: any, ctx: Context) => {
+      checkOperationLimit('verifyEmail', ctx.requestInfo.ip);
+      const { user } = requireUser(ctx);
+      const { code } = parseInput(verifyEmailInput, args);
+      const row = await ctx.prisma.resetCode.findFirst({
+        where: {
+          userId: user.userId,
+          codeHash: hashCode(code),
+          kind: 'EMAIL_VERIFY',
+          usedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+      });
+      if (!row) throw fail('This code is invalid or has expired');
+
+      await withTx(ctx, async (tx) => {
+        const claimed = await tx.resetCode.updateMany({
+          where: { id: row.id, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        if (claimed.count === 0) throw fail('This code was already used');
+        await tx.user.update({
+          where: { id: user.userId },
+          data: { emailVerifiedAt: new Date() },
+        });
+      });
+      return true;
+    },
   },
 
   User: {
     mfaEnabled: (u: any) => Boolean(u.mfaEnabledAt),
+    emailVerified: (u: any) => Boolean(u.emailVerifiedAt),
   },
 };

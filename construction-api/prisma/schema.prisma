@@ -162,6 +162,7 @@ model User {
   lockedUntil  DateTime? // a short lock after too many failures
   mfaSecret    String? // TOTP secret, base32; enabled only after a first valid code
   mfaEnabledAt DateTime?
+  emailVerifiedAt DateTime?
   language     String   @default("en") // en or sw
   createdAt    DateTime @default(now())
 
@@ -185,6 +186,7 @@ model User {
   approvalAssignees   ApprovalAssignee[]
 
   roleAssignments IamRoleAssignment[]
+  resetCodes      ResetCode[]
 
   @@unique([companyId, email])
   @@unique([companyId, phone])
@@ -377,6 +379,33 @@ model Sequence {
   @@unique([companyId, key, year])
   @@index([companyId])
   @@map("org_sequence")
+}
+
+// ---------- Reset and verification codes ----------
+// Only a hash is stored. The plain code goes out by email (or the console in
+// development) and can be used once.
+
+enum ResetCodeKind {
+  PASSWORD_RESET
+  EMAIL_VERIFY
+}
+
+model ResetCode {
+  id        String        @id @default(uuid())
+  companyId String
+  userId    String
+  kind      ResetCodeKind
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int           @default(0)
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, kind, createdAt])
+  @@index([codeHash])
+  @@map("iam_reset_code")
 }
 
 // ---------- Identity and access ----------

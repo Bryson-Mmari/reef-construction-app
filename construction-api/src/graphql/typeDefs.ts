@@ -148,6 +148,7 @@ export const typeDefs = `#graphql
     role: Role!
     isActive: Boolean!
     mfaEnabled: Boolean!
+    emailVerified: Boolean!
     companyWideAccess: Boolean!
   }
 
@@ -616,6 +617,10 @@ export const typeDefs = `#graphql
     mfaSetup: MfaSetupPayload!
     mfaEnable(code: String!): Boolean!
     mfaDisable(password: String!, code: String): Boolean!
+    requestPasswordReset(identifier: String!): Boolean!
+    resetPassword(code: String!, newPassword: String!): Boolean!
+    requestEmailVerification: Boolean!
+    verifyEmail(code: String!): Boolean!
     revokeSession(id: ID!): Boolean!
     logoutAllDevices: Boolean!
     registerDevice(deviceId: String!, token: String!, platform: String!): Boolean!

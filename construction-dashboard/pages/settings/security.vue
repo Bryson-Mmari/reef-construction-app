@@ -3,7 +3,7 @@ definePageMeta({ middleware: 'auth' });
 
 const { request } = useApi();
 
-const ME = `query { me { id firstName lastName mfaEnabled } }`;
+const ME = `query { me { id firstName lastName email emailVerified mfaEnabled } }`;
 
 const me = ref<any>(null);
 const loading = ref(true);
@@ -15,6 +15,37 @@ const code = ref('');
 const busy = ref(false);
 
 const disable = reactive({ open: false, password: '', code: '', busy: false, error: '' });
+
+const verifyCode = ref('');
+const verifyBusy = ref(false);
+const requestVerify = async () => {
+  error.value = '';
+  verifyBusy.value = true;
+  try {
+    await request(`mutation { requestEmailVerification }`);
+    notice.value = 'A code was sent to your email.';
+  } catch (e: any) {
+    error.value = e.message;
+  } finally {
+    verifyBusy.value = false;
+  }
+};
+const verifyEmail = async () => {
+  error.value = '';
+  verifyBusy.value = true;
+  try {
+    await request(`mutation($code: String!) { verifyEmail(code: $code) }`, {
+      code: verifyCode.value.trim(),
+    });
+    verifyCode.value = '';
+    notice.value = 'Your email is verified.';
+    await load();
+  } catch (e: any) {
+    error.value = e.message;
+  } finally {
+    verifyBusy.value = false;
+  }
+};
 
 const load = async () => {
   try {
@@ -147,6 +178,34 @@ const submitDisable = async () => {
       </template>
 
       <button v-else class="btn-ghost" @click="askDisable">Turn off</button>
+    </div>
+
+    <div v-if="me" class="card space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-semibold">Email</h2>
+          <p class="text-sm text-gray-600">{{ me.email || 'No email on file' }}</p>
+        </div>
+        <span
+          class="badge"
+          :class="me.emailVerified ? 'bg-green-100 text-success' : 'bg-gray-200 text-gray-600'"
+        >
+          {{ me.emailVerified ? 'Verified' : 'Not verified' }}
+        </span>
+      </div>
+
+      <template v-if="me.email && !me.emailVerified">
+        <div class="flex flex-wrap items-end gap-2">
+          <button class="btn-ghost" :disabled="verifyBusy" @click="requestVerify">Send code</button>
+          <div>
+            <label class="label" for="verify">Code</label>
+            <input id="verify" v-model="verifyCode" class="input" inputmode="numeric" maxlength="6" />
+          </div>
+          <button class="btn-primary" :disabled="verifyBusy || verifyCode.length !== 6" @click="verifyEmail">
+            Verify
+          </button>
+        </div>
+      </template>
     </div>
 
     <FormDialog

@@ -12,6 +12,10 @@ const RULES: Record<string, Rule> = {
   refreshSession: { max: 60, windowMs: 15 * 60_000 },
   superLogin: { max: 5, windowMs: 30 * 60_000 },
   superVerifyCode: { max: 10, windowMs: 30 * 60_000 },
+  requestPasswordReset: { max: 5, windowMs: 15 * 60_000 },
+  resetPassword: { max: 10, windowMs: 15 * 60_000 },
+  requestEmailVerification: { max: 5, windowMs: 15 * 60_000 },
+  verifyEmail: { max: 10, windowMs: 15 * 60_000 },
 };
 
 const hits = new Map<string, number[]>();

@@ -61,6 +61,10 @@ const submit = async () => {
       />
     </div>
 
+    <p class="text-right text-sm">
+      <NuxtLink to="/forgot-password" class="underline">Forgot your password?</NuxtLink>
+    </p>
+
     <div v-if="mfaNeeded">
       <label class="label" for="mfa">Authenticator code</label>
       <input
