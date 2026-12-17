@@ -756,4 +756,144 @@ export const typeDefs = `#graphql
     createCostCenter(input: CostCenterInput!): CostCenter!
     updateCostCenter(id: ID!, input: CostCenterUpdateInput!): CostCenter!
   }
+
+  # ---------- Approval engine ----------
+
+  enum ApprovalMode {
+    ANY
+    ALL
+  }
+
+  enum ApprovalStatus {
+    PENDING
+    APPROVED
+    REJECTED
+    CANCELLED
+  }
+
+  enum ApprovalDecision {
+    APPROVE
+    REJECT
+    DELEGATE
+  }
+
+  enum ApprovalAssigneeStatus {
+    PENDING
+    APPROVED
+    REJECTED
+    DELEGATED
+    SKIPPED
+  }
+
+  type ApprovalStep {
+    id: ID!
+    position: Int!
+    role: Role!
+    minAmount: String
+    maxAmount: String
+    approvalMode: ApprovalMode!
+    dueAfterHours: Int
+    escalateToRole: Role
+  }
+
+  type ApprovalWorkflow {
+    id: ID!
+    code: String!
+    name: String!
+    entityType: String!
+    version: Int!
+    isActive: Boolean!
+    steps: [ApprovalStep!]!
+    createdAt: String!
+  }
+
+  type ApprovalAction {
+    id: ID!
+    stepPosition: Int!
+    actor: User!
+    decision: ApprovalDecision!
+    note: String
+    delegatedFrom: User
+    createdAt: String!
+  }
+
+  type ApprovalAssignee {
+    id: ID!
+    stepPosition: Int!
+    user: User!
+    status: ApprovalAssigneeStatus!
+  }
+
+  type ApprovalRequest {
+    id: ID!
+    workflow: ApprovalWorkflow!
+    entityType: String!
+    entityId: ID!
+    amount: String!
+    currency: String!
+    payload: String
+    status: ApprovalStatus!
+    requestedBy: User!
+    currentStep: Int!
+    dueAt: String
+    escalatedAt: String
+    decidedAt: String
+    createdAt: String!
+    actions: [ApprovalAction!]!
+    assignees: [ApprovalAssignee!]!
+  }
+
+  input ApprovalStepInput {
+    position: Int!
+    role: Role!
+    minAmount: String
+    maxAmount: String
+    approvalMode: ApprovalMode
+    dueAfterHours: Int
+    escalateToRole: Role
+  }
+
+  input ApprovalWorkflowInput {
+    code: String!
+    name: String!
+    entityType: String!
+    steps: [ApprovalStepInput!]!
+  }
+
+  input SubmitApprovalInput {
+    workflowCode: String!
+    entityType: String!
+    entityId: ID!
+    amount: String
+    currency: String
+    payload: String
+  }
+
+  input DecideApprovalInput {
+    requestId: ID!
+    approve: Boolean!
+    note: String
+  }
+
+  input DelegateApprovalInput {
+    requestId: ID!
+    toUserId: ID!
+    note: String
+  }
+
+  extend type Query {
+    approvalWorkflows: [ApprovalWorkflow!]!
+    approvalRequests(status: ApprovalStatus, mine: Boolean): [ApprovalRequest!]!
+    approvalRequest(id: ID!): ApprovalRequest
+    myApprovalTasks: [ApprovalRequest!]!
+  }
+
+  extend type Mutation {
+    createApprovalWorkflow(input: ApprovalWorkflowInput!): ApprovalWorkflow!
+    updateApprovalWorkflow(id: ID!, input: ApprovalWorkflowInput!): ApprovalWorkflow!
+    submitForApproval(input: SubmitApprovalInput!): ApprovalRequest!
+    decideApproval(input: DecideApprovalInput!): ApprovalRequest!
+    delegateApproval(input: DelegateApprovalInput!): ApprovalRequest!
+    cancelApproval(requestId: ID!): ApprovalRequest!
+  }
 `;

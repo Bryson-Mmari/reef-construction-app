@@ -17,6 +17,7 @@ import { superAdminResolvers } from './superAdmin.js';
 import { overviewResolvers } from './overview.js';
 import { teamResolvers } from './team.js';
 import { organizationResolvers } from './organization.js';
+import { approvalResolvers } from './approvals.js';
 
 export const resolvers = {
   Query: {
@@ -34,6 +35,7 @@ export const resolvers = {
     ...overviewResolvers.Query,
     ...teamResolvers.Query,
     ...organizationResolvers.Query,
+    ...approvalResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -54,6 +56,7 @@ export const resolvers = {
     ...superAdminResolvers.Mutation,
     ...teamResolvers.Mutation,
     ...organizationResolvers.Mutation,
+    ...approvalResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,

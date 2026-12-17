@@ -133,6 +133,8 @@ model Company {
   branches      Branch[]
   departments   Department[]
   costCenters   CostCenter[]
+  approvalWorkflows ApprovalWorkflow[]
+  approvalRequests  ApprovalRequest[]
 }
 
 model User {
@@ -165,6 +167,11 @@ model User {
   notifications           Notification[]
   deviceTokens            DeviceToken[]
   notificationPreferences NotificationPreference[]
+
+  approvalRequests    ApprovalRequest[]  @relation("ApprovalRequester")
+  approvalActions     ApprovalAction[]   @relation("ApprovalActor")
+  approvalDelegations ApprovalAction[]   @relation("ApprovalDelegator")
+  approvalAssignees   ApprovalAssignee[]
 
   @@unique([companyId, email])
   @@unique([companyId, phone])
@@ -254,6 +261,140 @@ model CostCenter {
   @@unique([companyId, code])
   @@index([companyId])
   @@map("org_cost_center")
+}
+
+// ---------- Approval engine ----------
+// One configurable engine for every document type: versioned workflows,
+// ordered steps with amount bands, per-step assignees and an append-only
+// action history.
+
+enum ApprovalMode {
+  ANY
+  ALL
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ApprovalDecision {
+  APPROVE
+  REJECT
+  DELEGATE
+}
+
+enum ApprovalAssigneeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  DELEGATED
+  SKIPPED
+}
+
+model ApprovalWorkflow {
+  id         String   @id @default(uuid())
+  companyId  String
+  code       String
+  name       String
+  entityType String
+  version    Int      @default(1)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  company  Company          @relation(fields: [companyId], references: [id])
+  steps    ApprovalStep[]
+  requests ApprovalRequest[]
+
+  @@unique([companyId, code, version])
+  @@index([companyId, code, isActive])
+  @@map("org_approval_workflow")
+}
+
+model ApprovalStep {
+  id              String       @id @default(uuid())
+  companyId       String
+  workflowId      String
+  position        Int
+  role            Role
+  minAmount       Decimal?     @db.Decimal(19, 4)
+  maxAmount       Decimal?     @db.Decimal(19, 4)
+  approvalMode    ApprovalMode @default(ANY)
+  dueAfterHours   Int?
+  escalateToRole  Role?
+
+  workflow ApprovalWorkflow @relation(fields: [workflowId], references: [id])
+
+  @@unique([workflowId, position])
+  @@index([companyId])
+  @@map("org_approval_step")
+}
+
+model ApprovalRequest {
+  id              String         @id @default(uuid())
+  companyId       String
+  workflowId      String
+  workflowVersion Int
+  entityType      String
+  entityId        String
+  amount          Decimal        @db.Decimal(19, 4)
+  currency        String         @default("TZS")
+  payload         Json?
+  status          ApprovalStatus @default(PENDING)
+  requestedById   String
+  currentStep     Int
+  dueAt           DateTime?
+  escalatedAt     DateTime?
+  decidedAt       DateTime?
+  createdAt       DateTime       @default(now())
+
+  company     Company          @relation(fields: [companyId], references: [id])
+  workflow    ApprovalWorkflow @relation(fields: [workflowId], references: [id])
+  requestedBy User             @relation("ApprovalRequester", fields: [requestedById], references: [id])
+  actions     ApprovalAction[]
+  assignees   ApprovalAssignee[]
+
+  @@index([companyId, status])
+  @@index([entityType, entityId])
+  @@map("org_approval_request")
+}
+
+model ApprovalAssignee {
+  id           String                 @id @default(uuid())
+  companyId    String
+  requestId    String
+  stepPosition Int
+  userId       String
+  status       ApprovalAssigneeStatus @default(PENDING)
+  createdAt    DateTime               @default(now())
+
+  request ApprovalRequest @relation(fields: [requestId], references: [id])
+  user    User            @relation(fields: [userId], references: [id])
+
+  @@unique([requestId, stepPosition, userId])
+  @@index([companyId, userId, status])
+  @@map("org_approval_assignee")
+}
+
+model ApprovalAction {
+  id             String           @id @default(uuid())
+  companyId      String
+  requestId      String
+  stepPosition   Int
+  actorId        String
+  decision       ApprovalDecision
+  note           String?
+  delegatedFromId String?
+  createdAt      DateTime         @default(now())
+
+  request       ApprovalRequest @relation(fields: [requestId], references: [id])
+  actor         User            @relation("ApprovalActor", fields: [actorId], references: [id])
+  delegatedFrom User?           @relation("ApprovalDelegator", fields: [delegatedFromId], references: [id])
+
+  @@index([requestId, createdAt])
+  @@map("org_approval_action")
 }
 
 model Invitation {
