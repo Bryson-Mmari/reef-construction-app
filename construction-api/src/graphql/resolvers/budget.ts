@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
+import { withTx } from '../../lib/tenant.js';
 import { toDecimal } from '../../lib/money.js';
 import { parseInput, moneyString } from '../../lib/validate.js';
 
@@ -148,7 +149,7 @@ export const budgetResolvers = {
       }
 
       // Lock the project row so two lines cannot pass the budget check together.
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Project" WHERE id = ${project.id} FOR UPDATE`;
 
         // Planned lines may not exceed the project's total budget.
@@ -208,7 +209,7 @@ export const budgetResolvers = {
 
       const amount = toDecimal(data.newAmount);
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Project" WHERE id = ${project.id} FOR UPDATE`;
 
         // The same cap as creation: all other lines plus the new amount.

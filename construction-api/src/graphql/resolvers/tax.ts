@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { requireSuperAdmin } from '../../lib/audit.js';
+import { withTx } from '../../lib/tenant.js';
 import { parseInput, moneyString, dateString } from '../../lib/validate.js';
 
 const READERS = ['OWNER', 'ENGINEER', 'ACCOUNTANT'];
@@ -172,7 +173,7 @@ export const taxResolvers = {
       if (codes === 0) {
         throw new GraphQLError('Add at least one tax code version before publishing');
       }
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         // One published pack per jurisdiction and code: the new version wins.
         await tx.taxRulePack.updateMany({
           where: {

@@ -1,23 +1,76 @@
 import { prisma } from './lib/prisma.js';
 import { verifyToken, verifySuperToken } from './lib/auth.js';
 import { parseCookies, ACCESS_COOKIE } from './lib/cookies.js';
+import { setTenant } from './lib/tenant.js';
 import { defineAbilityFor, AppAbility } from './abilities/defineAbility.js';
+
+type ContextUser = {
+  userId: string;
+  companyId: string;
+  role: string;
+  companyWide: boolean;
+  projectIds: string[];
+  clientIds: string[];
+};
 
 export type Context = {
   prisma: typeof prisma;
-  user: {
-    userId: string;
-    companyId: string;
-    role: string;
-    companyWide: boolean;
-    projectIds: string[];
-    clientIds: string[];
-  } | null;
+  user: ContextUser | null;
   ability: AppAbility | null;
   superAdmin: { id: string } | null;
   requestInfo: { ip: string | null; userAgent: string | null };
   res: any | null;
   cookies: Record<string, string>;
+  inTransaction: boolean;
+};
+
+type TokenPayload = { userId: string; companyId: string };
+
+// Reads the person and builds their permissions. Works on the plain client
+// or on a request transaction.
+const loadUser = async (
+  db: any,
+  payload: TokenPayload
+): Promise<{ user: ContextUser; ability: AppAbility } | null> => {
+  const dbUser = await db.user.findFirst({
+    where: {
+      id: payload.userId,
+      companyId: payload.companyId,
+      isActive: true,
+    },
+    include: {
+      company: { select: { isActive: true } },
+      projectMembers: { select: { projectId: true } },
+      clientLinks: { where: { isActive: true }, select: { clientId: true } },
+    },
+  });
+  if (!dbUser || !dbUser.company.isActive) return null;
+
+  // Client links are read from the database on every request, so removing a
+  // link takes effect immediately.
+  const clientIds = dbUser.clientLinks.map((l: any) => l.clientId);
+
+  let projectIds = dbUser.projectMembers.map((m: any) => m.projectId);
+  if (dbUser.role === 'CLIENT' && clientIds.length > 0) {
+    const clientProjects = await db.project.findMany({
+      where: { companyId: dbUser.companyId, clientId: { in: clientIds } },
+      select: { id: true },
+    });
+    projectIds = [
+      ...new Set([...projectIds, ...clientProjects.map((p: any) => p.id)]),
+    ];
+  }
+
+  const user: ContextUser = {
+    userId: dbUser.id,
+    companyId: dbUser.companyId,
+    role: dbUser.role,
+    companyWide: dbUser.companyWideAccess,
+    projectIds,
+    clientIds,
+  };
+
+  return { user, ability: defineAbilityFor(user) };
 };
 
 export const buildContext = async ({
@@ -65,46 +118,78 @@ export const buildContext = async ({
   const bearer = header.replace('Bearer ', '');
   const token = bearer || cookies[ACCESS_COOKIE] || '';
   const payload = token ? verifyToken(token) : null;
-  if (!payload) {
-    return { prisma, user: null, ability: null, superAdmin, requestInfo, res: res ?? null, cookies };
-  }
 
-  const dbUser = await prisma.user.findFirst({
-    where: { id: payload.userId, companyId: payload.companyId, isActive: true },
-    include: {
-      company: { select: { isActive: true } },
-      projectMembers: { select: { projectId: true } },
-      clientLinks: { where: { isActive: true }, select: { clientId: true } },
-    },
-  });
-  if (!dbUser || !dbUser.company.isActive) {
-    return { prisma, user: null, ability: null, superAdmin, requestInfo, res: res ?? null, cookies };
-  }
-
-  // Client links are read from the database on every request, so removing a
-  // link takes effect immediately.
-  const clientIds = dbUser.clientLinks.map((l) => l.clientId);
-
-  let projectIds = dbUser.projectMembers.map((m) => m.projectId);
-  if (dbUser.role === 'CLIENT' && clientIds.length > 0) {
-    const clientProjects = await prisma.project.findMany({
-      where: { companyId: dbUser.companyId, clientId: { in: clientIds } },
-      select: { id: true },
-    });
-    projectIds = [
-      ...new Set([...projectIds, ...clientProjects.map((p) => p.id)]),
-    ];
-  }
-
-  const user = {
-    userId: dbUser.id,
-    companyId: dbUser.companyId,
-    role: dbUser.role,
-    companyWide: dbUser.companyWideAccess,
-    projectIds,
-    clientIds,
+  const base = {
+    superAdmin,
+    requestInfo,
+    res: res ?? null,
+    cookies,
+    inTransaction: false,
   };
 
-  const ability = defineAbilityFor(user);
-  return { prisma, user, ability, superAdmin, requestInfo, res: res ?? null, cookies };
+  if (!payload) {
+    return { prisma, user: null, ability: null, ...base };
+  }
+
+  // Without an HTTP response (tests, scripts) or with RLS off, use the plain
+  // client. The request-scoped transaction needs a response to know when to
+  // commit.
+  if (process.env.RLS_ENABLED !== 'true' || !res) {
+    const loaded = await loadUser(prisma, payload);
+    return {
+      prisma,
+      user: loaded?.user ?? null,
+      ability: loaded?.ability ?? null,
+      ...base,
+    };
+  }
+
+  // One transaction per request: the tenant is set, the role is restricted,
+  // and the transaction commits when the response finishes.
+  let ready!: (ctx: Context) => void;
+  const readyPromise = new Promise<Context>((resolve) => (ready = resolve));
+
+  void prisma
+    .$transaction(
+      async (tx) => {
+        await setTenant(tx, payload.companyId, payload.userId);
+        const loaded = await loadUser(tx, payload);
+        ready({
+          prisma: tx as unknown as typeof prisma,
+          user: loaded?.user ?? null,
+          ability: loaded?.ability ?? null,
+          superAdmin,
+          requestInfo,
+          res,
+          cookies,
+          inTransaction: true,
+        });
+
+        // Nothing else to do for an unknown user; the transaction can end.
+        if (!loaded) return;
+
+        await new Promise<void>((resolve) => {
+          if (res.writableEnded) return resolve();
+          res.on('finish', resolve);
+          res.on('close', resolve);
+        });
+      },
+      { timeout: 120_000, maxWait: 20_000 }
+    )
+    .catch((err) => {
+      console.error('tenant transaction failed:', err);
+      // Fail closed: no user and no ability, never a privileged fallback.
+      ready({
+        prisma,
+        user: null,
+        ability: null,
+        superAdmin,
+        requestInfo,
+        res,
+        cookies,
+        inTransaction: false,
+      });
+    });
+
+  return readyPromise;
 };

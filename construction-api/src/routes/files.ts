@@ -46,7 +46,7 @@ const permissionFor = (kind: FileKind) =>
 
 fileRoutes.post('/upload', uploadByKind, async (req, res) => {
   try {
-    const ctx = await buildContext({ req });
+    const ctx = await buildContext({ req, res });
     if (!ctx.user || !ctx.ability) {
       return res.status(401).json({ error: 'Please log in' });
     }
@@ -128,7 +128,7 @@ fileRoutes.post('/upload', uploadByKind, async (req, res) => {
 // Download: the same permission rules as reading the project
 fileRoutes.get('/download', async (req, res) => {
   try {
-    const ctx = await buildContext({ req });
+    const ctx = await buildContext({ req, res });
     if (!ctx.user || !ctx.ability) {
       return res.status(401).json({ error: 'Please log in' });
     }

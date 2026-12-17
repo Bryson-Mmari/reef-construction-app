@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
+import { withTx } from '../../lib/tenant.js';
 import { toDecimal } from '../../lib/money.js';
 import { moneyString, dateString, parseInput } from '../../lib/validate.js';
 import { notifyLater } from '../../notifications/notify.js';
@@ -84,7 +85,7 @@ export const projectResolvers = {
       });
       if (!client) throw new GraphQLError('Client not found');
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         const project = await tx.project.create({
           data: {
             companyId: user.companyId,

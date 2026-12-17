@@ -19,7 +19,7 @@ reportRoutes.use(
 
 reportRoutes.get('/project/:id/pdf', async (req, res) => {
   try {
-    const ctx = await buildContext({ req });
+    const ctx = await buildContext({ req, res });
     if (!ctx.user) return res.status(401).json({ error: 'Please log in' });
 
     const parse = (v: unknown) => {

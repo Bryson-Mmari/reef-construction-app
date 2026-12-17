@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput, dateString } from '../../lib/validate.js';
+import { withTx } from '../../lib/tenant.js';
 import { toDecimal } from '../../lib/money.js';
 
 const READERS = ['OWNER', 'ENGINEER', 'ACCOUNTANT'];
@@ -176,7 +177,7 @@ export const financeSettingsResolvers = {
         where: { id, companyId: user.companyId, isActive: true },
       });
       if (!target) throw new GraphQLError('Currency not found');
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         await tx.currency.updateMany({
           where: { companyId: user.companyId, isBase: true },
           data: { isBase: false },

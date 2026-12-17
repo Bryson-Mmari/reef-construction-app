@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
+import { withTx } from '../../lib/tenant.js';
 import { checkLocation } from '../../lib/locationCheck.js';
 import { assertFileInProject } from '../../storage/check.js';
 import { notifyLater } from '../../notifications/notify.js';
@@ -103,7 +104,7 @@ export const reportResolvers = {
         receivedAt,
       });
 
-      const report = await ctx.prisma.$transaction(async (tx) => {
+      const report = await withTx(ctx, async (tx) => {
         const report = await tx.progressReport.create({
           data: {
             companyId: project.companyId,
@@ -186,7 +187,7 @@ export const reportResolvers = {
         throw new GraphQLError('A note is required for this decision');
       }
 
-      const updated = await ctx.prisma.$transaction(async (tx) => {
+      const updated = await withTx(ctx, async (tx) => {
         const updated = await tx.progressReport.update({
           where: { id },
           data: {

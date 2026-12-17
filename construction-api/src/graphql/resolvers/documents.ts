@@ -6,6 +6,7 @@ import { subject } from '@casl/ability';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
+import { withTx } from '../../lib/tenant.js';
 import { assertFileInProject } from '../../storage/check.js';
 import { parseInput, dateString } from '../../lib/validate.js';
 import { storage } from '../../storage/index.js';
@@ -132,7 +133,7 @@ export const documentResolvers = {
       // point at a file someone else uploaded elsewhere.
       await assertFileInProject(data.fileUrl, project.companyId, project.id);
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         const previous = await tx.document.findFirst({
           where: {
             projectId: project.id,

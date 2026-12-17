@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput, moneyString } from '../../lib/validate.js';
+import { withTx } from '../../lib/tenant.js';
 import { toDecimal } from '../../lib/money.js';
 
 const ROLES = [
@@ -259,7 +260,7 @@ export const approvalResolvers = {
         _max: { version: true },
       });
 
-      const w = await ctx.prisma.$transaction(async (tx) => {
+      const w = await withTx(ctx, async (tx) => {
         await tx.approvalWorkflow.updateMany({
           where: { companyId: user.companyId, code: data.code },
           data: { isActive: false },
@@ -398,7 +399,7 @@ export const approvalResolvers = {
       const step = currentStepOf(request.workflow, request.currentStep);
       if (!step) throw new GraphQLError('The approval step no longer exists');
 
-      const r = await ctx.prisma.$transaction(async (tx) => {
+      const r = await withTx(ctx, async (tx) => {
         const claimed = await tx.approvalAssignee.updateMany({
           where: { id: mine.id, status: 'PENDING' },
           data: { status: data.approve ? 'APPROVED' : 'REJECTED' },
@@ -514,7 +515,7 @@ export const approvalResolvers = {
         throw new GraphQLError('The person who asked cannot approve their own request');
       }
 
-      const r = await ctx.prisma.$transaction(async (tx) => {
+      const r = await withTx(ctx, async (tx) => {
         const claimed = await tx.approvalAssignee.updateMany({
           where: { id: mine.id, status: 'PENDING' },
           data: { status: 'DELEGATED' },
@@ -571,7 +572,7 @@ export const approvalResolvers = {
       if (request.status !== 'PENDING') throw new GraphQLError('This request was already decided');
       if (request.requestedById !== user.userId && user.role !== 'OWNER') throw forbid();
 
-      const r = await ctx.prisma.$transaction(async (tx) => {
+      const r = await withTx(ctx, async (tx) => {
         await tx.approvalAssignee.updateMany({
           where: { requestId, status: 'PENDING' },
           data: { status: 'SKIPPED' },

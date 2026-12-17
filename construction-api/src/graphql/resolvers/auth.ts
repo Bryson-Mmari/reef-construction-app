@@ -10,6 +10,7 @@ import {
   passwordNeedsRehash,
 } from '../../lib/auth.js';
 import { normalizePhone, phoneVariants } from '../../lib/phone.js';
+import { withTx } from '../../lib/tenant.js';
 import { parseInput } from '../../lib/validate.js';
 import { generateTotpSecret, verifyTotp, otpauthUrl } from '../../lib/totp.js';
 import { appendCookies, authCookies, clearAuthCookies } from '../../lib/cookies.js';
@@ -107,7 +108,7 @@ export const authResolvers = {
       // A company is a new tenant, so its per-company phone unique index cannot
       // clash. The same phone may belong to people in different companies and
       // login tells them apart by password.
-      const user = await ctx.prisma.$transaction(async (tx) => {
+      const user = await withTx(ctx, async (tx) => {
         const company = await tx.company.create({
           data: { name: data.companyName, phone, email: data.email },
         });
@@ -425,7 +426,7 @@ export const authResolvers = {
         throw fail('First name and last name are required');
       }
 
-      const user = await ctx.prisma.$transaction(async (tx) => {
+      const user = await withTx(ctx, async (tx) => {
         // Claim one use first. Two people cannot spend the last use together.
         const claimed = await tx.invitation.updateMany({
           where: {
@@ -521,7 +522,7 @@ export const authResolvers = {
         throw fail('This code is invalid, expired, or not for your account');
       }
 
-      await ctx.prisma.$transaction(async (tx) => {
+      await withTx(ctx, async (tx) => {
         const claimed = await tx.invitation.updateMany({
           where: {
             id: invite.id,
