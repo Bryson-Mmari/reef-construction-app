@@ -1269,6 +1269,7 @@ export const typeDefs = `#graphql
 
   type JournalLine {
     id: ID!
+    entry: JournalEntry!
     account: Account!
     debit: String!
     credit: String!
@@ -1562,5 +1563,103 @@ export const typeDefs = `#graphql
     createSupplierInvoice(input: SupplierInvoiceInput!): SupplierInvoice!
     postSupplierInvoice(id: ID!): SupplierInvoice!
     paySupplier(input: SupplierPaymentInput!): SupplierPayment!
+  }
+
+  # ---------- Banking and mobile money ----------
+
+  enum BankAccountType {
+    BANK
+    MOBILE_MONEY
+    CASH
+  }
+
+  enum StatementLineStatus {
+    UNMATCHED
+    MATCHED
+    IGNORED
+  }
+
+  type BankAccount {
+    id: ID!
+    name: String!
+    type: BankAccountType!
+    provider: String
+    accountNo: String
+    isActive: Boolean!
+    createdAt: String!
+    glAccount: Account!
+  }
+
+  type BankStatementLine {
+    id: ID!
+    statementId: ID!
+    date: String!
+    description: String!
+    reference: String
+    debit: String!
+    credit: String!
+    status: StatementLineStatus!
+    createdAt: String!
+    matchedJournalLine: JournalLine
+  }
+
+  type BankAccountSummary {
+    glBalance: String!
+    statementBalance: String!
+    difference: String!
+    matchedCount: Int!
+    unmatchedCount: Int!
+    lastStatementAt: String
+  }
+
+  input BankAccountInput {
+    name: String!
+    type: BankAccountType
+    provider: String
+    accountNo: String
+    currencyId: ID
+    glAccountId: ID!
+  }
+
+  input StatementLineInput {
+    date: String!
+    description: String!
+    reference: String
+    debit: String
+    credit: String
+  }
+
+  input ImportStatementInput {
+    bankAccountId: ID!
+    periodStart: String
+    periodEnd: String
+    openingBalance: String
+    closingBalance: String
+    fileName: String
+    lines: [StatementLineInput!]!
+  }
+
+  input MatchStatementInput {
+    lineId: ID!
+    journalLineId: ID!
+  }
+
+  extend type Query {
+    bankAccounts: [BankAccount!]!
+    bankStatementLines(
+      accountId: ID!
+      status: StatementLineStatus
+      skip: Int
+      take: Int
+    ): [BankStatementLine!]!
+    bankAccountSummary(accountId: ID!): BankAccountSummary!
+  }
+
+  extend type Mutation {
+    createBankAccount(input: BankAccountInput!): BankAccount!
+    importStatement(input: ImportStatementInput!): ID!
+    matchStatementLine(input: MatchStatementInput!): BankStatementLine!
+    unmatchStatementLine(lineId: ID!): BankStatementLine!
+    autoMatchStatement(statementId: ID!): Int!
   }
 `;

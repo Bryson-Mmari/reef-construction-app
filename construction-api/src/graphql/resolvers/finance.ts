@@ -558,6 +558,8 @@ export const financeResolvers = {
   },
 
   JournalLine: {
+    entry: (l: any, _: unknown, ctx: Context) =>
+      ctx.prisma.journalEntry.findUniqueOrThrow({ where: { id: l.entryId } }),
     debit: (l: any) => l.debit.toString(),
     credit: (l: any) => l.credit.toString(),
     amountCurrency: (l: any) => l.amountCurrency?.toString() ?? null,

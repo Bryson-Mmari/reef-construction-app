@@ -148,6 +148,9 @@ model Company {
   supplierInvoices  SupplierInvoice[]
   receipts          Receipt[]
   supplierPayments  SupplierPayment[]
+  bankAccounts      BankAccount[]
+  bankStatements    BankStatement[]
+  bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
   taxRegistrations  TaxRegistration[]
   iamRoles          IamRole[]
@@ -645,6 +648,7 @@ model Account {
   lines    JournalLine[]
   customerInvoiceLines CustomerInvoiceLine[]
   supplierInvoiceLines SupplierInvoiceLine[]
+  bankAccounts BankAccount[] @relation("BankAccountGL")
 
   @@unique([companyId, code])
   @@index([companyId, type])
@@ -705,6 +709,7 @@ model JournalLine {
   entry   JournalEntry @relation(fields: [entryId], references: [id])
   account Account      @relation(fields: [accountId], references: [id])
   project Project?     @relation(fields: [projectId], references: [id])
+  statementLine BankStatementLine? @relation("StatementMatch")
 
   @@index([accountId, entryId])
   @@index([companyId, projectId])
@@ -724,6 +729,82 @@ model JournalSource {
   @@unique([sourceType, sourceId])
   @@index([companyId])
   @@map("fin_journal_source")
+}
+
+// ---------- Banking and mobile money ----------
+
+enum BankAccountType {
+  BANK
+  MOBILE_MONEY
+  CASH
+}
+
+enum StatementLineStatus {
+  UNMATCHED
+  MATCHED
+  IGNORED
+}
+
+model BankAccount {
+  id          String          @id @default(uuid())
+  companyId   String
+  name        String
+  type        BankAccountType @default(BANK)
+  provider    String?
+  accountNo   String?
+  currencyId  String?
+  glAccountId String
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+
+  company    Company           @relation(fields: [companyId], references: [id])
+  glAccount  Account           @relation("BankAccountGL", fields: [glAccountId], references: [id])
+  statements BankStatement[]
+
+  @@unique([companyId, glAccountId])
+  @@index([companyId])
+  @@map("fin_bank_account")
+}
+
+model BankStatement {
+  id             String   @id @default(uuid())
+  companyId      String
+  bankAccountId  String
+  periodStart    DateTime? @db.Date
+  periodEnd      DateTime? @db.Date
+  openingBalance Decimal  @default(0) @db.Decimal(19, 4)
+  closingBalance Decimal  @default(0) @db.Decimal(19, 4)
+  fileName       String?
+  createdById    String
+  createdAt      DateTime @default(now())
+
+  company Company             @relation(fields: [companyId], references: [id])
+  account BankAccount         @relation(fields: [bankAccountId], references: [id])
+  lines   BankStatementLine[]
+
+  @@index([companyId, bankAccountId])
+  @@map("fin_bank_statement")
+}
+
+model BankStatementLine {
+  id                    String              @id @default(uuid())
+  companyId             String
+  statementId           String
+  date                  DateTime            @db.Date
+  description           String
+  reference             String?
+  debit                 Decimal             @default(0) @db.Decimal(19, 4)
+  credit                Decimal             @default(0) @db.Decimal(19, 4)
+  matchedJournalLineId  String?             @unique
+  status                StatementLineStatus @default(UNMATCHED)
+  createdAt             DateTime            @default(now())
+
+  company   Company      @relation(fields: [companyId], references: [id])
+  statement BankStatement @relation(fields: [statementId], references: [id])
+  matched   JournalLine? @relation("StatementMatch", fields: [matchedJournalLineId], references: [id])
+
+  @@index([companyId, statementId])
+  @@map("fin_bank_statement_line")
 }
 
 // ---------- Receivables and payables ----------
