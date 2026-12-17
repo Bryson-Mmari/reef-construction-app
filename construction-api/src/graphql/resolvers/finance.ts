@@ -5,11 +5,11 @@ import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput, moneyString, dateString } from '../../lib/validate.js';
 import { toDecimal } from '../../lib/money.js';
 import { withTx } from '../../lib/tenant.js';
-import { nextNumber } from '../../lib/sequences.js';
 import { ensureChart } from '../../lib/accounts.js';
 import { recordActivity } from '../../lib/activity.js';
 import { page } from '../../lib/pagination.js';
 import { loadProject } from '../../lib/projectAccess.js';
+import { postEntry } from '../../lib/posting.js';
 
 const READERS = ['OWNER', 'ENGINEER', 'ACCOUNTANT'];
 const WRITERS = ['OWNER', 'ACCOUNTANT'];
@@ -395,10 +395,9 @@ export const financeResolvers = {
         const debit = toDecimal(l.debit ?? '0');
         const credit = toDecimal(l.credit ?? '0');
         if (debit.gt(0) === credit.gt(0)) {
-          throw new GraphQLError(
-            'Each line needs a debit or a credit, not both',
-            { extensions: { code: 'BAD_REQUEST' } }
-          );
+          throw new GraphQLError('Each line needs a debit or a credit, not both', {
+            extensions: { code: 'BAD_REQUEST' },
+          });
         }
         return {
           accountId: l.accountId,
@@ -408,14 +407,6 @@ export const financeResolvers = {
           description: l.description ?? null,
         };
       });
-
-      const totalDebit = lines.reduce((s, l) => s.add(l.debit), toDecimal(0));
-      const totalCredit = lines.reduce((s, l) => s.add(l.credit), toDecimal(0));
-      if (!totalDebit.eq(totalCredit) || totalDebit.lte(0)) {
-        throw new GraphQLError('The entry must balance and be above zero', {
-          extensions: { code: 'BAD_REQUEST' },
-        });
-      }
 
       const date = new Date(data.date);
       if (Number.isNaN(date.getTime())) {
@@ -430,26 +421,6 @@ export const financeResolvers = {
       }
 
       return withTx(ctx, async (tx) => {
-        const period = await tx.accountingPeriod.findFirst({
-          where: {
-            companyId: user.companyId,
-            startDate: { lte: date },
-            endDate: { gte: date },
-          },
-        });
-        if (!period) throw new GraphQLError('No accounting period for this date');
-        if (period.status !== 'OPEN') {
-          throw new GraphQLError('This accounting period is closed');
-        }
-
-        const accountIds = [...new Set(lines.map((l) => l.accountId))];
-        const accounts = await tx.account.findMany({
-          where: { id: { in: accountIds }, companyId: user.companyId, isActive: true },
-        });
-        if (accounts.length !== accountIds.length) {
-          throw new GraphQLError('An account is missing or inactive');
-        }
-
         const legalEntity = data.legalEntityId
           ? await tx.legalEntity.findFirst({
               where: { id: data.legalEntityId, companyId: user.companyId },
@@ -468,75 +439,31 @@ export const financeResolvers = {
               where: { companyId: user.companyId, isBase: true },
             });
 
-        const number = await nextNumber(
-          tx,
-          user.companyId,
-          'JOURNAL',
-          date.getFullYear(),
-          'JV-'
-        );
-
-        const entry = await tx.journalEntry.create({
-          data: {
-            companyId: user.companyId,
-            legalEntityId: legalEntity.id,
-            periodId: period.id,
-            currencyId: currency?.id ?? null,
-            number,
-            date,
-            description: data.description ?? null,
-            sourceType: data.sourceType ?? null,
-            sourceId: data.sourceId ?? null,
-            exchangeRate: data.exchangeRate ? toDecimal(data.exchangeRate) : toDecimal(1),
-            totalDebit,
-            totalCredit,
-            projectId: data.projectId ?? null,
-            lines: {
-              create: lines.map((l) => ({
-                companyId: user.companyId,
-                accountId: l.accountId,
-                // A line without its own project belongs to the entry's.
-                projectId: l.projectId ?? data.projectId ?? null,
-                debit: l.debit,
-                credit: l.credit,
-                description: l.description,
-              })),
-            },
-          },
+        const posted = await postEntry(tx, {
+          companyId: user.companyId,
+          userId: user.userId,
+          legalEntityId: legalEntity.id,
+          currencyId: currency?.id ?? null,
+          date,
+          description: data.description ?? null,
+          lines,
+          sourceType: data.sourceType ?? null,
+          sourceId: data.sourceId ?? null,
+          projectId: data.projectId ?? null,
+          exchangeRate: data.exchangeRate ? toDecimal(data.exchangeRate) : undefined,
         });
-
-        const posted = await tx.journalEntry.update({
-          where: { id: entry.id },
-          data: { status: 'POSTED', postedAt: new Date(), postedById: user.userId },
-        });
-
-        if (data.sourceType && data.sourceId) {
-          try {
-            await tx.journalSource.create({
-              data: {
-                companyId: user.companyId,
-                entryId: entry.id,
-                sourceType: data.sourceType,
-                sourceId: data.sourceId,
-              },
-            });
-          } catch (e: any) {
-            if (e?.code === 'P2002') {
-              throw new GraphQLError('This document was already posted', {
-                extensions: { code: 'CONFLICT' },
-              });
-            }
-            throw e;
-          }
-        }
 
         await recordActivity(ctx, {
           action: 'finance.journal.posted',
           entityType: 'JournalEntry',
-          entityId: entry.id,
+          entityId: posted.id,
           projectId: data.projectId ?? undefined,
           legalEntityId: legalEntity.id,
-          after: { number, totalDebit: totalDebit.toString(), totalCredit: totalCredit.toString() },
+          after: {
+            number: posted.number,
+            totalDebit: posted.totalDebit.toString(),
+            totalCredit: posted.totalCredit.toString(),
+          },
           reason: data.description ?? undefined,
         });
 
@@ -562,63 +489,33 @@ export const financeResolvers = {
       const date = data.date ? new Date(data.date) : original.date;
 
       return withTx(ctx, async (tx) => {
-        const period = await tx.accountingPeriod.findFirst({
-          where: {
-            companyId: user.companyId,
-            startDate: { lte: date },
-            endDate: { gte: date },
-          },
-        });
-        if (!period) throw new GraphQLError('No accounting period for today');
-        if (period.status !== 'OPEN') {
-          throw new GraphQLError('This accounting period is closed');
-        }
+        const legalEntityId =
+          original.legalEntityId ??
+          (
+            await tx.legalEntity.findFirst({
+              where: { companyId: user.companyId },
+              orderBy: { createdAt: 'asc' },
+            })
+          )?.id;
+        if (!legalEntityId) throw new GraphQLError('Create a legal entity first');
 
-        const number = await nextNumber(
-          tx,
-          user.companyId,
-          'JOURNAL',
-          date.getFullYear(),
-          'JV-'
-        );
-
-        const reversal = await tx.journalEntry.create({
-          data: {
-            companyId: user.companyId,
-            legalEntityId: original.legalEntityId,
-            periodId: period.id,
-            currencyId: original.currencyId,
-            number,
-            date,
-            description: `Reversal of ${original.number}: ${data.reason}`,
-            status: 'POSTED',
-            exchangeRate: original.exchangeRate,
-            totalDebit: original.totalCredit,
-            totalCredit: original.totalDebit,
-            postedAt: new Date(),
-            postedById: user.userId,
-            reversalOfId: original.id,
-            projectId: original.projectId,
-            lines: {
-              create: original.lines.map((l) => ({
-                companyId: user.companyId,
-                accountId: l.accountId,
-                projectId: l.projectId,
-                debit: l.credit,
-                credit: l.debit,
-                description: `Reversal: ${l.description ?? original.number}`,
-              })),
-            },
-          },
-        });
-
-        await tx.journalSource.create({
-          data: {
-            companyId: user.companyId,
-            entryId: reversal.id,
-            sourceType: 'REVERSAL',
-            sourceId: original.id,
-          },
+        const reversal = await postEntry(tx, {
+          companyId: user.companyId,
+          userId: user.userId,
+          legalEntityId,
+          currencyId: original.currencyId,
+          date,
+          description: `Reversal of ${original.number}: ${data.reason}`,
+          sourceType: 'REVERSAL',
+          sourceId: original.id,
+          projectId: original.projectId,
+          lines: original.lines.map((l) => ({
+            accountId: l.accountId,
+            projectId: l.projectId,
+            debit: l.credit,
+            credit: l.debit,
+            description: `Reversal: ${l.description ?? original.number}`,
+          })),
         });
 
         await tx.journalEntry.update({
@@ -631,9 +528,9 @@ export const financeResolvers = {
           entityType: 'JournalEntry',
           entityId: original.id,
           projectId: original.projectId ?? undefined,
-          legalEntityId: original.legalEntityId ?? undefined,
+          legalEntityId,
           before: { status: 'POSTED' },
-          after: { status: 'REVERSED', reversalId: reversal.id, reversalNumber: number },
+          after: { status: 'REVERSED', reversalId: reversal.id, reversalNumber: reversal.number },
           reason: data.reason,
         });
 

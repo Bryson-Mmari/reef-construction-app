@@ -1,0 +1,257 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { gql } from './helpers/server.js';
+import {
+  makeCompany,
+  makeUser,
+  makeClient,
+  makeProject,
+} from './helpers/factory.js';
+import { prisma } from '../src/lib/prisma.js';
+import { toDecimal } from '../src/lib/money.js';
+
+let ctx: any;
+let accounts: Record<string, string> = {};
+
+beforeAll(async () => {
+  const company = await makeCompany('Invoices Co');
+  const other = await makeCompany('Other Invoices Co');
+  const owner = await makeUser(company.id, 'OWNER');
+  const accountant = await makeUser(company.id, 'ACCOUNTANT');
+  const engineer = await makeUser(company.id, 'ENGINEER');
+  const otherOwner = await makeUser(other.id, 'OWNER');
+  const client = await makeClient(company.id, 'Client Co');
+  const supplier = await makeClient(company.id, 'Supplier Co');
+  const project = await makeProject(company.id, client.id);
+
+  await prisma.legalEntity.create({
+    data: { companyId: company.id, name: 'Invoices HQ', code: 'HQ' },
+  });
+  const year = await prisma.fiscalYear.create({
+    data: {
+      companyId: company.id,
+      name: '2027',
+      startDate: new Date('2027-01-01'),
+      endDate: new Date('2027-12-31'),
+    },
+  });
+  await prisma.accountingPeriod.create({
+    data: {
+      companyId: company.id,
+      fiscalYearId: year.id,
+      number: 1,
+      startDate: new Date('2027-01-01'),
+      endDate: new Date('2027-12-31'),
+    },
+  });
+  await prisma.currency.create({
+    data: { companyId: company.id, code: 'TZS', name: 'Tanzanian Shilling', isBase: true },
+  });
+
+  ctx = { company, other, owner, accountant, engineer, otherOwner, client, supplier, project };
+
+  const chart = await gql(`query { accounts(take: 100) { id code } }`, {}, owner);
+  for (const a of chart.data!.accounts) accounts[a.code] = a.id;
+});
+
+const createCustomer = () =>
+  gql(
+    `mutation($input: CustomerInvoiceInput!) {
+      createCustomerInvoice(input: $input) { id number total status }
+    }`,
+    {
+      input: {
+        clientId: ctx.client.id,
+        projectId: ctx.project.id,
+        invoiceDate: '2027-02-10',
+        taxAmount: '180',
+        retentionAmount: '100',
+        advanceRecovery: '50',
+        lines: [
+          {
+            accountId: accounts['4000'],
+            description: 'Certified work',
+            quantity: '2',
+            unitPrice: '500',
+          },
+        ],
+      },
+    },
+    ctx.owner
+  );
+
+const createSupplier = () =>
+  gql(
+    `mutation($input: SupplierInvoiceInput!) {
+      createSupplierInvoice(input: $input) { id internalNumber total status }
+    }`,
+    {
+      input: {
+        supplierId: ctx.supplier.id,
+        projectId: ctx.project.id,
+        number: 'SUP-001',
+        invoiceDate: '2027-02-11',
+        taxAmount: '126',
+        lines: [
+          {
+            accountId: accounts['5000'],
+            description: 'Cement',
+            quantity: '7',
+            unitPrice: '100',
+          },
+        ],
+      },
+    },
+    ctx.owner
+  );
+
+describe('customer invoices and receipts', () => {
+  let invoice: any;
+
+  it('creates a customer invoice with retention and advance', async () => {
+    const res = await createCustomer();
+    expect(res.errors).toBeUndefined();
+    invoice = res.data!.createCustomerInvoice;
+    // 1000 + 180 - 100 - 50
+    expect(invoice.total).toBe('1030');
+    expect(invoice.status).toBe('DRAFT');
+  });
+
+  it('only a money role can create one', async () => {
+    const res = await gql(
+      `mutation($input: CustomerInvoiceInput!) { createCustomerInvoice(input: $input) { id } }`,
+      { input: { clientId: ctx.client.id, invoiceDate: '2027-02-10', lines: [{ accountId: accounts['4000'], description: 'x', quantity: '1', unitPrice: '1' }] } },
+      ctx.engineer
+    );
+    expect(res.errors?.[0].code).toBe('FORBIDDEN');
+  });
+
+  it('posts the invoice into the ledger', async () => {
+    const res = await gql(
+      `mutation($id: ID!) { postCustomerInvoice(id: $id) { id status } }`,
+      { id: invoice.id },
+      ctx.owner
+    );
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.postCustomerInvoice.status).toBe('POSTED');
+
+    const row = await prisma.customerInvoice.findUniqueOrThrow({ where: { id: invoice.id } });
+    const entry = await prisma.journalEntry.findUniqueOrThrow({
+      where: { id: row.journalEntryId! },
+      include: { lines: true },
+    });
+    const debit = entry.lines.reduce((s, l) => s.add(l.debit), toDecimal(0));
+    const credit = entry.lines.reduce((s, l) => s.add(l.credit), toDecimal(0));
+    expect(debit.toString()).toBe(credit.toString());
+
+    const again = await gql(
+      `mutation($id: ID!) { postCustomerInvoice(id: $id) { id } }`,
+      { id: invoice.id },
+      ctx.owner
+    );
+    expect(again.errors).toBeDefined();
+  });
+
+  it('records partial then full receipts', async () => {
+    const first = await gql(
+      `mutation($input: ReceiptInput!) { recordReceipt(input: $input) { id number } }`,
+      {
+        input: {
+          invoiceId: invoice.id,
+          cashAccountId: accounts['1000'],
+          date: '2027-02-12',
+          amount: '500',
+          method: 'MOBILE_MONEY',
+        },
+      },
+      ctx.accountant
+    );
+    expect(first.errors).toBeUndefined();
+
+    let row = await prisma.customerInvoice.findUniqueOrThrow({ where: { id: invoice.id } });
+    expect(row.paidAmount.toString()).toBe('500');
+    expect(row.status).toBe('PARTIALLY_PAID');
+
+    const rest = await gql(
+      `mutation($input: ReceiptInput!) { recordReceipt(input: $input) { id } }`,
+      {
+        input: {
+          invoiceId: invoice.id,
+          cashAccountId: accounts['1000'],
+          date: '2027-02-13',
+          amount: '530',
+        },
+      },
+      ctx.accountant
+    );
+    expect(rest.errors).toBeUndefined();
+
+    row = await prisma.customerInvoice.findUniqueOrThrow({ where: { id: invoice.id } });
+    expect(row.paidAmount.toString()).toBe('1030');
+    expect(row.status).toBe('PAID');
+  });
+
+  it('refuses an overpayment', async () => {
+    const res = await gql(
+      `mutation($input: ReceiptInput!) { recordReceipt(input: $input) { id } }`,
+      {
+        input: {
+          invoiceId: invoice.id,
+          cashAccountId: accounts['1000'],
+          date: '2027-02-14',
+          amount: '1',
+        },
+      },
+      ctx.accountant
+    );
+    expect(res.errors).toBeDefined();
+  });
+
+  it('is tenant isolated', async () => {
+    const res = await gql(`query { customerInvoices { id } }`, {}, ctx.otherOwner);
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.customerInvoices).toHaveLength(0);
+  });
+});
+
+describe('supplier invoices and payments', () => {
+  let bill: any;
+
+  it('creates and posts a supplier invoice', async () => {
+    const created = await createSupplier();
+    expect(created.errors).toBeUndefined();
+    bill = created.data!.createSupplierInvoice;
+    expect(bill.total).toBe('826');
+
+    const posted = await gql(
+      `mutation($id: ID!) { postSupplierInvoice(id: $id) { id status } }`,
+      { id: bill.id },
+      ctx.owner
+    );
+    expect(posted.errors).toBeUndefined();
+    expect(posted.data!.postSupplierInvoice.status).toBe('POSTED');
+  });
+
+  it('pays it in two parts', async () => {
+    const pay = (amount: string) =>
+      gql(
+        `mutation($input: SupplierPaymentInput!) { paySupplier(input: $input) { id number } }`,
+        {
+          input: {
+            invoiceId: bill.id,
+            cashAccountId: accounts['1010'],
+            date: '2027-02-15',
+            amount,
+          },
+        },
+        ctx.accountant
+      );
+
+    expect((await pay('300')).errors).toBeUndefined();
+    let row = await prisma.supplierInvoice.findUniqueOrThrow({ where: { id: bill.id } });
+    expect(row.status).toBe('PARTIALLY_PAID');
+
+    expect((await pay('526')).errors).toBeUndefined();
+    row = await prisma.supplierInvoice.findUniqueOrThrow({ where: { id: bill.id } });
+    expect(row.status).toBe('PAID');
+  });
+});

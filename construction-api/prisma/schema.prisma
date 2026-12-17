@@ -144,6 +144,10 @@ model Company {
   journalEntries    JournalEntry[]
   journalLines      JournalLine[]
   journalSources    JournalSource[]
+  customerInvoices  CustomerInvoice[]
+  supplierInvoices  SupplierInvoice[]
+  receipts          Receipt[]
+  supplierPayments  SupplierPayment[]
   taxProfiles       TaxProfile[]
   taxRegistrations  TaxRegistration[]
   iamRoles          IamRole[]
@@ -191,6 +195,10 @@ model User {
 
   roleAssignments IamRoleAssignment[]
   resetCodes      ResetCode[]
+  customerInvoicesCreated CustomerInvoice[] @relation("CustomerInvoiceCreator")
+  supplierInvoicesCreated SupplierInvoice[] @relation("SupplierInvoiceCreator")
+  receiptsCreated         Receipt[]          @relation("ReceiptCreator")
+  supplierPaymentsCreated SupplierPayment[]  @relation("SupplierPaymentCreator")
 
   @@unique([companyId, email])
   @@unique([companyId, phone])
@@ -635,6 +643,8 @@ model Account {
   parent   Account? @relation("AccountTree", fields: [parentId], references: [id])
   children Account[] @relation("AccountTree")
   lines    JournalLine[]
+  customerInvoiceLines CustomerInvoiceLine[]
+  supplierInvoiceLines SupplierInvoiceLine[]
 
   @@unique([companyId, code])
   @@index([companyId, type])
@@ -714,6 +724,178 @@ model JournalSource {
   @@unique([sourceType, sourceId])
   @@index([companyId])
   @@map("fin_journal_source")
+}
+
+// ---------- Receivables and payables ----------
+
+enum InvoiceStatus {
+  DRAFT
+  POSTED
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK
+  MOBILE_MONEY
+  OTHER
+}
+
+model CustomerInvoice {
+  id               String        @id @default(uuid())
+  companyId        String
+  legalEntityId    String?
+  clientId         String
+  projectId        String?
+  number           String
+  description      String?
+  invoiceDate      DateTime      @db.Date
+  dueDate          DateTime?     @db.Date
+  currencyId       String?
+  exchangeRate     Decimal       @default(1) @db.Decimal(19, 8)
+  subtotal         Decimal       @db.Decimal(19, 4)
+  taxAmount        Decimal       @default(0) @db.Decimal(19, 4)
+  retentionAmount  Decimal       @default(0) @db.Decimal(19, 4)
+  advanceRecovery  Decimal       @default(0) @db.Decimal(19, 4)
+  total            Decimal       @db.Decimal(19, 4)
+  paidAmount       Decimal       @default(0) @db.Decimal(19, 4)
+  status           InvoiceStatus @default(DRAFT)
+  journalEntryId   String?
+  createdById      String
+  createdAt        DateTime      @default(now())
+
+  company   Company               @relation(fields: [companyId], references: [id])
+  client    Client                @relation(fields: [clientId], references: [id])
+  project   Project?              @relation(fields: [projectId], references: [id])
+  createdBy User                  @relation("CustomerInvoiceCreator", fields: [createdById], references: [id])
+  lines     CustomerInvoiceLine[]
+  receipts  Receipt[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@index([companyId, clientId])
+  @@map("fin_customer_invoice")
+}
+
+model CustomerInvoiceLine {
+  id          String  @id @default(uuid())
+  companyId   String
+  invoiceId   String
+  accountId   String
+  description String
+  quantity    Decimal @db.Decimal(20, 6)
+  unitPrice   Decimal @db.Decimal(19, 4)
+  amount      Decimal @db.Decimal(19, 4)
+
+  invoice CustomerInvoice @relation(fields: [invoiceId], references: [id])
+  account Account         @relation(fields: [accountId], references: [id])
+
+  @@index([invoiceId])
+  @@map("fin_customer_invoice_line")
+}
+
+model Receipt {
+  id            String        @id @default(uuid())
+  companyId     String
+  clientId      String
+  invoiceId     String?
+  cashAccountId String
+  number        String
+  date          DateTime      @db.Date
+  amount        Decimal       @db.Decimal(19, 4)
+  method        PaymentMethod @default(BANK)
+  reference     String?
+  journalEntryId String?
+  createdById   String
+  createdAt     DateTime      @default(now())
+
+  company   Company          @relation(fields: [companyId], references: [id])
+  client    Client           @relation(fields: [clientId], references: [id])
+  invoice   CustomerInvoice? @relation(fields: [invoiceId], references: [id])
+  createdBy User             @relation("ReceiptCreator", fields: [createdById], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, clientId])
+  @@map("fin_receipt")
+}
+
+model SupplierInvoice {
+  id               String        @id @default(uuid())
+  companyId        String
+  legalEntityId    String?
+  supplierId       String
+  projectId        String?
+  number           String
+  internalNumber   String
+  description      String?
+  invoiceDate      DateTime      @db.Date
+  dueDate          DateTime?     @db.Date
+  currencyId       String?
+  exchangeRate     Decimal       @default(1) @db.Decimal(19, 8)
+  subtotal         Decimal       @db.Decimal(19, 4)
+  taxAmount        Decimal       @default(0) @db.Decimal(19, 4)
+  total            Decimal       @db.Decimal(19, 4)
+  paidAmount       Decimal       @default(0) @db.Decimal(19, 4)
+  status           InvoiceStatus @default(DRAFT)
+  journalEntryId   String?
+  createdById      String
+  createdAt        DateTime      @default(now())
+
+  company    Company               @relation(fields: [companyId], references: [id])
+  supplier   Client                @relation(fields: [supplierId], references: [id])
+  project    Project?              @relation(fields: [projectId], references: [id])
+  createdBy  User                  @relation("SupplierInvoiceCreator", fields: [createdById], references: [id])
+  lines      SupplierInvoiceLine[]
+  payments   SupplierPayment[]
+
+  @@unique([companyId, internalNumber])
+  @@index([companyId, status])
+  @@index([companyId, supplierId])
+  @@map("fin_supplier_invoice")
+}
+
+model SupplierInvoiceLine {
+  id          String  @id @default(uuid())
+  companyId   String
+  invoiceId   String
+  accountId   String
+  description String
+  quantity    Decimal @db.Decimal(20, 6)
+  unitPrice   Decimal @db.Decimal(19, 4)
+  amount      Decimal @db.Decimal(19, 4)
+
+  invoice SupplierInvoice @relation(fields: [invoiceId], references: [id])
+  account Account         @relation(fields: [accountId], references: [id])
+
+  @@index([invoiceId])
+  @@map("fin_supplier_invoice_line")
+}
+
+model SupplierPayment {
+  id             String        @id @default(uuid())
+  companyId      String
+  supplierId     String
+  invoiceId      String?
+  cashAccountId  String
+  number         String
+  date           DateTime      @db.Date
+  amount         Decimal       @db.Decimal(19, 4)
+  method         PaymentMethod @default(BANK)
+  reference      String?
+  journalEntryId String?
+  createdById    String
+  createdAt      DateTime      @default(now())
+
+  company  Company         @relation(fields: [companyId], references: [id])
+  supplier Client          @relation(fields: [supplierId], references: [id])
+  invoice  SupplierInvoice? @relation(fields: [invoiceId], references: [id])
+  createdBy User           @relation("SupplierPaymentCreator", fields: [createdById], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, supplierId])
+  @@map("fin_supplier_payment")
 }
 
 // ---------- Approval engine ----------
@@ -882,10 +1064,14 @@ model Client {
   address   String?
   createdAt DateTime   @default(now())
 
-  company     Company      @relation(fields: [companyId], references: [id])
-  projects    Project[]
-  userLinks   ClientUser[]
-  invitations Invitation[]
+  company       Company           @relation(fields: [companyId], references: [id])
+  projects      Project[]
+  userLinks     ClientUser[]
+  invitations   Invitation[]
+  customerInvoices CustomerInvoice[]
+  supplierInvoices SupplierInvoice[]
+  receipts      Receipt[]
+  supplierPayments SupplierPayment[]
 
   @@index([companyId])
 }
@@ -946,6 +1132,8 @@ model Project {
   invitations Invitation[]
   journalEntries JournalEntry[]
   journalLines JournalLine[]
+  customerInvoices CustomerInvoice[]
+  supplierInvoices SupplierInvoice[]
 
   @@index([companyId])
   @@index([clientId])

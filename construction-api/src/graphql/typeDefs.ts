@@ -1399,4 +1399,168 @@ export const typeDefs = `#graphql
     postJournalEntry(input: PostJournalEntryInput!): JournalEntry!
     reverseJournalEntry(id: ID!, reason: String!, date: String): JournalEntry!
   }
+
+  # ---------- Receivables and payables ----------
+
+  enum InvoiceStatus {
+    DRAFT
+    POSTED
+    PARTIALLY_PAID
+    PAID
+    CANCELLED
+  }
+
+  enum PaymentMethod {
+    CASH
+    BANK
+    MOBILE_MONEY
+    OTHER
+  }
+
+  type CustomerInvoiceLine {
+    id: ID!
+    description: String!
+    quantity: String!
+    unitPrice: String!
+    amount: String!
+    account: Account!
+  }
+
+  type CustomerInvoice {
+    id: ID!
+    number: String!
+    description: String
+    invoiceDate: String!
+    dueDate: String
+    status: InvoiceStatus!
+    subtotal: String!
+    taxAmount: String!
+    retentionAmount: String!
+    advanceRecovery: String!
+    total: String!
+    paidAmount: String!
+    createdAt: String!
+    client: Client!
+    project: Project
+    lines: [CustomerInvoiceLine!]!
+  }
+
+  type SupplierInvoiceLine {
+    id: ID!
+    description: String!
+    quantity: String!
+    unitPrice: String!
+    amount: String!
+    account: Account!
+  }
+
+  type SupplierInvoice {
+    id: ID!
+    number: String!
+    internalNumber: String!
+    description: String
+    invoiceDate: String!
+    dueDate: String
+    status: InvoiceStatus!
+    subtotal: String!
+    taxAmount: String!
+    total: String!
+    paidAmount: String!
+    createdAt: String!
+    supplier: Client!
+    project: Project
+    lines: [SupplierInvoiceLine!]!
+  }
+
+  type Receipt {
+    id: ID!
+    number: String!
+    date: String!
+    amount: String!
+    method: PaymentMethod!
+    reference: String
+    createdAt: String!
+    client: Client!
+    invoice: CustomerInvoice
+  }
+
+  type SupplierPayment {
+    id: ID!
+    number: String!
+    date: String!
+    amount: String!
+    method: PaymentMethod!
+    reference: String
+    createdAt: String!
+    supplier: Client!
+    invoice: SupplierInvoice
+  }
+
+  input InvoiceLineInput {
+    accountId: ID!
+    description: String!
+    quantity: String!
+    unitPrice: String!
+  }
+
+  input CustomerInvoiceInput {
+    clientId: ID!
+    projectId: ID
+    description: String
+    invoiceDate: String!
+    dueDate: String
+    taxAmount: String
+    retentionAmount: String
+    advanceRecovery: String
+    currencyId: ID
+    lines: [InvoiceLineInput!]!
+  }
+
+  input SupplierInvoiceInput {
+    supplierId: ID!
+    projectId: ID
+    number: String!
+    description: String
+    invoiceDate: String!
+    dueDate: String
+    taxAmount: String
+    currencyId: ID
+    lines: [InvoiceLineInput!]!
+  }
+
+  input ReceiptInput {
+    clientId: ID
+    invoiceId: ID
+    cashAccountId: ID!
+    date: String!
+    amount: String!
+    method: PaymentMethod
+    reference: String
+  }
+
+  input SupplierPaymentInput {
+    supplierId: ID
+    invoiceId: ID
+    cashAccountId: ID!
+    date: String!
+    amount: String!
+    method: PaymentMethod
+    reference: String
+  }
+
+  extend type Query {
+    customerInvoices(projectId: ID, skip: Int, take: Int): [CustomerInvoice!]!
+    supplierInvoices(projectId: ID, skip: Int, take: Int): [SupplierInvoice!]!
+    receipts(skip: Int, take: Int): [Receipt!]!
+    supplierPayments(skip: Int, take: Int): [SupplierPayment!]!
+  }
+
+  extend type Mutation {
+    createCustomerInvoice(input: CustomerInvoiceInput!): CustomerInvoice!
+    postCustomerInvoice(id: ID!): CustomerInvoice!
+    recordReceipt(input: ReceiptInput!): Receipt!
+    createSupplierInvoice(input: SupplierInvoiceInput!): SupplierInvoice!
+    postSupplierInvoice(id: ID!): SupplierInvoice!
+    paySupplier(input: SupplierPaymentInput!): SupplierPayment!
+  }
 `;
