@@ -5,6 +5,7 @@ import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
 import { withTx } from '../../lib/tenant.js';
+import { recordActivity } from '../../lib/activity.js';
 import { toDecimal } from '../../lib/money.js';
 import { parseInput, moneyString } from '../../lib/validate.js';
 
@@ -235,6 +236,15 @@ export const budgetResolvers = {
         const updated = await tx.budgetLine.update({
           where: { id: line.id },
           data: { plannedAmount: amount },
+        });
+        await recordActivity(ctx, {
+          action: 'budget.line.changed',
+          entityType: 'BudgetLine',
+          entityId: line.id,
+          projectId: project.id,
+          before: { plannedAmount: line.plannedAmount.toString() },
+          after: { plannedAmount: amount.toString() },
+          reason: data.reason,
         });
         const spentAgg = await tx.expense.aggregate({
           where: { budgetLineId: line.id },

@@ -1112,6 +1112,51 @@ model StoredFile {
   @@index([companyId, projectId])
 }
 
+// ---------- Outbox and activity ----------
+// The outbox makes side effects durable and safe with several API instances.
+// Activity is the business timeline, separate from the platform AuditLog.
+
+model OutboxEvent {
+  id          String    @id @default(uuid())
+  companyId   String?
+  type        String
+  payload     Json
+  status      String    @default("PENDING") // PENDING, PROCESSING, DONE, FAILED
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now())
+  lockedAt    DateTime?
+  lastError   String?
+  createdAt   DateTime  @default(now())
+  processedAt DateTime?
+
+  @@index([status, availableAt])
+  @@map("outbox_event")
+}
+
+model ActivityEvent {
+  id                 String   @id @default(uuid())
+  companyId          String
+  actorId            String?
+  actingRole         String?
+  legalEntityId      String?
+  branchId           String?
+  departmentId       String?
+  projectId          String?
+  action             String
+  entityType         String
+  entityId           String
+  before             Json?
+  after              Json?
+  reason             String?
+  approvalRequestId  String?
+  correlationId      String?
+  createdAt          DateTime @default(now())
+
+  @@index([companyId, entityType, entityId, createdAt])
+  @@index([companyId, createdAt])
+  @@map("col_activity_event")
+}
+
 // ---------- Notifications ----------
 
 model Notification {

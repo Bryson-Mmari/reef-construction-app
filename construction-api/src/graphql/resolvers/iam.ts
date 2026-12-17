@@ -4,6 +4,7 @@ import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput, moneyString, dateString } from '../../lib/validate.js';
 import { ensureRoles } from '../../lib/iam.js';
+import { recordActivity } from '../../lib/activity.js';
 
 const roleInput = z.object({
   code: z.string().regex(/^[A-Za-z0-9_]{2,30}$/, 'letters, numbers and _ only'),
@@ -161,7 +162,7 @@ export const iamResolvers = {
       }
 
       try {
-        return await ctx.prisma.iamRoleAssignment.create({
+        const created = await ctx.prisma.iamRoleAssignment.create({
           data: {
             companyId: user.companyId,
             userId: data.userId,
@@ -177,6 +178,18 @@ export const iamResolvers = {
           },
           include: { role: true, user: true },
         });
+        await recordActivity(ctx, {
+          action: 'iam.role.assigned',
+          entityType: 'IamRoleAssignment',
+          entityId: created.id,
+          after: {
+            userId: data.userId,
+            role: role.code,
+            scopeType: data.scopeType,
+            scopeId: data.scopeId,
+          },
+        });
+        return created;
       } catch (e: any) {
         if (e?.code === 'P2002') {
           throw new GraphQLError('This person already has that role in this scope', {
@@ -223,10 +236,24 @@ export const iamResolvers = {
     revokeRole: async (_: unknown, { id }: any, ctx: Context) => {
       const user = owner(ctx);
       if (!id) throw new GraphQLError('An id is required');
-      const res = await ctx.prisma.iamRoleAssignment.deleteMany({
+      const existing = await ctx.prisma.iamRoleAssignment.findFirst({
         where: { id, companyId: user.companyId },
+        include: { role: true },
       });
-      return res.count > 0;
+      if (!existing) return false;
+      await ctx.prisma.iamRoleAssignment.delete({ where: { id } });
+      await recordActivity(ctx, {
+        action: 'iam.role.revoked',
+        entityType: 'IamRoleAssignment',
+        entityId: id,
+        before: {
+          userId: existing.userId,
+          role: existing.role.code,
+          scopeType: existing.scopeType,
+          scopeId: existing.scopeId,
+        },
+      });
+      return true;
     },
   },
 

@@ -9,6 +9,7 @@ import { loadProject } from '../../lib/projectAccess.js';
 import { withTx } from '../../lib/tenant.js';
 import { assertFileInProject } from '../../storage/check.js';
 import { parseInput, dateString } from '../../lib/validate.js';
+import { recordActivity } from '../../lib/activity.js';
 import { storage } from '../../storage/index.js';
 import { loadReportData } from '../../reports/loadReportData.js';
 import { buildPdf } from '../../reports/buildPdf.js';
@@ -228,6 +229,15 @@ export const documentResolvers = {
           signedById: status === 'SIGNED' ? user.userId : null,
           signedNote: status === 'SIGNED' ? (note?.trim() || null) : null,
         },
+      });
+      await recordActivity(ctx, {
+        action: 'document.status.changed',
+        entityType: 'Document',
+        entityId: id,
+        projectId: project.id,
+        before: { status: doc.status },
+        after: { status },
+        reason: note?.trim() || undefined,
       });
 
       if (status === 'SENT') {

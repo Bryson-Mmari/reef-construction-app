@@ -9,6 +9,7 @@ import { checkLocation } from '../../lib/locationCheck.js';
 import { assertFileInProject } from '../../storage/check.js';
 import { notifyLater } from '../../notifications/notify.js';
 import { parseInput } from '../../lib/validate.js';
+import { recordActivity } from '../../lib/activity.js';
 import {
   projectStaff,
   companyOwners,
@@ -205,6 +206,16 @@ export const reportResolvers = {
           });
         }
         return updated;
+      });
+
+      await recordActivity(ctx, {
+        action: 'report.reviewed',
+        entityType: 'ProgressReport',
+        entityId: id,
+        projectId: report.projectId,
+        before: { status: report.status },
+        after: { status: approve ? 'APPROVED' : 'REJECTED' },
+        reason: note?.trim() || undefined,
       });
 
       notifyLater({

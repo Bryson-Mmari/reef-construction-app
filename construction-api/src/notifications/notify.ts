@@ -1,5 +1,6 @@
 import { NotificationType } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { enqueueLater } from '../lib/outbox.js';
 import { sendPush } from './push.js';
 
 export type NotifyInput = {
@@ -66,7 +67,8 @@ export const notify = async (input: NotifyInput) => {
   }
 };
 
-// Calls notify without waiting, so the user's request returns faster
+// Queues the notification in the outbox; the worker delivers it, so a
+// failed push is retried and several API instances do not duplicate it.
 export const notifyLater = (input: NotifyInput) => {
-  void notify(input);
+  enqueueLater('NOTIFY', input, input.companyId);
 };

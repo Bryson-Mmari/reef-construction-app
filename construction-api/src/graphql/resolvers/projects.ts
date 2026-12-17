@@ -8,6 +8,7 @@ import { loadProject } from '../../lib/projectAccess.js';
 import { withTx } from '../../lib/tenant.js';
 import { toDecimal } from '../../lib/money.js';
 import { moneyString, dateString, parseInput } from '../../lib/validate.js';
+import { recordActivity } from '../../lib/activity.js';
 import { notifyLater } from '../../notifications/notify.js';
 import {
   projectClientUsers,
@@ -184,6 +185,15 @@ export const projectResolvers = {
         ...(await projectClientUsers(project.id)),
         ...(await companyOwners(project.companyId)),
       ];
+      await recordActivity(ctx, {
+        action: 'project.phase.changed',
+        entityType: 'Project',
+        entityId: project.id,
+        projectId: project.id,
+        before: { phase: project.phase },
+        after: { phase },
+      });
+
       notifyLater({
         companyId: project.companyId,
         userIds: audience,
