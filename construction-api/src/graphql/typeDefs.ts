@@ -905,4 +905,118 @@ export const typeDefs = `#graphql
     delegateApproval(input: DelegateApprovalInput!): ApprovalRequest!
     cancelApproval(requestId: ID!): ApprovalRequest!
   }
+
+  # ---------- Finance foundation ----------
+
+  enum AccountingPeriodStatus {
+    OPEN
+    CLOSED
+    LOCKED
+  }
+
+  type Currency {
+    id: ID!
+    code: String!
+    name: String!
+    symbol: String
+    decimals: Int!
+    isBase: Boolean!
+    isActive: Boolean!
+  }
+
+  type ExchangeRate {
+    id: ID!
+    from: Currency!
+    to: Currency!
+    rate: String!
+    effectiveDate: String!
+    source: String
+    createdAt: String!
+  }
+
+  type AccountingPeriod {
+    id: ID!
+    number: Int!
+    startDate: String!
+    endDate: String!
+    status: AccountingPeriodStatus!
+  }
+
+  type FiscalYear {
+    id: ID!
+    name: String!
+    startDate: String!
+    endDate: String!
+    periods: [AccountingPeriod!]!
+    createdAt: String!
+  }
+
+  type Sequence {
+    id: ID!
+    key: String!
+    year: Int!
+    prefix: String!
+    padding: Int!
+    nextNumber: Int!
+  }
+
+  input CurrencyInput {
+    code: String!
+    name: String!
+    symbol: String
+    decimals: Int
+  }
+
+  input CurrencyUpdateInput {
+    name: String
+    symbol: String
+    decimals: Int
+    isActive: Boolean
+  }
+
+  input ExchangeRateInput {
+    fromCurrencyId: ID!
+    toCurrencyId: ID!
+    rate: String!
+    effectiveDate: String!
+    source: String
+  }
+
+  input FiscalYearInput {
+    name: String!
+    startDate: String!
+    endDate: String!
+    periodCount: Int
+  }
+
+  input SequenceInput {
+    key: String!
+    year: Int
+    prefix: String!
+    padding: Int
+  }
+
+  input SequenceUpdateInput {
+    prefix: String
+    padding: Int
+  }
+
+  extend type Query {
+    currencies: [Currency!]!
+    exchangeRates(currencyId: ID): [ExchangeRate!]!
+    fiscalYears: [FiscalYear!]!
+    accountingPeriods(fiscalYearId: ID): [AccountingPeriod!]!
+    sequences: [Sequence!]!
+  }
+
+  extend type Mutation {
+    createCurrency(input: CurrencyInput!): Currency!
+    updateCurrency(id: ID!, input: CurrencyUpdateInput!): Currency!
+    setBaseCurrency(id: ID!): Currency!
+    addExchangeRate(input: ExchangeRateInput!): ExchangeRate!
+    createFiscalYear(input: FiscalYearInput!): FiscalYear!
+    setPeriodStatus(id: ID!, status: AccountingPeriodStatus!): AccountingPeriod!
+    createSequence(input: SequenceInput!): Sequence!
+    updateSequence(id: ID!, input: SequenceUpdateInput!): Sequence!
+  }
 `;

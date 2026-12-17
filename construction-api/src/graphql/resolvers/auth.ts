@@ -124,6 +124,15 @@ export const authResolvers = {
             code: 'HQ',
           },
         });
+        await tx.currency.create({
+          data: {
+            companyId: company.id,
+            code: 'TZS',
+            name: 'Tanzanian Shilling',
+            symbol: 'TSh',
+            isBase: true,
+          },
+        });
         return tx.user.create({
           data: {
             companyId: company.id,

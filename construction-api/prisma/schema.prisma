@@ -135,6 +135,11 @@ model Company {
   costCenters   CostCenter[]
   approvalWorkflows ApprovalWorkflow[]
   approvalRequests  ApprovalRequest[]
+  currencies        Currency[]
+  exchangeRates     ExchangeRate[]
+  fiscalYears       FiscalYear[]
+  accountingPeriods AccountingPeriod[]
+  sequences         Sequence[]
 }
 
 model User {
@@ -263,6 +268,107 @@ model CostCenter {
   @@unique([companyId, code])
   @@index([companyId])
   @@map("org_cost_center")
+}
+
+// ---------- Finance foundation ----------
+
+enum AccountingPeriodStatus {
+  OPEN
+  CLOSED
+  LOCKED
+}
+
+model Currency {
+  id        String   @id @default(uuid())
+  companyId String
+  code      String // ISO 4217, for example TZS or USD
+  name      String
+  symbol    String?
+  decimals  Int      @default(2)
+  isBase    Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  company     Company        @relation(fields: [companyId], references: [id])
+  ratesFrom   ExchangeRate[] @relation("RateFrom")
+  ratesTo     ExchangeRate[] @relation("RateTo")
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("fin_currency")
+}
+
+model ExchangeRate {
+  id             String   @id @default(uuid())
+  companyId      String
+  fromCurrencyId String
+  toCurrencyId   String
+  rate           Decimal  @db.Decimal(19, 8)
+  effectiveDate  DateTime @db.Date
+  source         String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  company      Company  @relation(fields: [companyId], references: [id])
+  fromCurrency Currency @relation("RateFrom", fields: [fromCurrencyId], references: [id])
+  toCurrency   Currency @relation("RateTo", fields: [toCurrencyId], references: [id])
+
+  @@unique([companyId, fromCurrencyId, toCurrencyId, effectiveDate])
+  @@index([companyId, effectiveDate])
+  @@map("fin_exchange_rate")
+}
+
+model FiscalYear {
+  id        String   @id @default(uuid())
+  companyId String
+  name      String
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  company  Company            @relation(fields: [companyId], references: [id])
+  periods  AccountingPeriod[]
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@map("fin_fiscal_year")
+}
+
+model AccountingPeriod {
+  id           String                 @id @default(uuid())
+  companyId    String
+  fiscalYearId String
+  number       Int
+  startDate    DateTime               @db.Date
+  endDate      DateTime               @db.Date
+  status       AccountingPeriodStatus @default(OPEN)
+  closedAt     DateTime?
+  closedById   String?
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id])
+
+  @@unique([fiscalYearId, number])
+  @@index([companyId, status])
+  @@map("fin_accounting_period")
+}
+
+model Sequence {
+  id         String   @id @default(uuid())
+  companyId  String
+  key        String // for example INVOICE, PO, CERTIFICATE
+  year       Int      @default(0) // 0 = no year in the key
+  prefix     String
+  padding    Int      @default(4)
+  nextNumber Int      @default(1)
+  version    Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, key, year])
+  @@index([companyId])
+  @@map("org_sequence")
 }
 
 // ---------- Approval engine ----------
