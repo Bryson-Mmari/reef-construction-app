@@ -92,6 +92,19 @@ export const authResolvers = {
         const company = await tx.company.create({
           data: { name: data.companyName, phone, email: data.email },
         });
+        // Every tenant starts with one legal entity and a head office, so the
+        // structure pages have a valid root from day one.
+        const legal = await tx.legalEntity.create({
+          data: { companyId: company.id, name: data.companyName, code: 'HQ' },
+        });
+        await tx.branch.create({
+          data: {
+            companyId: company.id,
+            legalEntityId: legal.id,
+            name: 'Head office',
+            code: 'HQ',
+          },
+        });
         return tx.user.create({
           data: {
             companyId: company.id,

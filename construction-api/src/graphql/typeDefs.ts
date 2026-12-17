@@ -640,4 +640,120 @@ export const typeDefs = `#graphql
     ): Company!
     endSupportSession(sessionId: ID!): Boolean!
   }
+
+  # ---------- Organization structure ----------
+
+  type LegalEntity {
+    id: ID!
+    name: String!
+    code: String!
+    tin: String
+    vrn: String
+    currency: String!
+    isActive: Boolean!
+    createdAt: String!
+  }
+
+  type Branch {
+    id: ID!
+    name: String!
+    code: String!
+    address: String
+    phone: String
+    isActive: Boolean!
+    legalEntity: LegalEntity!
+    createdAt: String!
+  }
+
+  type Department {
+    id: ID!
+    name: String!
+    code: String!
+    isActive: Boolean!
+    branch: Branch
+    parent: Department
+    createdAt: String!
+  }
+
+  type CostCenter {
+    id: ID!
+    name: String!
+    code: String!
+    isActive: Boolean!
+    branch: Branch
+    department: Department
+    createdAt: String!
+  }
+
+  input LegalEntityInput {
+    name: String!
+    code: String
+    tin: String
+    vrn: String
+    currency: String
+    isActive: Boolean
+  }
+
+  input BranchInput {
+    legalEntityId: ID!
+    name: String!
+    code: String!
+    address: String
+    phone: String
+  }
+
+  input BranchUpdateInput {
+    name: String
+    code: String
+    address: String
+    phone: String
+    isActive: Boolean
+  }
+
+  input DepartmentInput {
+    branchId: ID
+    parentId: ID
+    name: String!
+    code: String!
+  }
+
+  input DepartmentUpdateInput {
+    branchId: ID
+    parentId: ID
+    name: String
+    code: String
+    isActive: Boolean
+  }
+
+  input CostCenterInput {
+    branchId: ID
+    departmentId: ID
+    name: String!
+    code: String!
+  }
+
+  input CostCenterUpdateInput {
+    branchId: ID
+    departmentId: ID
+    name: String
+    code: String
+    isActive: Boolean
+  }
+
+  extend type Query {
+    legalEntities: [LegalEntity!]!
+    branches: [Branch!]!
+    departments: [Department!]!
+    costCenters: [CostCenter!]!
+  }
+
+  extend type Mutation {
+    updateLegalEntity(id: ID!, input: LegalEntityInput!): LegalEntity!
+    createBranch(input: BranchInput!): Branch!
+    updateBranch(id: ID!, input: BranchUpdateInput!): Branch!
+    createDepartment(input: DepartmentInput!): Department!
+    updateDepartment(id: ID!, input: DepartmentUpdateInput!): Department!
+    createCostCenter(input: CostCenterInput!): CostCenter!
+    updateCostCenter(id: ID!, input: CostCenterUpdateInput!): CostCenter!
+  }
 `;

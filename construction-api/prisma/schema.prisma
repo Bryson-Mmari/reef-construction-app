@@ -129,6 +129,10 @@ model Company {
   clients     Client[]
   projects    Project[]
   invitations Invitation[]
+  legalEntities LegalEntity[]
+  branches      Branch[]
+  departments   Department[]
+  costCenters   CostCenter[]
 }
 
 model User {
@@ -165,6 +169,91 @@ model User {
   @@unique([companyId, email])
   @@unique([companyId, phone])
   @@index([companyId])
+}
+
+// ---------- Organization structure ----------
+// A company (platform tenant) has legal entities; branches, departments and
+// cost centers hang below them. Financial data stays per company for now and
+// will carry legalEntityId as the books module lands.
+
+model LegalEntity {
+  id        String   @id @default(uuid())
+  companyId String
+  name      String
+  code      String   @default("HQ")
+  tin       String?
+  vrn       String?
+  currency  String   @default("TZS")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  branches Branch[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("org_legal_entity")
+}
+
+model Branch {
+  id            String   @id @default(uuid())
+  companyId     String
+  legalEntityId String
+  name          String
+  code          String
+  address       String?
+  phone         String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  company     Company      @relation(fields: [companyId], references: [id])
+  legalEntity LegalEntity  @relation(fields: [legalEntityId], references: [id])
+  departments Department[]
+  costCenters CostCenter[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("org_branch")
+}
+
+model Department {
+  id        String   @id @default(uuid())
+  companyId String
+  branchId  String?
+  parentId  String?
+  name      String
+  code      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  company     Company      @relation(fields: [companyId], references: [id])
+  branch      Branch?      @relation(fields: [branchId], references: [id])
+  parent      Department?  @relation("DepartmentTree", fields: [parentId], references: [id])
+  children    Department[] @relation("DepartmentTree")
+  costCenters CostCenter[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("org_department")
+}
+
+model CostCenter {
+  id           String   @id @default(uuid())
+  companyId    String
+  branchId     String?
+  departmentId String?
+  name         String
+  code         String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  company    Company     @relation(fields: [companyId], references: [id])
+  branch     Branch?     @relation(fields: [branchId], references: [id])
+  department Department? @relation(fields: [departmentId], references: [id])
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("org_cost_center")
 }
 
 model Invitation {

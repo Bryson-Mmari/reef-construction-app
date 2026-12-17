@@ -4,6 +4,7 @@ import {
   FolderIcon,
   ClipboardDocumentCheckIcon,
   UsersIcon,
+  BuildingOffice2Icon,
   BellIcon,
   ArrowRightOnRectangleIcon,
   Bars3Icon,
@@ -36,6 +37,7 @@ const links = computed(() => {
       show: ['OWNER', 'ENGINEER', 'SUPERVISOR'].includes(auth.role ?? ''),
     },
     { to: '/team', label: 'Team', icon: UsersIcon, show: auth.canManage },
+    { to: '/admin/organization', label: 'Organization', icon: BuildingOffice2Icon, show: auth.canManage },
     { to: '/notifications', label: 'Notifications', icon: BellIcon, show: true },
   ];
   return all.filter((l) => l.show);
