@@ -1425,6 +1425,7 @@ export const typeDefs = `#graphql
     createAccount(input: AccountInput!): Account!
     updateAccount(id: ID!, input: AccountUpdateInput!): Account!
     postJournalEntry(input: PostJournalEntryInput!): JournalEntry!
+    postOpeningBalance(input: PostJournalEntryInput!): JournalEntry!
     reverseJournalEntry(id: ID!, reason: String!, date: String): JournalEntry!
   }
 

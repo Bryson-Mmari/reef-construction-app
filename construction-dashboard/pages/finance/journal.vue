@@ -31,6 +31,8 @@ const load = async () => {
 };
 onMounted(load);
 
+const isOpening = ref(false);
+
 const form = reactive({
   date: new Date().toISOString().slice(0, 10),
   description: '',
@@ -69,9 +71,10 @@ const submit = async () => {
   if (!balanced.value) return (error.value = 'Debits and credits must match.');
 
   try {
+    const op = isOpening.value ? 'postOpeningBalance' : 'postJournalEntry';
     const res: any = await request(
       `mutation($input: PostJournalEntryInput!) {
-        postJournalEntry(input: $input) { id number }
+        ${op}(input: $input) { id number }
       }`,
       {
         input: {
@@ -118,6 +121,11 @@ const submit = async () => {
             <input v-model="form.description" class="input" placeholder="Why this entry" />
           </div>
         </div>
+
+        <label class="flex items-center gap-2 text-sm">
+          <input v-model="isOpening" type="checkbox" class="h-4 w-4" />
+          This is the opening balance (entered once per legal entity)
+        </label>
 
         <div class="space-y-2">
           <div

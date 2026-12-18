@@ -195,6 +195,117 @@ const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 const normalFor = (type: string) =>
   ['ASSET', 'EXPENSE'].includes(type) ? 'DEBIT' : 'CREDIT';
 
+// Shared by manual entries and opening balances.
+const postFromInput = async (
+  ctx: Context,
+  input: any,
+  source: 'MANUAL' | 'OPENING'
+) => {
+  const user = writer(ctx);
+  const data = parseInput(journalInput, input);
+
+  const lines = data.lines.map((l) => {
+    const debit = toDecimal(l.debit ?? '0');
+    const credit = toDecimal(l.credit ?? '0');
+    if (debit.gt(0) === credit.gt(0)) {
+      throw new GraphQLError('Each line needs a debit or a credit, not both', {
+        extensions: { code: 'BAD_REQUEST' },
+      });
+    }
+    return {
+      accountId: l.accountId,
+      projectId: l.projectId ?? null,
+      debit,
+      credit,
+      description: l.description ?? null,
+    };
+  });
+
+  const date = new Date(data.date);
+  if (Number.isNaN(date.getTime())) {
+    throw new GraphQLError('Invalid date', { extensions: { code: 'BAD_REQUEST' } });
+  }
+
+  if (data.projectId) {
+    const project = await ctx.prisma.project.findFirst({
+      where: { id: data.projectId, companyId: user.companyId },
+    });
+    if (!project) throw new GraphQLError('Project not found');
+  }
+
+  return withTx(ctx, async (tx) => {
+    const legalEntity = data.legalEntityId
+      ? await tx.legalEntity.findFirst({
+          where: { id: data.legalEntityId, companyId: user.companyId },
+        })
+      : await tx.legalEntity.findFirst({
+          where: { companyId: user.companyId },
+          orderBy: { createdAt: 'asc' },
+        });
+    if (!legalEntity) throw new GraphQLError('Create a legal entity first');
+
+    const currency = data.currencyId
+      ? await tx.currency.findFirst({
+          where: { id: data.currencyId, companyId: user.companyId },
+        })
+      : await tx.currency.findFirst({
+          where: { companyId: user.companyId, isBase: true },
+        });
+
+    // Opening balances are entered once per legal entity.
+    if (source === 'OPENING') {
+      const existing = await tx.journalSource.findFirst({
+        where: {
+          companyId: user.companyId,
+          sourceType: 'OPENING',
+          sourceId: legalEntity.id,
+        },
+      });
+      if (existing) {
+        throw new GraphQLError('The opening balance was already posted', {
+          extensions: { code: 'CONFLICT' },
+        });
+      }
+    }
+
+    const posted = await postEntry(tx, {
+      companyId: user.companyId,
+      userId: user.userId,
+      legalEntityId: legalEntity.id,
+      currencyId: currency?.id ?? null,
+      date,
+      description:
+        source === 'OPENING'
+          ? `Opening balance${data.description ? `: ${data.description}` : ''}`
+          : data.description ?? null,
+      lines,
+      sourceType: source === 'OPENING' ? 'OPENING' : data.sourceType ?? null,
+      sourceId: source === 'OPENING' ? legalEntity.id : data.sourceId ?? null,
+      projectId: data.projectId ?? null,
+      exchangeRate: data.exchangeRate ? toDecimal(data.exchangeRate) : undefined,
+    });
+
+    await recordActivity(ctx, {
+      action:
+        source === 'OPENING'
+          ? 'finance.opening_balance.posted'
+          : 'finance.journal.posted',
+      entityType: 'JournalEntry',
+      entityId: posted.id,
+      projectId: data.projectId ?? undefined,
+      legalEntityId: legalEntity.id,
+      after: {
+        number: posted.number,
+        totalDebit: posted.totalDebit.toString(),
+        totalCredit: posted.totalCredit.toString(),
+      },
+      reason: data.description ?? undefined,
+    });
+
+    return posted;
+  });
+};
+
 export const financeResolvers = {
   Query: {
     accounts: async (_: unknown, args: any, ctx: Context) => {
@@ -505,89 +616,11 @@ export const financeResolvers = {
       return ctx.prisma.account.update({ where: { id }, data });
     },
 
-    postJournalEntry: async (_: unknown, { input }: any, ctx: Context) => {
-      const user = writer(ctx);
-      const data = parseInput(journalInput, input);
+    postJournalEntry: async (_: unknown, { input }: any, ctx: Context) =>
+      postFromInput(ctx, input, 'MANUAL'),
 
-      const lines = data.lines.map((l) => {
-        const debit = toDecimal(l.debit ?? '0');
-        const credit = toDecimal(l.credit ?? '0');
-        if (debit.gt(0) === credit.gt(0)) {
-          throw new GraphQLError('Each line needs a debit or a credit, not both', {
-            extensions: { code: 'BAD_REQUEST' },
-          });
-        }
-        return {
-          accountId: l.accountId,
-          projectId: l.projectId ?? null,
-          debit,
-          credit,
-          description: l.description ?? null,
-        };
-      });
-
-      const date = new Date(data.date);
-      if (Number.isNaN(date.getTime())) {
-        throw new GraphQLError('Invalid date', { extensions: { code: 'BAD_REQUEST' } });
-      }
-
-      if (data.projectId) {
-        const project = await ctx.prisma.project.findFirst({
-          where: { id: data.projectId, companyId: user.companyId },
-        });
-        if (!project) throw new GraphQLError('Project not found');
-      }
-
-      return withTx(ctx, async (tx) => {
-        const legalEntity = data.legalEntityId
-          ? await tx.legalEntity.findFirst({
-              where: { id: data.legalEntityId, companyId: user.companyId },
-            })
-          : await tx.legalEntity.findFirst({
-              where: { companyId: user.companyId },
-              orderBy: { createdAt: 'asc' },
-            });
-        if (!legalEntity) throw new GraphQLError('Create a legal entity first');
-
-        const currency = data.currencyId
-          ? await tx.currency.findFirst({
-              where: { id: data.currencyId, companyId: user.companyId },
-            })
-          : await tx.currency.findFirst({
-              where: { companyId: user.companyId, isBase: true },
-            });
-
-        const posted = await postEntry(tx, {
-          companyId: user.companyId,
-          userId: user.userId,
-          legalEntityId: legalEntity.id,
-          currencyId: currency?.id ?? null,
-          date,
-          description: data.description ?? null,
-          lines,
-          sourceType: data.sourceType ?? null,
-          sourceId: data.sourceId ?? null,
-          projectId: data.projectId ?? null,
-          exchangeRate: data.exchangeRate ? toDecimal(data.exchangeRate) : undefined,
-        });
-
-        await recordActivity(ctx, {
-          action: 'finance.journal.posted',
-          entityType: 'JournalEntry',
-          entityId: posted.id,
-          projectId: data.projectId ?? undefined,
-          legalEntityId: legalEntity.id,
-          after: {
-            number: posted.number,
-            totalDebit: posted.totalDebit.toString(),
-            totalCredit: posted.totalCredit.toString(),
-          },
-          reason: data.description ?? undefined,
-        });
-
-        return posted;
-      });
-    },
+    postOpeningBalance: async (_: unknown, { input }: any, ctx: Context) =>
+      postFromInput(ctx, input, 'OPENING'),
 
     reverseJournalEntry: async (_: unknown, args: any, ctx: Context) => {
       const user = writer(ctx);

@@ -957,6 +957,7 @@ export type Mutation = {
   paySupplier: SupplierPayment;
   postCustomerInvoice: CustomerInvoice;
   postJournalEntry: JournalEntry;
+  postOpeningBalance: JournalEntry;
   postSupplierInvoice: SupplierInvoice;
   publishTaxRulePack: TaxRulePack;
   recordReceipt: Receipt;
@@ -1254,6 +1255,11 @@ export type MutationPostCustomerInvoiceArgs = {
 
 
 export type MutationPostJournalEntryArgs = {
+  input: PostJournalEntryInput;
+};
+
+
+export type MutationPostOpeningBalanceArgs = {
   input: PostJournalEntryInput;
 };
 
@@ -3430,6 +3436,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   paySupplier?: Resolver<ResolversTypes['SupplierPayment'], ParentType, ContextType, RequireFields<MutationPaySupplierArgs, 'input'>>;
   postCustomerInvoice?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationPostCustomerInvoiceArgs, 'id'>>;
   postJournalEntry?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationPostJournalEntryArgs, 'input'>>;
+  postOpeningBalance?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationPostOpeningBalanceArgs, 'input'>>;
   postSupplierInvoice?: Resolver<ResolversTypes['SupplierInvoice'], ParentType, ContextType, RequireFields<MutationPostSupplierInvoiceArgs, 'id'>>;
   publishTaxRulePack?: Resolver<ResolversTypes['TaxRulePack'], ParentType, ContextType, RequireFields<MutationPublishTaxRulePackArgs, 'id'>>;
   recordReceipt?: Resolver<ResolversTypes['Receipt'], ParentType, ContextType, RequireFields<MutationRecordReceiptArgs, 'input'>>;

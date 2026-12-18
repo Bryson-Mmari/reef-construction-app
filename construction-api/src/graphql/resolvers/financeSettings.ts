@@ -286,6 +286,21 @@ export const financeSettingsResolvers = {
       if (period.status === 'LOCKED' && data.status !== 'LOCKED') {
         throw new GraphQLError('A locked period cannot be reopened');
       }
+      // Never close a period over unposted drafts.
+      if (data.status !== 'OPEN') {
+        const drafts = await ctx.prisma.journalEntry.count({
+          where: {
+            companyId: user.companyId,
+            periodId: period.id,
+            status: 'DRAFT',
+          },
+        });
+        if (drafts > 0) {
+          throw new GraphQLError(
+            `${drafts} draft journal entr${drafts === 1 ? 'y' : 'ies'} must be posted or removed first`
+          );
+        }
+      }
       return ctx.prisma.accountingPeriod.update({
         where: { id: period.id },
         data: {

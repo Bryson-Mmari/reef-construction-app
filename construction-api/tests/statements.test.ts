@@ -36,7 +36,7 @@ beforeAll(async () => {
       endDate: new Date('2027-12-31'),
     },
   });
-  await prisma.accountingPeriod.create({
+  const period = await prisma.accountingPeriod.create({
     data: {
       companyId: company.id,
       fiscalYearId: year.id,
@@ -49,7 +49,7 @@ beforeAll(async () => {
     data: { companyId: company.id, code: 'TZS', name: 'Tanzanian Shilling', isBase: true },
   });
 
-  ctx = { company, other, owner, accountant, engineer, otherOwner, project, legal };
+  ctx = { company, other, owner, accountant, engineer, otherOwner, project, legal, period };
 
   const accounts = await gql(`query { accounts(take: 100) { id code } }`, {}, ctx.owner);
   const map: Record<string, string> = {};
@@ -164,5 +164,36 @@ describe('financial statements', () => {
     expect(other.errors).toBeUndefined();
     expect(other.data!.trialBalance.rows).toHaveLength(0);
     expect(other.data!.trialBalance.totalDebit).toBe('0');
+  });
+});
+
+describe('period close', () => {
+  it('refuses to close over a draft entry, then closes', async () => {
+    const draft = await prisma.journalEntry.create({
+      data: {
+        companyId: ctx.company.id,
+        legalEntityId: ctx.legal.id,
+        periodId: ctx.period.id,
+        number: 'DRAFT-TEST',
+        date: new Date('2027-02-10'),
+      },
+    });
+
+    const close = () =>
+      gql(
+        `mutation($id: ID!, $status: AccountingPeriodStatus!) {
+          setPeriodStatus(id: $id, status: $status) { id status }
+        }`,
+        { id: ctx.period.id, status: 'CLOSED' },
+        ctx.owner
+      );
+
+    const refused = await close();
+    expect(refused.errors?.[0].message).toContain('draft');
+
+    await prisma.journalEntry.delete({ where: { id: draft.id } });
+    const ok = await close();
+    expect(ok.errors).toBeUndefined();
+    expect(ok.data!.setPeriodStatus.status).toBe('CLOSED');
   });
 });
