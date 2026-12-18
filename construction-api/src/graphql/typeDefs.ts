@@ -1384,6 +1384,30 @@ export const typeDefs = `#graphql
     marginPct: String!
   }
 
+  type AgingRow {
+    party: Client!
+    current: String!
+    days1_30: String!
+    days31_60: String!
+    days61_90: String!
+    over90: String!
+    total: String!
+  }
+
+  type AgingReport {
+    asOf: String!
+    rows: [AgingRow!]!
+    total: String!
+  }
+
+  type TaxSummary {
+    from: String!
+    to: String!
+    outputVat: String!
+    inputVat: String!
+    netPayable: String!
+  }
+
   extend type Query {
     accounts(skip: Int, take: Int): [Account!]!
     journalEntries(periodId: ID, projectId: ID, skip: Int, take: Int): [JournalEntry!]!
@@ -1392,6 +1416,9 @@ export const typeDefs = `#graphql
     incomeStatement(from: String, to: String): IncomeStatement!
     balanceSheet(asOf: String): BalanceSheet!
     projectProfitability(projectId: ID!, from: String, to: String): ProjectProfitability!
+    arAging(asOf: String): AgingReport!
+    apAging(asOf: String): AgingReport!
+    taxSummary(from: String, to: String): TaxSummary!
   }
 
   extend type Mutation {

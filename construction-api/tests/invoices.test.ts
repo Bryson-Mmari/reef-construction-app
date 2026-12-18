@@ -360,3 +360,67 @@ describe('tax snapshot', () => {
     expect(unpublished.errors).toBeDefined();
   });
 });
+
+describe('aging and tax reports', () => {
+  it('buckets an unpaid invoice by due date', async () => {
+    const created = await gql(
+      `mutation($input: CustomerInvoiceInput!) {
+        createCustomerInvoice(input: $input) { id total }
+      }`,
+      {
+        input: {
+          clientId: ctx.client.id,
+          projectId: ctx.project.id,
+          invoiceDate: '2027-02-10',
+          dueDate: '2027-02-15',
+          taxAmount: '180',
+          lines: [
+            { accountId: accounts['4000'], description: 'Work', quantity: '1', unitPrice: '1000' },
+          ],
+        },
+      },
+      ctx.owner
+    );
+    expect(created.errors).toBeUndefined();
+    const id = created.data!.createCustomerInvoice.id;
+    const posted = await gql(
+      `mutation($id: ID!) { postCustomerInvoice(id: $id) { id } }`,
+      { id },
+      ctx.owner
+    );
+    expect(posted.errors).toBeUndefined();
+
+    const aging = await gql(
+      `query { arAging(asOf: "2027-03-31") { total rows { party { name } days31_60 total } } }`,
+      {},
+      ctx.accountant
+    );
+    expect(aging.errors).toBeUndefined();
+    expect(aging.data!.arAging.total).toBe('1180');
+    expect(aging.data!.arAging.rows[0].days31_60).toBe('1180');
+  });
+
+  it('summarizes output and input VAT', async () => {
+    const tax = await gql(
+      `query { taxSummary(from: "2027-01-01", to: "2027-12-31") { outputVat inputVat netPayable } }`,
+      {},
+      ctx.owner
+    );
+    expect(tax.errors).toBeUndefined();
+    // Two posted customer invoices at 180 each, one supplier bill at 126.
+    expect(tax.data!.taxSummary.outputVat).toBe('360');
+    expect(tax.data!.taxSummary.inputVat).toBe('126');
+    expect(tax.data!.taxSummary.netPayable).toBe('234');
+  });
+
+  it('shows another company nothing', async () => {
+    const aging = await gql(
+      `query { arAging(asOf: "2027-03-31") { total rows { total } } apAging { total } }`,
+      {},
+      ctx.otherOwner
+    );
+    expect(aging.errors).toBeUndefined();
+    expect(aging.data!.arAging.rows).toHaveLength(0);
+    expect(aging.data!.arAging.total).toBe('0');
+  });
+});

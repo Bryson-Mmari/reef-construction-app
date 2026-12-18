@@ -64,6 +64,24 @@ export enum AccountingPeriodStatus {
   Open = 'OPEN'
 }
 
+export type AgingReport = {
+  __typename?: 'AgingReport';
+  asOf: Scalars['String']['output'];
+  rows: Array<AgingRow>;
+  total: Scalars['String']['output'];
+};
+
+export type AgingRow = {
+  __typename?: 'AgingRow';
+  current: Scalars['String']['output'];
+  days1_30: Scalars['String']['output'];
+  days31_60: Scalars['String']['output'];
+  days61_90: Scalars['String']['output'];
+  over90: Scalars['String']['output'];
+  party: Client;
+  total: Scalars['String']['output'];
+};
+
 export type ApprovalAction = {
   __typename?: 'ApprovalAction';
   actor: User;
@@ -1686,10 +1704,12 @@ export type Query = {
   __typename?: 'Query';
   accountingPeriods: Array<AccountingPeriod>;
   accounts: Array<Account>;
+  apAging: AgingReport;
   applicableTaxCodes: Array<TaxCodeVersion>;
   approvalRequest?: Maybe<ApprovalRequest>;
   approvalRequests: Array<ApprovalRequest>;
   approvalWorkflows: Array<ApprovalWorkflow>;
+  arAging: AgingReport;
   auditLogs: Array<AuditEntry>;
   balanceSheet: BalanceSheet;
   bankAccountSummary: BankAccountSummary;
@@ -1743,6 +1763,7 @@ export type Query = {
   taxProfiles: Array<TaxProfile>;
   taxRegistrations: Array<TaxRegistration>;
   taxRulePacks: Array<TaxRulePack>;
+  taxSummary: TaxSummary;
   team: Array<TeamMember>;
   trialBalance: TrialBalance;
   unreadCount: Scalars['Int']['output'];
@@ -1757,6 +1778,11 @@ export type QueryAccountingPeriodsArgs = {
 export type QueryAccountsArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryApAgingArgs = {
+  asOf?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -1776,6 +1802,11 @@ export type QueryApprovalRequestsArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   status?: InputMaybe<ApprovalStatus>;
   take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryArAgingArgs = {
+  asOf?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -2035,6 +2066,12 @@ export type QueryTaxRegistrationsArgs = {
 
 export type QueryTaxRulePacksArgs = {
   jurisdiction?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryTaxSummaryArgs = {
+  from?: InputMaybe<Scalars['String']['input']>;
+  to?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -2430,6 +2467,15 @@ export enum TaxRulePackStatus {
   Retired = 'RETIRED'
 }
 
+export type TaxSummary = {
+  __typename?: 'TaxSummary';
+  from: Scalars['String']['output'];
+  inputVat: Scalars['String']['output'];
+  netPayable: Scalars['String']['output'];
+  outputVat: Scalars['String']['output'];
+  to: Scalars['String']['output'];
+};
+
 export type TeamMember = {
   __typename?: 'TeamMember';
   companyWideAccess: Scalars['Boolean']['output'];
@@ -2559,6 +2605,8 @@ export type ResolversTypes = ResolversObject<{
   AccountUpdateInput: AccountUpdateInput;
   AccountingPeriod: ResolverTypeWrapper<AccountingPeriod>;
   AccountingPeriodStatus: AccountingPeriodStatus;
+  AgingReport: ResolverTypeWrapper<AgingReport>;
+  AgingRow: ResolverTypeWrapper<AgingRow>;
   ApprovalAction: ResolverTypeWrapper<ApprovalAction>;
   ApprovalAssignee: ResolverTypeWrapper<ApprovalAssignee>;
   ApprovalAssigneeStatus: ApprovalAssigneeStatus;
@@ -2708,6 +2756,7 @@ export type ResolversTypes = ResolversObject<{
   TaxRulePack: ResolverTypeWrapper<TaxRulePack>;
   TaxRulePackInput: TaxRulePackInput;
   TaxRulePackStatus: TaxRulePackStatus;
+  TaxSummary: ResolverTypeWrapper<TaxSummary>;
   TeamMember: ResolverTypeWrapper<TeamMember>;
   TrialBalance: ResolverTypeWrapper<TrialBalance>;
   TrialBalanceRow: ResolverTypeWrapper<TrialBalanceRow>;
@@ -2721,6 +2770,8 @@ export type ResolversParentTypes = ResolversObject<{
   AccountInput: AccountInput;
   AccountUpdateInput: AccountUpdateInput;
   AccountingPeriod: AccountingPeriod;
+  AgingReport: AgingReport;
+  AgingRow: AgingRow;
   ApprovalAction: ApprovalAction;
   ApprovalAssignee: ApprovalAssignee;
   ApprovalRequest: ApprovalRequest;
@@ -2847,6 +2898,7 @@ export type ResolversParentTypes = ResolversObject<{
   TaxRegistrationInput: TaxRegistrationInput;
   TaxRulePack: TaxRulePack;
   TaxRulePackInput: TaxRulePackInput;
+  TaxSummary: TaxSummary;
   TeamMember: TeamMember;
   TrialBalance: TrialBalance;
   TrialBalanceRow: TrialBalanceRow;
@@ -2870,6 +2922,22 @@ export type AccountingPeriodResolvers<ContextType = Context, ParentType extends 
   number?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   startDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['AccountingPeriodStatus'], ParentType, ContextType>;
+}>;
+
+export type AgingReportResolvers<ContextType = Context, ParentType extends ResolversParentTypes['AgingReport'] = ResolversParentTypes['AgingReport']> = ResolversObject<{
+  asOf?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  rows?: Resolver<Array<ResolversTypes['AgingRow']>, ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type AgingRowResolvers<ContextType = Context, ParentType extends ResolversParentTypes['AgingRow'] = ResolversParentTypes['AgingRow']> = ResolversObject<{
+  current?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  days1_30?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  days31_60?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  days61_90?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  over90?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  party?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type ApprovalActionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ApprovalAction'] = ResolversParentTypes['ApprovalAction']> = ResolversObject<{
@@ -3510,10 +3578,12 @@ export type ProjectRefResolvers<ContextType = Context, ParentType extends Resolv
 export type QueryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
   accountingPeriods?: Resolver<Array<ResolversTypes['AccountingPeriod']>, ParentType, ContextType, Partial<QueryAccountingPeriodsArgs>>;
   accounts?: Resolver<Array<ResolversTypes['Account']>, ParentType, ContextType, Partial<QueryAccountsArgs>>;
+  apAging?: Resolver<ResolversTypes['AgingReport'], ParentType, ContextType, Partial<QueryApAgingArgs>>;
   applicableTaxCodes?: Resolver<Array<ResolversTypes['TaxCodeVersion']>, ParentType, ContextType, RequireFields<QueryApplicableTaxCodesArgs, 'jurisdiction' | 'onDate'>>;
   approvalRequest?: Resolver<Maybe<ResolversTypes['ApprovalRequest']>, ParentType, ContextType, RequireFields<QueryApprovalRequestArgs, 'id'>>;
   approvalRequests?: Resolver<Array<ResolversTypes['ApprovalRequest']>, ParentType, ContextType, Partial<QueryApprovalRequestsArgs>>;
   approvalWorkflows?: Resolver<Array<ResolversTypes['ApprovalWorkflow']>, ParentType, ContextType>;
+  arAging?: Resolver<ResolversTypes['AgingReport'], ParentType, ContextType, Partial<QueryArAgingArgs>>;
   auditLogs?: Resolver<Array<ResolversTypes['AuditEntry']>, ParentType, ContextType, Partial<QueryAuditLogsArgs>>;
   balanceSheet?: Resolver<ResolversTypes['BalanceSheet'], ParentType, ContextType, Partial<QueryBalanceSheetArgs>>;
   bankAccountSummary?: Resolver<ResolversTypes['BankAccountSummary'], ParentType, ContextType, RequireFields<QueryBankAccountSummaryArgs, 'accountId'>>;
@@ -3567,6 +3637,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   taxProfiles?: Resolver<Array<ResolversTypes['TaxProfile']>, ParentType, ContextType>;
   taxRegistrations?: Resolver<Array<ResolversTypes['TaxRegistration']>, ParentType, ContextType, Partial<QueryTaxRegistrationsArgs>>;
   taxRulePacks?: Resolver<Array<ResolversTypes['TaxRulePack']>, ParentType, ContextType, Partial<QueryTaxRulePacksArgs>>;
+  taxSummary?: Resolver<ResolversTypes['TaxSummary'], ParentType, ContextType, Partial<QueryTaxSummaryArgs>>;
   team?: Resolver<Array<ResolversTypes['TeamMember']>, ParentType, ContextType, Partial<QueryTeamArgs>>;
   trialBalance?: Resolver<ResolversTypes['TrialBalance'], ParentType, ContextType, Partial<QueryTrialBalanceArgs>>;
   unreadCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
@@ -3754,6 +3825,14 @@ export type TaxRulePackResolvers<ContextType = Context, ParentType extends Resol
   version?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 }>;
 
+export type TaxSummaryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['TaxSummary'] = ResolversParentTypes['TaxSummary']> = ResolversObject<{
+  from?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  inputVat?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  netPayable?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  outputVat?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  to?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type TeamMemberResolvers<ContextType = Context, ParentType extends ResolversParentTypes['TeamMember'] = ResolversParentTypes['TeamMember']> = ResolversObject<{
   companyWideAccess?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   email?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -3795,6 +3874,8 @@ export type UserResolvers<ContextType = Context, ParentType extends ResolversPar
 export type Resolvers<ContextType = Context> = ResolversObject<{
   Account?: AccountResolvers<ContextType>;
   AccountingPeriod?: AccountingPeriodResolvers<ContextType>;
+  AgingReport?: AgingReportResolvers<ContextType>;
+  AgingRow?: AgingRowResolvers<ContextType>;
   ApprovalAction?: ApprovalActionResolvers<ContextType>;
   ApprovalAssignee?: ApprovalAssigneeResolvers<ContextType>;
   ApprovalRequest?: ApprovalRequestResolvers<ContextType>;
@@ -3865,6 +3946,7 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   TaxProfile?: TaxProfileResolvers<ContextType>;
   TaxRegistration?: TaxRegistrationResolvers<ContextType>;
   TaxRulePack?: TaxRulePackResolvers<ContextType>;
+  TaxSummary?: TaxSummaryResolvers<ContextType>;
   TeamMember?: TeamMemberResolvers<ContextType>;
   TrialBalance?: TrialBalanceResolvers<ContextType>;
   TrialBalanceRow?: TrialBalanceRowResolvers<ContextType>;

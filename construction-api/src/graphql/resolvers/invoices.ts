@@ -90,7 +90,7 @@ const sumLines = (lines: { quantity: string; unitPrice: string }[]) =>
 const controlAccounts = async (db: any, companyId: string) => {
   await ensureChart(db, companyId);
   const rows = await db.account.findMany({
-    where: { companyId, code: { in: ['1100', '1400', '2000', '2100', '2300'] } },
+    where: { companyId, code: { in: ['1100', '1400', '2000', '2100', '2110', '2300'] } },
   });
   const byCode = new Map(rows.map((r: any) => [r.code, r]));
   const needed = ['1100', '2000'];

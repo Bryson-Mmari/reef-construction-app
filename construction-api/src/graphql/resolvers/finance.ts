@@ -116,6 +116,68 @@ const dateArg = (value: string | null | undefined, fallback: Date) => {
   return d;
 };
 
+// Outstanding invoice amounts by how long they have been due.
+const aging = async (
+  ctx: Context,
+  companyId: string,
+  kind: 'customer' | 'supplier',
+  asOf: Date
+) => {
+  const invoices: any[] =
+    kind === 'customer'
+      ? await ctx.prisma.customerInvoice.findMany({
+          where: { companyId, status: { in: ['POSTED', 'PARTIALLY_PAID'] } },
+          include: { client: { select: { id: true, name: true } } },
+        })
+      : await ctx.prisma.supplierInvoice.findMany({
+          where: { companyId, status: { in: ['POSTED', 'PARTIALLY_PAID'] } },
+          include: { supplier: { select: { id: true, name: true } } },
+        });
+
+  const buckets: Record<string, { party: any; current: any; d1_30: any; d31_60: any; d61_90: any; over90: any; total: any }> = {};
+  for (const inv of invoices) {
+    const outstanding = inv.total.sub(inv.paidAmount);
+    if (outstanding.lte(0)) continue;
+    const party = kind === 'customer' ? inv.client : inv.supplier;
+    const due = inv.dueDate ?? inv.invoiceDate;
+    const days = Math.floor((asOf.getTime() - due.getTime()) / 86_400_000);
+
+    const row =
+      buckets[party.id] ??
+      (buckets[party.id] = {
+        party,
+        current: toDecimal(0),
+        d1_30: toDecimal(0),
+        d31_60: toDecimal(0),
+        d61_90: toDecimal(0),
+        over90: toDecimal(0),
+        total: toDecimal(0),
+      });
+    if (days <= 0) row.current = row.current.add(outstanding);
+    else if (days <= 30) row.d1_30 = row.d1_30.add(outstanding);
+    else if (days <= 60) row.d31_60 = row.d31_60.add(outstanding);
+    else if (days <= 90) row.d61_90 = row.d61_90.add(outstanding);
+    else row.over90 = row.over90.add(outstanding);
+    row.total = row.total.add(outstanding);
+  }
+
+  const rows = Object.values(buckets).sort((a, b) => b.total.cmp(a.total));
+  const total = rows.reduce((s, r) => s.add(r.total), toDecimal(0));
+  return {
+    asOf: asOf.toISOString().slice(0, 10),
+    total: total.toString(),
+    rows: rows.map((r) => ({
+      party: r.party,
+      current: r.current.toString(),
+      days1_30: r.d1_30.toString(),
+      days31_60: r.d31_60.toString(),
+      days61_90: r.d61_90.toString(),
+      over90: r.over90.toString(),
+      total: r.total.toString(),
+    })),
+  };
+};
+
 const reader = (ctx: Context) => {
   const { user } = requireUser(ctx);
   if (!READERS.includes(user.role)) throw forbid();
@@ -316,6 +378,62 @@ export const financeResolvers = {
         cost: cost.toString(),
         profit: profit.toString(),
         marginPct: margin.toFixed(2),
+      };
+    },
+
+    arAging: async (_: unknown, { asOf }: any, ctx: Context) => {
+      const user = statementReader(ctx);
+      return aging(ctx, user.companyId, 'customer', dateArg(asOf, new Date()));
+    },
+
+    apAging: async (_: unknown, { asOf }: any, ctx: Context) => {
+      const user = statementReader(ctx);
+      return aging(ctx, user.companyId, 'supplier', dateArg(asOf, new Date()));
+    },
+
+    taxSummary: async (_: unknown, { from, to }: any, ctx: Context) => {
+      const user = statementReader(ctx);
+      const start = dateArg(from, new Date(0));
+      const end = dateArg(to, new Date());
+
+      const accounts = await ctx.prisma.account.findMany({
+        where: { companyId: user.companyId, code: { in: ['2100', '2110'] } },
+        select: { id: true, code: true },
+      });
+      const output = accounts.find((a) => a.code === '2100');
+      const input = accounts.find((a) => a.code === '2110');
+
+      const sums = await ctx.prisma.journalLine.groupBy({
+        by: ['accountId'],
+        where: {
+          companyId: user.companyId,
+          accountId: { in: [output?.id, input?.id].filter(Boolean) as string[] },
+          entry: {
+            companyId: user.companyId,
+            status: { in: ['POSTED', 'REVERSED'] },
+            date: { gte: start, lte: end },
+          },
+        },
+        _sum: { debit: true, credit: true },
+      });
+
+      const sumOf = (id?: string) => {
+        const row = sums.find((x) => x.accountId === id);
+        const debit = (row?._sum.debit ?? toDecimal(0)) as any;
+        const credit = (row?._sum.credit ?? toDecimal(0)) as any;
+        return { debit, credit };
+      };
+      const out = sumOf(output?.id);
+      const inp = sumOf(input?.id);
+      const outputVat = out.credit.sub(out.debit);
+      const inputVat = inp.debit.sub(inp.credit);
+
+      return {
+        from: start.toISOString().slice(0, 10),
+        to: end.toISOString().slice(0, 10),
+        outputVat: outputVat.toString(),
+        inputVat: inputVat.toString(),
+        netPayable: outputVat.sub(inputVat).toString(),
       };
     },
 

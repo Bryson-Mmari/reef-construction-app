@@ -165,6 +165,9 @@ type Query {
   incomeStatement(from: String, to: String): IncomeStatement!
   balanceSheet(asOf: String): BalanceSheet!
   projectProfitability(projectId: ID!, from: String, to: String): ProjectProfitability!
+  arAging(asOf: String): AgingReport!
+  apAging(asOf: String): AgingReport!
+  taxSummary(from: String, to: String): TaxSummary!
   customerInvoices(projectId: ID, skip: Int, take: Int): [CustomerInvoice!]!
   supplierInvoices(projectId: ID, skip: Int, take: Int): [SupplierInvoice!]!
   receipts(skip: Int, take: Int): [Receipt!]!
@@ -1351,6 +1354,30 @@ type ProjectProfitability {
   cost: String!
   profit: String!
   marginPct: String!
+}
+
+type AgingRow {
+  party: Client!
+  current: String!
+  days1_30: String!
+  days31_60: String!
+  days61_90: String!
+  over90: String!
+  total: String!
+}
+
+type AgingReport {
+  asOf: String!
+  rows: [AgingRow!]!
+  total: String!
+}
+
+type TaxSummary {
+  from: String!
+  to: String!
+  outputVat: String!
+  inputVat: String!
+  netPayable: String!
 }
 
 enum InvoiceStatus {

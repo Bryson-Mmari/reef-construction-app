@@ -24,6 +24,15 @@ const STATEMENTS = `query($asOf: String, $from: String, $to: String) {
     assets { total } liabilities { total } equity { total }
     profitForPeriod totalAssets totalLiabilitiesAndEquity balanced
   }
+  arAging(asOf: $asOf) {
+    total
+    rows { party { name } current days1_30 days31_60 days61_90 over90 total }
+  }
+  apAging(asOf: $asOf) {
+    total
+    rows { party { name } current days1_30 days31_60 days61_90 over90 total }
+  }
+  taxSummary(from: $from, to: $to) { outputVat inputVat netPayable }
 }`;
 
 const data = ref<any>(null);
@@ -191,6 +200,42 @@ const loadProject = async () => {
             ? 'The balance sheet balances.'
             : `Not balanced: assets ${money(data.balanceSheet.totalAssets)} vs liabilities and equity ${money(data.balanceSheet.totalLiabilitiesAndEquity)}.` }}
         </p>
+      </div>
+
+      <!-- Aging -->
+      <div v-for="a in [
+        { title: 'Receivables aging', data: data.arAging },
+        { title: 'Payables aging', data: data.apAging },
+      ]" :key="a.title" class="card overflow-x-auto">
+        <h2 class="mb-3 font-semibold">{{ a.title }} <span class="text-sm font-normal text-gray-500">total {{ money(a.data.total) }}</span></h2>
+        <EmptyState v-if="a.data.rows.length === 0" title="Nothing outstanding" />
+        <table v-else class="min-w-full text-sm">
+          <thead class="text-left text-xs uppercase text-gray-500">
+            <tr><th class="py-2">Party</th><th class="py-2 text-right">Current</th><th class="py-2 text-right">1-30</th><th class="py-2 text-right">31-60</th><th class="py-2 text-right">61-90</th><th class="py-2 text-right">90+</th><th class="py-2 text-right">Total</th></tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr v-for="r in a.data.rows" :key="r.party.name">
+              <td class="py-2">{{ r.party.name }}</td>
+              <td class="py-2 text-right">{{ money(r.current) }}</td>
+              <td class="py-2 text-right">{{ money(r.days1_30) }}</td>
+              <td class="py-2 text-right">{{ money(r.days31_60) }}</td>
+              <td class="py-2 text-right">{{ money(r.days61_90) }}</td>
+              <td class="py-2 text-right text-danger">{{ money(r.over90) }}</td>
+              <td class="py-2 text-right font-semibold">{{ money(r.total) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tax -->
+      <div class="card">
+        <h2 class="mb-3 font-semibold">Tax summary</h2>
+        <div class="grid gap-4 text-sm sm:grid-cols-3">
+          <div><p class="text-xs uppercase text-gray-500">Output VAT</p><p class="font-semibold">{{ money(data.taxSummary.outputVat) }}</p></div>
+          <div><p class="text-xs uppercase text-gray-500">Input VAT</p><p class="font-semibold">{{ money(data.taxSummary.inputVat) }}</p></div>
+          <div><p class="text-xs uppercase text-gray-500">Net payable</p><p class="font-semibold">{{ money(data.taxSummary.netPayable) }}</p></div>
+        </div>
+        <p class="mt-2 text-xs text-gray-500">From the VAT accounts. Withholding tax and statutory formats are configured with the tax advisor.</p>
       </div>
 
       <!-- Project profitability -->
