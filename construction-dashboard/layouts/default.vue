@@ -19,6 +19,7 @@ import {
   DocumentDuplicateIcon,
   ClipboardDocumentListIcon,
   CubeIcon,
+  ShoppingCartIcon,
   BellIcon,
   ArrowRightOnRectangleIcon,
   Bars3Icon,
@@ -48,6 +49,7 @@ const links = computed(() => {
     { to: '/crm/quotations', label: 'Quotations', icon: DocumentDuplicateIcon, show: auth.canManage },
     { to: '/contracts', label: 'Contracts', icon: ClipboardDocumentListIcon, show: auth.canManage },
     { to: '/inventory', label: 'Inventory', icon: CubeIcon, show: auth.isStaff },
+    { to: '/procurement', label: 'Procurement', icon: ShoppingCartIcon, show: auth.isStaff },
     {
       to: '/reviews',
       label: 'Review queue',

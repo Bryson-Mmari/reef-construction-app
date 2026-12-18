@@ -441,6 +441,11 @@ export type BudgetSummary = {
   unallocated: Scalars['String']['output'];
 };
 
+export type CancelPurchaseOrderInput = {
+  id: Scalars['ID']['input'];
+  reason: Scalars['String']['input'];
+};
+
 export type CashFlowRow = {
   __typename?: 'CashFlowRow';
   amount: Scalars['String']['output'];
@@ -1464,6 +1469,7 @@ export type Mutation = {
   autoMatchStatement: Scalars['Int']['output'];
   cancelApproval: ApprovalRequest;
   cancelInvitation: Scalars['Boolean']['output'];
+  cancelPurchaseOrder: PurchaseOrder;
   changeBudgetLine: BudgetLine;
   changeDocumentStatus: Document;
   changeProjectPhase: Project;
@@ -1496,7 +1502,9 @@ export type Mutation = {
   createProject: Project;
   createProjectActivity: ProjectActivity;
   createProjectMilestone: ProjectMilestone;
+  createPurchaseOrder: PurchaseOrder;
   createQuotation: CrmQuotation;
+  createRequisition: PurchaseRequisition;
   createSequence: Sequence;
   createStage: Stage;
   createStockItem: StockItem;
@@ -1506,6 +1514,8 @@ export type Mutation = {
   createWarehouse: Warehouse;
   createWbsNode: ProjectWbsNode;
   decideApproval: ApprovalRequest;
+  decidePurchaseOrder: PurchaseOrder;
+  decideRequisition: PurchaseRequisition;
   delegateApproval: ApprovalRequest;
   deleteBoqItem: Scalars['Boolean']['output'];
   endSupportSession: Scalars['Boolean']['output'];
@@ -1562,8 +1572,10 @@ export type Mutation = {
   setUserActive: Scalars['Boolean']['output'];
   submitCertificate: ContractCertificate;
   submitForApproval: ApprovalRequest;
+  submitPurchaseOrder: PurchaseOrder;
   submitQuotation: CrmQuotation;
   submitReport: ProgressReport;
+  submitRequisition: PurchaseRequisition;
   superLogin: SuperLoginStep;
   superLogout: Scalars['Boolean']['output'];
   superVerifyCode: SuperAuthPayload;
@@ -1716,6 +1728,11 @@ export type MutationCancelApprovalArgs = {
 
 export type MutationCancelInvitationArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationCancelPurchaseOrderArgs = {
+  input: CancelPurchaseOrderInput;
 };
 
 
@@ -1885,8 +1902,18 @@ export type MutationCreateProjectMilestoneArgs = {
 };
 
 
+export type MutationCreatePurchaseOrderArgs = {
+  input: PurchaseOrderInput;
+};
+
+
 export type MutationCreateQuotationArgs = {
   input: QuotationInput;
+};
+
+
+export type MutationCreateRequisitionArgs = {
+  input: RequisitionInput;
 };
 
 
@@ -1932,6 +1959,16 @@ export type MutationCreateWbsNodeArgs = {
 
 export type MutationDecideApprovalArgs = {
   input: DecideApprovalInput;
+};
+
+
+export type MutationDecidePurchaseOrderArgs = {
+  input: ProcurementDecisionInput;
+};
+
+
+export type MutationDecideRequisitionArgs = {
+  input: ProcurementDecisionInput;
 };
 
 
@@ -2220,6 +2257,11 @@ export type MutationSubmitForApprovalArgs = {
 };
 
 
+export type MutationSubmitPurchaseOrderArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationSubmitQuotationArgs = {
   id: Scalars['ID']['input'];
 };
@@ -2227,6 +2269,11 @@ export type MutationSubmitQuotationArgs = {
 
 export type MutationSubmitReportArgs = {
   input: ReportInput;
+};
+
+
+export type MutationSubmitRequisitionArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -2482,6 +2529,12 @@ export type PostJournalEntryInput = {
   sourceType?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type ProcurementDecisionInput = {
+  approve: Scalars['Boolean']['input'];
+  id: Scalars['ID']['input'];
+  reason?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type ProgressReport = {
   __typename?: 'ProgressReport';
   accuracyM?: Maybe<Scalars['Float']['output']>;
@@ -2663,6 +2716,97 @@ export type ProjectWbsNode = {
   parent?: Maybe<ProjectWbsNode>;
 };
 
+export type PurchaseOrder = {
+  __typename?: 'PurchaseOrder';
+  approvedAt?: Maybe<Scalars['String']['output']>;
+  approvedBy?: Maybe<User>;
+  createdAt: Scalars['String']['output'];
+  expectedAt?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  lines: Array<PurchaseOrderLine>;
+  notes?: Maybe<Scalars['String']['output']>;
+  number: Scalars['String']['output'];
+  orderDate: Scalars['String']['output'];
+  project?: Maybe<Project>;
+  requisition?: Maybe<PurchaseRequisition>;
+  status: PurchaseOrderStatus;
+  supplier: Client;
+};
+
+export type PurchaseOrderInput = {
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  expectedAt?: InputMaybe<Scalars['String']['input']>;
+  lines?: InputMaybe<Array<PurchaseOrderLineInput>>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  requisitionId?: InputMaybe<Scalars['ID']['input']>;
+  supplierId: Scalars['ID']['input'];
+};
+
+export type PurchaseOrderLine = {
+  __typename?: 'PurchaseOrderLine';
+  amount: Scalars['String']['output'];
+  boqItem?: Maybe<BoqItem>;
+  costCode?: Maybe<CostCode>;
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  item?: Maybe<StockItem>;
+  quantity: Scalars['String']['output'];
+  receivedQty: Scalars['String']['output'];
+  taxAmount: Scalars['String']['output'];
+  unitPrice: Scalars['String']['output'];
+  uom: Scalars['String']['output'];
+};
+
+export type PurchaseOrderLineInput = {
+  boqItemId?: InputMaybe<Scalars['ID']['input']>;
+  costCodeId?: InputMaybe<Scalars['ID']['input']>;
+  description: Scalars['String']['input'];
+  itemId?: InputMaybe<Scalars['ID']['input']>;
+  quantity: Scalars['String']['input'];
+  taxAmount?: InputMaybe<Scalars['String']['input']>;
+  unitPrice: Scalars['String']['input'];
+  uom?: InputMaybe<Scalars['String']['input']>;
+};
+
+export enum PurchaseOrderStatus {
+  Approved = 'APPROVED',
+  Cancelled = 'CANCELLED',
+  Draft = 'DRAFT',
+  PartiallyReceived = 'PARTIALLY_RECEIVED',
+  PendingApproval = 'PENDING_APPROVAL',
+  Received = 'RECEIVED'
+}
+
+export type PurchaseRequisition = {
+  __typename?: 'PurchaseRequisition';
+  approvedAt?: Maybe<Scalars['String']['output']>;
+  approvedBy?: Maybe<User>;
+  createdAt: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  lines: Array<PurchaseRequisitionLine>;
+  neededBy?: Maybe<Scalars['String']['output']>;
+  notes?: Maybe<Scalars['String']['output']>;
+  number: Scalars['String']['output'];
+  project?: Maybe<Project>;
+  rejectReason?: Maybe<Scalars['String']['output']>;
+  requestedBy: User;
+  status: RequisitionStatus;
+};
+
+export type PurchaseRequisitionLine = {
+  __typename?: 'PurchaseRequisitionLine';
+  amount?: Maybe<Scalars['String']['output']>;
+  boqItem?: Maybe<BoqItem>;
+  costCode?: Maybe<CostCode>;
+  description: Scalars['String']['output'];
+  estimatedPrice?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  item?: Maybe<StockItem>;
+  quantity: Scalars['String']['output'];
+  uom: Scalars['String']['output'];
+};
+
 export type Query = {
   __typename?: 'Query';
   accountingPeriods: Array<AccountingPeriod>;
@@ -2734,9 +2878,13 @@ export type Query = {
   projectProfitability: ProjectProfitability;
   projectWbs: Array<ProjectWbsNode>;
   projects: Array<Project>;
+  purchaseOrder?: Maybe<PurchaseOrder>;
+  purchaseOrders: Array<PurchaseOrder>;
   receipts: Array<Receipt>;
   report?: Maybe<ProgressReport>;
   reports: Array<ProgressReport>;
+  requisition?: Maybe<PurchaseRequisition>;
+  requisitions: Array<PurchaseRequisition>;
   reviewQueue: Array<QueueReport>;
   roleAssignments: Array<IamRoleAssignment>;
   sequences: Array<Sequence>;
@@ -3099,6 +3247,18 @@ export type QueryProjectsArgs = {
 };
 
 
+export type QueryPurchaseOrderArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryPurchaseOrdersArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<PurchaseOrderStatus>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryReceiptsArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
@@ -3115,6 +3275,18 @@ export type QueryReportsArgs = {
   projectId: Scalars['ID']['input'];
   skip?: InputMaybe<Scalars['Int']['input']>;
   status?: InputMaybe<ReportStatus>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryRequisitionArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryRequisitionsArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<RequisitionStatus>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -3327,6 +3499,33 @@ export type RequestResetResult = {
   message: Scalars['String']['output'];
   sent: Scalars['Boolean']['output'];
 };
+
+export type RequisitionInput = {
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  departmentId?: InputMaybe<Scalars['ID']['input']>;
+  lines: Array<RequisitionLineInput>;
+  neededBy?: InputMaybe<Scalars['String']['input']>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type RequisitionLineInput = {
+  boqItemId?: InputMaybe<Scalars['ID']['input']>;
+  costCodeId?: InputMaybe<Scalars['ID']['input']>;
+  description: Scalars['String']['input'];
+  estimatedPrice?: InputMaybe<Scalars['String']['input']>;
+  itemId?: InputMaybe<Scalars['ID']['input']>;
+  quantity: Scalars['String']['input'];
+  uom?: InputMaybe<Scalars['String']['input']>;
+};
+
+export enum RequisitionStatus {
+  Approved = 'APPROVED',
+  Cancelled = 'CANCELLED',
+  Draft = 'DRAFT',
+  Rejected = 'REJECTED',
+  Submitted = 'SUBMITTED'
+}
 
 export enum Role {
   Accountant = 'ACCOUNTANT',
@@ -3932,6 +4131,7 @@ export type ResolversTypes = ResolversObject<{
   BudgetLine: ResolverTypeWrapper<BudgetLine>;
   BudgetLineInput: BudgetLineInput;
   BudgetSummary: ResolverTypeWrapper<BudgetSummary>;
+  CancelPurchaseOrderInput: CancelPurchaseOrderInput;
   CashFlowRow: ResolverTypeWrapper<CashFlowRow>;
   CashFlowSection: ResolverTypeWrapper<CashFlowSection>;
   CashFlowStatement: ResolverTypeWrapper<CashFlowStatement>;
@@ -4049,6 +4249,7 @@ export type ResolversTypes = ResolversObject<{
   PaymentMethod: PaymentMethod;
   PlatformOverview: ResolverTypeWrapper<PlatformOverview>;
   PostJournalEntryInput: PostJournalEntryInput;
+  ProcurementDecisionInput: ProcurementDecisionInput;
   ProgressReport: ResolverTypeWrapper<ProgressReport>;
   Project: ResolverTypeWrapper<Project>;
   ProjectActivity: ResolverTypeWrapper<ProjectActivity>;
@@ -4064,6 +4265,13 @@ export type ResolversTypes = ResolversObject<{
   ProjectType: ProjectType;
   ProjectUpdateInput: ProjectUpdateInput;
   ProjectWbsNode: ResolverTypeWrapper<ProjectWbsNode>;
+  PurchaseOrder: ResolverTypeWrapper<PurchaseOrder>;
+  PurchaseOrderInput: PurchaseOrderInput;
+  PurchaseOrderLine: ResolverTypeWrapper<PurchaseOrderLine>;
+  PurchaseOrderLineInput: PurchaseOrderLineInput;
+  PurchaseOrderStatus: PurchaseOrderStatus;
+  PurchaseRequisition: ResolverTypeWrapper<PurchaseRequisition>;
+  PurchaseRequisitionLine: ResolverTypeWrapper<PurchaseRequisitionLine>;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   QueueReport: ResolverTypeWrapper<QueueReport>;
   QuotationDraftInput: QuotationDraftInput;
@@ -4078,6 +4286,9 @@ export type ResolversTypes = ResolversObject<{
   ReportInput: ReportInput;
   ReportStatus: ReportStatus;
   RequestResetResult: ResolverTypeWrapper<RequestResetResult>;
+  RequisitionInput: RequisitionInput;
+  RequisitionLineInput: RequisitionLineInput;
+  RequisitionStatus: RequisitionStatus;
   Role: Role;
   Sequence: ResolverTypeWrapper<Sequence>;
   SequenceInput: SequenceInput;
@@ -4169,6 +4380,7 @@ export type ResolversParentTypes = ResolversObject<{
   BudgetLine: BudgetLine;
   BudgetLineInput: BudgetLineInput;
   BudgetSummary: BudgetSummary;
+  CancelPurchaseOrderInput: CancelPurchaseOrderInput;
   CashFlowRow: CashFlowRow;
   CashFlowSection: CashFlowSection;
   CashFlowStatement: CashFlowStatement;
@@ -4269,6 +4481,7 @@ export type ResolversParentTypes = ResolversObject<{
   OpportunityStageInput: OpportunityStageInput;
   PlatformOverview: PlatformOverview;
   PostJournalEntryInput: PostJournalEntryInput;
+  ProcurementDecisionInput: ProcurementDecisionInput;
   ProgressReport: ProgressReport;
   Project: Project;
   ProjectActivity: ProjectActivity;
@@ -4282,6 +4495,12 @@ export type ResolversParentTypes = ResolversObject<{
   ProjectRef: ProjectRef;
   ProjectUpdateInput: ProjectUpdateInput;
   ProjectWbsNode: ProjectWbsNode;
+  PurchaseOrder: PurchaseOrder;
+  PurchaseOrderInput: PurchaseOrderInput;
+  PurchaseOrderLine: PurchaseOrderLine;
+  PurchaseOrderLineInput: PurchaseOrderLineInput;
+  PurchaseRequisition: PurchaseRequisition;
+  PurchaseRequisitionLine: PurchaseRequisitionLine;
   Query: Record<PropertyKey, never>;
   QueueReport: QueueReport;
   QuotationDraftInput: QuotationDraftInput;
@@ -4294,6 +4513,8 @@ export type ResolversParentTypes = ResolversObject<{
   RejectQuotationInput: RejectQuotationInput;
   ReportInput: ReportInput;
   RequestResetResult: RequestResetResult;
+  RequisitionInput: RequisitionInput;
+  RequisitionLineInput: RequisitionLineInput;
   Sequence: Sequence;
   SequenceInput: SequenceInput;
   SequenceUpdateInput: SequenceUpdateInput;
@@ -5104,6 +5325,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   autoMatchStatement?: Resolver<ResolversTypes['Int'], ParentType, ContextType, RequireFields<MutationAutoMatchStatementArgs, 'statementId'>>;
   cancelApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationCancelApprovalArgs, 'requestId'>>;
   cancelInvitation?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationCancelInvitationArgs, 'id'>>;
+  cancelPurchaseOrder?: Resolver<ResolversTypes['PurchaseOrder'], ParentType, ContextType, RequireFields<MutationCancelPurchaseOrderArgs, 'input'>>;
   changeBudgetLine?: Resolver<ResolversTypes['BudgetLine'], ParentType, ContextType, RequireFields<MutationChangeBudgetLineArgs, 'id' | 'newAmount' | 'reason'>>;
   changeDocumentStatus?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationChangeDocumentStatusArgs, 'id' | 'status'>>;
   changeProjectPhase?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationChangeProjectPhaseArgs, 'id' | 'phase'>>;
@@ -5136,7 +5358,9 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectArgs, 'input'>>;
   createProjectActivity?: Resolver<ResolversTypes['ProjectActivity'], ParentType, ContextType, RequireFields<MutationCreateProjectActivityArgs, 'input'>>;
   createProjectMilestone?: Resolver<ResolversTypes['ProjectMilestone'], ParentType, ContextType, RequireFields<MutationCreateProjectMilestoneArgs, 'input'>>;
+  createPurchaseOrder?: Resolver<ResolversTypes['PurchaseOrder'], ParentType, ContextType, RequireFields<MutationCreatePurchaseOrderArgs, 'input'>>;
   createQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationCreateQuotationArgs, 'input'>>;
+  createRequisition?: Resolver<ResolversTypes['PurchaseRequisition'], ParentType, ContextType, RequireFields<MutationCreateRequisitionArgs, 'input'>>;
   createSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationCreateSequenceArgs, 'input'>>;
   createStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationCreateStageArgs, 'input'>>;
   createStockItem?: Resolver<ResolversTypes['StockItem'], ParentType, ContextType, RequireFields<MutationCreateStockItemArgs, 'input'>>;
@@ -5146,6 +5370,8 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createWarehouse?: Resolver<ResolversTypes['Warehouse'], ParentType, ContextType, RequireFields<MutationCreateWarehouseArgs, 'input'>>;
   createWbsNode?: Resolver<ResolversTypes['ProjectWbsNode'], ParentType, ContextType, RequireFields<MutationCreateWbsNodeArgs, 'input'>>;
   decideApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDecideApprovalArgs, 'input'>>;
+  decidePurchaseOrder?: Resolver<ResolversTypes['PurchaseOrder'], ParentType, ContextType, RequireFields<MutationDecidePurchaseOrderArgs, 'input'>>;
+  decideRequisition?: Resolver<ResolversTypes['PurchaseRequisition'], ParentType, ContextType, RequireFields<MutationDecideRequisitionArgs, 'input'>>;
   delegateApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDelegateApprovalArgs, 'input'>>;
   deleteBoqItem?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteBoqItemArgs, 'id'>>;
   endSupportSession?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationEndSupportSessionArgs, 'sessionId'>>;
@@ -5202,8 +5428,10 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   setUserActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationSetUserActiveArgs, 'active' | 'userId'>>;
   submitCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationSubmitCertificateArgs, 'id'>>;
   submitForApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationSubmitForApprovalArgs, 'input'>>;
+  submitPurchaseOrder?: Resolver<ResolversTypes['PurchaseOrder'], ParentType, ContextType, RequireFields<MutationSubmitPurchaseOrderArgs, 'id'>>;
   submitQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationSubmitQuotationArgs, 'id'>>;
   submitReport?: Resolver<ResolversTypes['ProgressReport'], ParentType, ContextType, RequireFields<MutationSubmitReportArgs, 'input'>>;
+  submitRequisition?: Resolver<ResolversTypes['PurchaseRequisition'], ParentType, ContextType, RequireFields<MutationSubmitRequisitionArgs, 'id'>>;
   superLogin?: Resolver<ResolversTypes['SuperLoginStep'], ParentType, ContextType, RequireFields<MutationSuperLoginArgs, 'email' | 'password'>>;
   superLogout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   superVerifyCode?: Resolver<ResolversTypes['SuperAuthPayload'], ParentType, ContextType, RequireFields<MutationSuperVerifyCodeArgs, 'code' | 'loginId'>>;
@@ -5373,6 +5601,63 @@ export type ProjectWbsNodeResolvers<ContextType = Context, ParentType extends Re
   parent?: Resolver<Maybe<ResolversTypes['ProjectWbsNode']>, ParentType, ContextType>;
 }>;
 
+export type PurchaseOrderResolvers<ContextType = Context, ParentType extends ResolversParentTypes['PurchaseOrder'] = ResolversParentTypes['PurchaseOrder']> = ResolversObject<{
+  approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  approvedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  expectedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['PurchaseOrderLine']>, ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  orderDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+  requisition?: Resolver<Maybe<ResolversTypes['PurchaseRequisition']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['PurchaseOrderStatus'], ParentType, ContextType>;
+  supplier?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+}>;
+
+export type PurchaseOrderLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['PurchaseOrderLine'] = ResolversParentTypes['PurchaseOrderLine']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  boqItem?: Resolver<Maybe<ResolversTypes['BoqItem']>, ParentType, ContextType>;
+  costCode?: Resolver<Maybe<ResolversTypes['CostCode']>, ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  item?: Resolver<Maybe<ResolversTypes['StockItem']>, ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  receivedQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  taxAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  unitPrice?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  uom?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type PurchaseRequisitionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['PurchaseRequisition'] = ResolversParentTypes['PurchaseRequisition']> = ResolversObject<{
+  approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  approvedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['PurchaseRequisitionLine']>, ParentType, ContextType>;
+  neededBy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+  rejectReason?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  requestedBy?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['RequisitionStatus'], ParentType, ContextType>;
+}>;
+
+export type PurchaseRequisitionLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['PurchaseRequisitionLine'] = ResolversParentTypes['PurchaseRequisitionLine']> = ResolversObject<{
+  amount?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  boqItem?: Resolver<Maybe<ResolversTypes['BoqItem']>, ParentType, ContextType>;
+  costCode?: Resolver<Maybe<ResolversTypes['CostCode']>, ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  estimatedPrice?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  item?: Resolver<Maybe<ResolversTypes['StockItem']>, ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  uom?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type QueryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
   accountingPeriods?: Resolver<Array<ResolversTypes['AccountingPeriod']>, ParentType, ContextType, Partial<QueryAccountingPeriodsArgs>>;
   accounts?: Resolver<Array<ResolversTypes['Account']>, ParentType, ContextType, Partial<QueryAccountsArgs>>;
@@ -5443,9 +5728,13 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   projectProfitability?: Resolver<ResolversTypes['ProjectProfitability'], ParentType, ContextType, RequireFields<QueryProjectProfitabilityArgs, 'projectId'>>;
   projectWbs?: Resolver<Array<ResolversTypes['ProjectWbsNode']>, ParentType, ContextType, RequireFields<QueryProjectWbsArgs, 'projectId'>>;
   projects?: Resolver<Array<ResolversTypes['Project']>, ParentType, ContextType, Partial<QueryProjectsArgs>>;
+  purchaseOrder?: Resolver<Maybe<ResolversTypes['PurchaseOrder']>, ParentType, ContextType, RequireFields<QueryPurchaseOrderArgs, 'id'>>;
+  purchaseOrders?: Resolver<Array<ResolversTypes['PurchaseOrder']>, ParentType, ContextType, Partial<QueryPurchaseOrdersArgs>>;
   receipts?: Resolver<Array<ResolversTypes['Receipt']>, ParentType, ContextType, Partial<QueryReceiptsArgs>>;
   report?: Resolver<Maybe<ResolversTypes['ProgressReport']>, ParentType, ContextType, RequireFields<QueryReportArgs, 'id'>>;
   reports?: Resolver<Array<ResolversTypes['ProgressReport']>, ParentType, ContextType, RequireFields<QueryReportsArgs, 'projectId'>>;
+  requisition?: Resolver<Maybe<ResolversTypes['PurchaseRequisition']>, ParentType, ContextType, RequireFields<QueryRequisitionArgs, 'id'>>;
+  requisitions?: Resolver<Array<ResolversTypes['PurchaseRequisition']>, ParentType, ContextType, Partial<QueryRequisitionsArgs>>;
   reviewQueue?: Resolver<Array<ResolversTypes['QueueReport']>, ParentType, ContextType, Partial<QueryReviewQueueArgs>>;
   roleAssignments?: Resolver<Array<ResolversTypes['IamRoleAssignment']>, ParentType, ContextType, Partial<QueryRoleAssignmentsArgs>>;
   sequences?: Resolver<Array<ResolversTypes['Sequence']>, ParentType, ContextType>;
@@ -5831,6 +6120,10 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   ProjectProfitability?: ProjectProfitabilityResolvers<ContextType>;
   ProjectRef?: ProjectRefResolvers<ContextType>;
   ProjectWbsNode?: ProjectWbsNodeResolvers<ContextType>;
+  PurchaseOrder?: PurchaseOrderResolvers<ContextType>;
+  PurchaseOrderLine?: PurchaseOrderLineResolvers<ContextType>;
+  PurchaseRequisition?: PurchaseRequisitionResolvers<ContextType>;
+  PurchaseRequisitionLine?: PurchaseRequisitionLineResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
   QueueReport?: QueueReportResolvers<ContextType>;
   Receipt?: ReceiptResolvers<ContextType>;

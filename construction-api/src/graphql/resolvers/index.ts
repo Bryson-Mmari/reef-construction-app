@@ -32,6 +32,7 @@ import { scheduleResolvers } from './schedule.js';
 import { boqResolvers } from './boq.js';
 import { costControlResolvers } from './costControl.js';
 import { inventoryResolvers } from './inventory.js';
+import { procurementResolvers } from './procurement.js';
 
 export const resolvers = {
   Query: {
@@ -64,6 +65,7 @@ export const resolvers = {
     ...boqResolvers.Query,
     ...costControlResolvers.Query,
     ...inventoryResolvers.Query,
+    ...procurementResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -99,6 +101,7 @@ export const resolvers = {
     ...boqResolvers.Mutation,
     ...costControlResolvers.Mutation,
     ...inventoryResolvers.Mutation,
+    ...procurementResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,
@@ -157,4 +160,8 @@ export const resolvers = {
   StockItem: inventoryResolvers.StockItem,
   StockBalance: inventoryResolvers.StockBalance,
   StockMovement: inventoryResolvers.StockMovement,
+  PurchaseRequisition: procurementResolvers.PurchaseRequisition,
+  PurchaseRequisitionLine: procurementResolvers.PurchaseRequisitionLine,
+  PurchaseOrder: procurementResolvers.PurchaseOrder,
+  PurchaseOrderLine: procurementResolvers.PurchaseOrderLine,
 };

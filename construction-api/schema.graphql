@@ -201,6 +201,10 @@ type Query {
   stockItems: [StockItem!]!
   stockBalances(warehouseId: ID, itemId: ID, skip: Int, take: Int): [StockBalance!]!
   stockMovements(warehouseId: ID, itemId: ID, skip: Int, take: Int): [StockMovement!]!
+  requisitions(status: RequisitionStatus, skip: Int, take: Int): [PurchaseRequisition!]!
+  requisition(id: ID!): PurchaseRequisition
+  purchaseOrders(status: PurchaseOrderStatus, skip: Int, take: Int): [PurchaseOrder!]!
+  purchaseOrder(id: ID!): PurchaseOrder
 }
 
 type User {
@@ -814,6 +818,13 @@ type Mutation {
   transferStock(input: TransferStockInput!): [StockMovement!]!
   adjustStock(input: AdjustStockInput!): StockMovement!
   reverseStockMovement(id: ID!, reason: String!): StockMovement!
+  createRequisition(input: RequisitionInput!): PurchaseRequisition!
+  submitRequisition(id: ID!): PurchaseRequisition!
+  decideRequisition(input: ProcurementDecisionInput!): PurchaseRequisition!
+  createPurchaseOrder(input: PurchaseOrderInput!): PurchaseOrder!
+  submitPurchaseOrder(id: ID!): PurchaseOrder!
+  decidePurchaseOrder(input: ProcurementDecisionInput!): PurchaseOrder!
+  cancelPurchaseOrder(input: CancelPurchaseOrderInput!): PurchaseOrder!
 }
 
 type LegalEntity {
@@ -2442,5 +2453,130 @@ input AdjustStockInput {
   itemId: ID!
   quantityDelta: String!
   unitCost: String
+  reason: String!
+}
+
+enum RequisitionStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+type PurchaseRequisitionLine {
+  id: ID!
+  description: String!
+  quantity: String!
+  uom: String!
+  estimatedPrice: String
+  amount: String
+  item: StockItem
+  costCode: CostCode
+  boqItem: BoqItem
+}
+
+type PurchaseRequisition {
+  id: ID!
+  number: String!
+  status: RequisitionStatus!
+  neededBy: String
+  notes: String
+  rejectReason: String
+  approvedAt: String
+  createdAt: String!
+  project: Project
+  requestedBy: User!
+  approvedBy: User
+  lines: [PurchaseRequisitionLine!]!
+}
+
+type PurchaseOrderLine {
+  id: ID!
+  description: String!
+  quantity: String!
+  uom: String!
+  unitPrice: String!
+  amount: String!
+  taxAmount: String!
+  receivedQty: String!
+  item: StockItem
+  costCode: CostCode
+  boqItem: BoqItem
+}
+
+type PurchaseOrder {
+  id: ID!
+  number: String!
+  status: PurchaseOrderStatus!
+  orderDate: String!
+  expectedAt: String
+  notes: String
+  approvedAt: String
+  createdAt: String!
+  supplier: Client!
+  project: Project
+  requisition: PurchaseRequisition
+  approvedBy: User
+  lines: [PurchaseOrderLine!]!
+}
+
+input RequisitionLineInput {
+  itemId: ID
+  boqItemId: ID
+  costCodeId: ID
+  description: String!
+  quantity: String!
+  uom: String
+  estimatedPrice: String
+}
+
+input RequisitionInput {
+  projectId: ID
+  departmentId: ID
+  neededBy: String
+  currencyId: ID
+  notes: String
+  lines: [RequisitionLineInput!]!
+}
+
+input PurchaseOrderLineInput {
+  itemId: ID
+  boqItemId: ID
+  costCodeId: ID
+  description: String!
+  quantity: String!
+  uom: String
+  unitPrice: String!
+  taxAmount: String
+}
+
+input PurchaseOrderInput {
+  supplierId: ID!
+  projectId: ID
+  requisitionId: ID
+  expectedAt: String
+  currencyId: ID
+  notes: String
+  lines: [PurchaseOrderLineInput!]
+}
+
+input ProcurementDecisionInput {
+  id: ID!
+  approve: Boolean!
+  reason: String
+}
+
+input CancelPurchaseOrderInput {
+  id: ID!
   reason: String!
 }

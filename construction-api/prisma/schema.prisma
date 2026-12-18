@@ -174,6 +174,10 @@ model Company {
   stockItems                    StockItem[]
   stockBalances                 StockBalance[]
   stockMovements                StockMovement[]
+  requisitions                  PurchaseRequisition[]
+  requisitionLines              PurchaseRequisitionLine[]
+  purchaseOrders                PurchaseOrder[]
+  purchaseOrderLines            PurchaseOrderLine[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -232,6 +236,9 @@ model User {
   activitiesOwned         CrmActivity[]      @relation("ActivityOwner")
   quotationsCreated       CrmQuotation[]     @relation("QuotationCreator")
   contractsCreated        Contract[]         @relation("ContractCreator")
+  requisitionsRequested   PurchaseRequisition[] @relation("RequisitionRequester")
+  requisitionsApproved    PurchaseRequisition[] @relation("RequisitionApprover")
+  purchaseOrdersApproved  PurchaseOrder[]    @relation("PurchaseOrderApprover")
   debitNotesCreated       DebitNote[]        @relation("DebitNoteCreator")
   supplierPaymentsCreated SupplierPayment[]  @relation("SupplierPaymentCreator")
 
@@ -305,6 +312,7 @@ model Department {
   parent      Department?  @relation("DepartmentTree", fields: [parentId], references: [id])
   children    Department[] @relation("DepartmentTree")
   costCenters CostCenter[]
+  requisitions PurchaseRequisition[]
   projects    Project[]
 
   @@unique([companyId, code])
@@ -429,6 +437,130 @@ model CrmActivity {
   @@map("crm_activity")
 }
 
+// ---------- Procurement ----------
+
+enum RequisitionStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+model PurchaseRequisition {
+  id            String            @id @default(uuid())
+  companyId     String
+  projectId     String?
+  departmentId  String?
+  number        String
+  requestedById String
+  status        RequisitionStatus @default(DRAFT)
+  neededBy      DateTime?         @db.Date
+  currencyId    String?
+  notes         String?
+  approvedById  String?
+  approvedAt    DateTime?
+  rejectReason  String?
+  createdAt     DateTime          @default(now())
+
+  company     Company                 @relation(fields: [companyId], references: [id])
+  project     Project?                @relation(fields: [projectId], references: [id])
+  department  Department?             @relation(fields: [departmentId], references: [id])
+  requestedBy User                    @relation("RequisitionRequester", fields: [requestedById], references: [id])
+  approvedBy  User?                   @relation("RequisitionApprover", fields: [approvedById], references: [id])
+  lines       PurchaseRequisitionLine[]
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@map("proc_requisition")
+}
+
+model PurchaseRequisitionLine {
+  id            String  @id @default(uuid())
+  companyId     String
+  requisitionId String
+  itemId        String?
+  boqItemId     String?
+  costCodeId    String?
+  description   String
+  quantity      Decimal @db.Decimal(20, 6)
+  uom           String  @default("unit")
+  estimatedPrice Decimal? @db.Decimal(19, 4)
+  amount        Decimal? @db.Decimal(19, 4)
+
+  company     Company              @relation(fields: [companyId], references: [id])
+  requisition PurchaseRequisition  @relation(fields: [requisitionId], references: [id])
+  item        StockItem?           @relation(fields: [itemId], references: [id])
+  boqItem     BoqItem?             @relation(fields: [boqItemId], references: [id])
+  costCode    CostCode?            @relation(fields: [costCodeId], references: [id])
+
+  @@index([requisitionId])
+  @@map("proc_requisition_line")
+}
+
+model PurchaseOrder {
+  id            String              @id @default(uuid())
+  companyId     String
+  projectId     String?
+  supplierId    String
+  requisitionId String?
+  number        String
+  status        PurchaseOrderStatus @default(DRAFT)
+  currencyId    String?
+  orderDate     DateTime            @db.Date
+  expectedAt    DateTime?           @db.Date
+  notes         String?
+  approvedById  String?
+  approvedAt    DateTime?
+  createdAt     DateTime            @default(now())
+
+  company     Company              @relation(fields: [companyId], references: [id])
+  project     Project?             @relation(fields: [projectId], references: [id])
+  supplier    Client               @relation(fields: [supplierId], references: [id])
+  requisition PurchaseRequisition? @relation(fields: [requisitionId], references: [id])
+  approvedBy  User?                @relation("PurchaseOrderApprover", fields: [approvedById], references: [id])
+  lines       PurchaseOrderLine[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@map("proc_purchase_order")
+}
+
+model PurchaseOrderLine {
+  id              String  @id @default(uuid())
+  companyId       String
+  purchaseOrderId String
+  itemId          String?
+  boqItemId       String?
+  costCodeId      String?
+  description     String
+  quantity        Decimal @db.Decimal(20, 6)
+  uom             String  @default("unit")
+  unitPrice       Decimal @db.Decimal(19, 4)
+  amount          Decimal @db.Decimal(19, 4)
+  taxAmount       Decimal @default(0) @db.Decimal(19, 4)
+  receivedQty     Decimal @default(0) @db.Decimal(20, 6)
+
+  company       Company       @relation(fields: [companyId], references: [id])
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  item          StockItem?    @relation(fields: [itemId], references: [id])
+  boqItem       BoqItem?      @relation(fields: [boqItemId], references: [id])
+  costCode      CostCode?     @relation(fields: [costCodeId], references: [id])
+
+  @@index([purchaseOrderId])
+  @@map("proc_po_line")
+}
+
 // ---------- Inventory ----------
 
 enum WarehouseType {
@@ -506,6 +638,8 @@ model StockItem {
   category  MaterialCategory? @relation(fields: [categoryId], references: [id])
   balances  StockBalance[]
   movements StockMovement[]
+  requisitionLines PurchaseRequisitionLine[]
+  purchaseOrderLines PurchaseOrderLine[]
 
   @@unique([companyId, sku])
   @@index([companyId])
@@ -578,6 +712,8 @@ model CostCode {
   parent      CostCode?        @relation("CostCodeTree", fields: [parentId], references: [id])
   children    CostCode[]       @relation("CostCodeTree")
   stockMovements StockMovement[]
+  requisitionLines PurchaseRequisitionLine[]
+  purchaseOrderLines PurchaseOrderLine[]
   budgetLines BudgetLine[]
   commitments CostCommitment[]
 
@@ -693,6 +829,8 @@ model BoqItem {
   boq     Boq         @relation(fields: [boqId], references: [id])
   section BoqSection? @relation(fields: [sectionId], references: [id])
   stockMovements StockMovement[]
+  requisitionLines PurchaseRequisitionLine[]
+  purchaseOrderLines PurchaseOrderLine[]
 
   @@unique([boqId, code])
   @@index([companyId, boqId])
@@ -1882,6 +2020,7 @@ model Client {
   customerInvoices CustomerInvoice[]
   supplierInvoices SupplierInvoice[]
   contracts        Contract[]
+  purchaseOrders   PurchaseOrder[]
   receipts      Receipt[]
   supplierPayments SupplierPayment[]
   creditNotes   CreditNote[]
@@ -1960,6 +2099,8 @@ model Project {
   costForecasts    CostForecast[]
   warehouses       Warehouse[]
   stockMovements   StockMovement[]
+  requisitions     PurchaseRequisition[]
+  purchaseOrders   PurchaseOrder[]
 
   @@index([companyId])
   @@index([clientId])
