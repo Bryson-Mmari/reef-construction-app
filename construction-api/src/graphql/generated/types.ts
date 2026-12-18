@@ -290,6 +290,79 @@ export type BankStatementLine = {
   status: StatementLineStatus;
 };
 
+export type Boq = {
+  __typename?: 'Boq';
+  approvedAt?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  currencyId?: Maybe<Scalars['ID']['output']>;
+  id: Scalars['ID']['output'];
+  items: Array<BoqItem>;
+  projectId: Scalars['ID']['output'];
+  sections: Array<BoqSection>;
+  status: BoqStatus;
+  total: Scalars['String']['output'];
+  version: Scalars['Int']['output'];
+};
+
+export type BoqItem = {
+  __typename?: 'BoqItem';
+  amount: Scalars['String']['output'];
+  certifiedQty: Scalars['String']['output'];
+  code: Scalars['String']['output'];
+  costCode?: Maybe<Scalars['String']['output']>;
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  measuredQty: Scalars['String']['output'];
+  quantity: Scalars['String']['output'];
+  rate: Scalars['String']['output'];
+  section?: Maybe<BoqSection>;
+  uom: Scalars['String']['output'];
+};
+
+export type BoqItemInput = {
+  boqId: Scalars['ID']['input'];
+  code: Scalars['String']['input'];
+  costCode?: InputMaybe<Scalars['String']['input']>;
+  description: Scalars['String']['input'];
+  quantity: Scalars['String']['input'];
+  rate: Scalars['String']['input'];
+  sectionId?: InputMaybe<Scalars['ID']['input']>;
+  uom?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type BoqItemUpdateInput = {
+  costCode?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  quantity?: InputMaybe<Scalars['String']['input']>;
+  rate?: InputMaybe<Scalars['String']['input']>;
+  sectionId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type BoqSection = {
+  __typename?: 'BoqSection';
+  children: Array<BoqSection>;
+  code: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  items: Array<BoqItem>;
+  parent?: Maybe<BoqSection>;
+  position: Scalars['Int']['output'];
+  title: Scalars['String']['output'];
+};
+
+export type BoqSectionInput = {
+  boqId: Scalars['ID']['input'];
+  code: Scalars['String']['input'];
+  parentId?: InputMaybe<Scalars['ID']['input']>;
+  position?: InputMaybe<Scalars['Int']['input']>;
+  title: Scalars['String']['input'];
+};
+
+export enum BoqStatus {
+  Approved = 'APPROVED',
+  Draft = 'DRAFT',
+  Superseded = 'SUPERSEDED'
+}
+
 export type Branch = {
   __typename?: 'Branch';
   address?: Maybe<Scalars['String']['output']>;
@@ -1256,6 +1329,8 @@ export type Mutation = {
   acceptQuotation: CrmQuotation;
   activateContract: Contract;
   addActivityDependency: ProjectActivityDependency;
+  addBoqItem: BoqItem;
+  addBoqSection: BoqSection;
   addContractVariation: ContractVariation;
   addCrmActivity: CrmActivity;
   addExchangeRate: ExchangeRate;
@@ -1263,6 +1338,7 @@ export type Mutation = {
   addProjectMember: ProjectMember;
   addTaxCodeVersion: TaxCodeVersion;
   addTaxRegistration: TaxRegistration;
+  approveBoq: Boq;
   approveCertificate: ContractCertificate;
   approveContractVariation: ContractVariation;
   approveQuotation: CrmQuotation;
@@ -1280,6 +1356,7 @@ export type Mutation = {
   createAccount: Account;
   createApprovalWorkflow: ApprovalWorkflow;
   createBankAccount: BankAccount;
+  createBoq: Boq;
   createBranch: Branch;
   createBudgetLine: BudgetLine;
   createCertificate: ContractCertificate;
@@ -1308,6 +1385,7 @@ export type Mutation = {
   createWbsNode: ProjectWbsNode;
   decideApproval: ApprovalRequest;
   delegateApproval: ApprovalRequest;
+  deleteBoqItem: Scalars['Boolean']['output'];
   endSupportSession: Scalars['Boolean']['output'];
   importStatement: Scalars['ID']['output'];
   invoiceCertificate: CustomerInvoice;
@@ -1368,6 +1446,7 @@ export type Mutation = {
   unregisterDevice: Scalars['Boolean']['output'];
   updateAccount: Account;
   updateApprovalWorkflow: ApprovalWorkflow;
+  updateBoqItem: BoqItem;
   updateBranch: Branch;
   updateClient: Client;
   updateContract: Contract;
@@ -1409,6 +1488,16 @@ export type MutationAddActivityDependencyArgs = {
 };
 
 
+export type MutationAddBoqItemArgs = {
+  input: BoqItemInput;
+};
+
+
+export type MutationAddBoqSectionArgs = {
+  input: BoqSectionInput;
+};
+
+
 export type MutationAddContractVariationArgs = {
   input: ContractVariationInput;
 };
@@ -1442,6 +1531,11 @@ export type MutationAddTaxCodeVersionArgs = {
 
 export type MutationAddTaxRegistrationArgs = {
   input: TaxRegistrationInput;
+};
+
+
+export type MutationApproveBoqArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1535,6 +1629,11 @@ export type MutationCreateApprovalWorkflowArgs = {
 
 export type MutationCreateBankAccountArgs = {
   input: BankAccountInput;
+};
+
+
+export type MutationCreateBoqArgs = {
+  projectId: Scalars['ID']['input'];
 };
 
 
@@ -1675,6 +1774,11 @@ export type MutationDecideApprovalArgs = {
 
 export type MutationDelegateApprovalArgs = {
   input: DelegateApprovalInput;
+};
+
+
+export type MutationDeleteBoqItemArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1979,6 +2083,12 @@ export type MutationUpdateAccountArgs = {
 export type MutationUpdateApprovalWorkflowArgs = {
   id: Scalars['ID']['input'];
   input: ApprovalWorkflowInput;
+};
+
+
+export type MutationUpdateBoqItemArgs = {
+  id: Scalars['ID']['input'];
+  input: BoqItemUpdateInput;
 };
 
 
@@ -2373,6 +2483,8 @@ export type Query = {
   bankAccountSummary: BankAccountSummary;
   bankAccounts: Array<BankAccount>;
   bankStatementLines: Array<BankStatementLine>;
+  boq?: Maybe<Boq>;
+  boqs: Array<Boq>;
   branches: Array<Branch>;
   budgetChanges: Array<BudgetChange>;
   budgetSummary: BudgetSummary;
@@ -2507,6 +2619,16 @@ export type QueryBankStatementLinesArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   status?: InputMaybe<StatementLineStatus>;
   take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryBoqArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryBoqsArgs = {
+  projectId: Scalars['ID']['input'];
 };
 
 
@@ -3447,6 +3569,13 @@ export type ResolversTypes = ResolversObject<{
   BankAccountType: BankAccountType;
   BankStatementLine: ResolverTypeWrapper<BankStatementLine>;
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
+  Boq: ResolverTypeWrapper<Boq>;
+  BoqItem: ResolverTypeWrapper<BoqItem>;
+  BoqItemInput: BoqItemInput;
+  BoqItemUpdateInput: BoqItemUpdateInput;
+  BoqSection: ResolverTypeWrapper<BoqSection>;
+  BoqSectionInput: BoqSectionInput;
+  BoqStatus: BoqStatus;
   Branch: ResolverTypeWrapper<Branch>;
   BranchInput: BranchInput;
   BranchUpdateInput: BranchUpdateInput;
@@ -3655,6 +3784,12 @@ export type ResolversParentTypes = ResolversObject<{
   BankAccountSummary: BankAccountSummary;
   BankStatementLine: BankStatementLine;
   Boolean: Scalars['Boolean']['output'];
+  Boq: Boq;
+  BoqItem: BoqItem;
+  BoqItemInput: BoqItemInput;
+  BoqItemUpdateInput: BoqItemUpdateInput;
+  BoqSection: BoqSection;
+  BoqSectionInput: BoqSectionInput;
   Branch: Branch;
   BranchInput: BranchInput;
   BranchUpdateInput: BranchUpdateInput;
@@ -3965,6 +4100,43 @@ export type BankStatementLineResolvers<ContextType = Context, ParentType extends
   reference?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   statementId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['StatementLineStatus'], ParentType, ContextType>;
+}>;
+
+export type BoqResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Boq'] = ResolversParentTypes['Boq']> = ResolversObject<{
+  approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  currencyId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  items?: Resolver<Array<ResolversTypes['BoqItem']>, ParentType, ContextType>;
+  projectId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  sections?: Resolver<Array<ResolversTypes['BoqSection']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['BoqStatus'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  version?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type BoqItemResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BoqItem'] = ResolversParentTypes['BoqItem']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  certifiedQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  costCode?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  measuredQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  rate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  section?: Resolver<Maybe<ResolversTypes['BoqSection']>, ParentType, ContextType>;
+  uom?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type BoqSectionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BoqSection'] = ResolversParentTypes['BoqSection']> = ResolversObject<{
+  children?: Resolver<Array<ResolversTypes['BoqSection']>, ParentType, ContextType>;
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  items?: Resolver<Array<ResolversTypes['BoqItem']>, ParentType, ContextType>;
+  parent?: Resolver<Maybe<ResolversTypes['BoqSection']>, ParentType, ContextType>;
+  position?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type BranchResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Branch'] = ResolversParentTypes['Branch']> = ResolversObject<{
@@ -4466,6 +4638,8 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   acceptQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationAcceptQuotationArgs, 'id'>>;
   activateContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationActivateContractArgs, 'id'>>;
   addActivityDependency?: Resolver<ResolversTypes['ProjectActivityDependency'], ParentType, ContextType, RequireFields<MutationAddActivityDependencyArgs, 'input'>>;
+  addBoqItem?: Resolver<ResolversTypes['BoqItem'], ParentType, ContextType, RequireFields<MutationAddBoqItemArgs, 'input'>>;
+  addBoqSection?: Resolver<ResolversTypes['BoqSection'], ParentType, ContextType, RequireFields<MutationAddBoqSectionArgs, 'input'>>;
   addContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationAddContractVariationArgs, 'input'>>;
   addCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationAddCrmActivityArgs, 'input'>>;
   addExchangeRate?: Resolver<ResolversTypes['ExchangeRate'], ParentType, ContextType, RequireFields<MutationAddExchangeRateArgs, 'input'>>;
@@ -4473,6 +4647,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   addProjectMember?: Resolver<ResolversTypes['ProjectMember'], ParentType, ContextType, RequireFields<MutationAddProjectMemberArgs, 'projectId' | 'userId'>>;
   addTaxCodeVersion?: Resolver<ResolversTypes['TaxCodeVersion'], ParentType, ContextType, RequireFields<MutationAddTaxCodeVersionArgs, 'input'>>;
   addTaxRegistration?: Resolver<ResolversTypes['TaxRegistration'], ParentType, ContextType, RequireFields<MutationAddTaxRegistrationArgs, 'input'>>;
+  approveBoq?: Resolver<ResolversTypes['Boq'], ParentType, ContextType, RequireFields<MutationApproveBoqArgs, 'id'>>;
   approveCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationApproveCertificateArgs, 'id'>>;
   approveContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationApproveContractVariationArgs, 'approve' | 'id'>>;
   approveQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationApproveQuotationArgs, 'id'>>;
@@ -4490,6 +4665,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createAccount?: Resolver<ResolversTypes['Account'], ParentType, ContextType, RequireFields<MutationCreateAccountArgs, 'input'>>;
   createApprovalWorkflow?: Resolver<ResolversTypes['ApprovalWorkflow'], ParentType, ContextType, RequireFields<MutationCreateApprovalWorkflowArgs, 'input'>>;
   createBankAccount?: Resolver<ResolversTypes['BankAccount'], ParentType, ContextType, RequireFields<MutationCreateBankAccountArgs, 'input'>>;
+  createBoq?: Resolver<ResolversTypes['Boq'], ParentType, ContextType, RequireFields<MutationCreateBoqArgs, 'projectId'>>;
   createBranch?: Resolver<ResolversTypes['Branch'], ParentType, ContextType, RequireFields<MutationCreateBranchArgs, 'input'>>;
   createBudgetLine?: Resolver<ResolversTypes['BudgetLine'], ParentType, ContextType, RequireFields<MutationCreateBudgetLineArgs, 'input'>>;
   createCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationCreateCertificateArgs, 'input'>>;
@@ -4518,6 +4694,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createWbsNode?: Resolver<ResolversTypes['ProjectWbsNode'], ParentType, ContextType, RequireFields<MutationCreateWbsNodeArgs, 'input'>>;
   decideApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDecideApprovalArgs, 'input'>>;
   delegateApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDelegateApprovalArgs, 'input'>>;
+  deleteBoqItem?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteBoqItemArgs, 'id'>>;
   endSupportSession?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationEndSupportSessionArgs, 'sessionId'>>;
   importStatement?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationImportStatementArgs, 'input'>>;
   invoiceCertificate?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationInvoiceCertificateArgs, 'id'>>;
@@ -4578,6 +4755,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   unregisterDevice?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationUnregisterDeviceArgs, 'deviceId'>>;
   updateAccount?: Resolver<ResolversTypes['Account'], ParentType, ContextType, RequireFields<MutationUpdateAccountArgs, 'id' | 'input'>>;
   updateApprovalWorkflow?: Resolver<ResolversTypes['ApprovalWorkflow'], ParentType, ContextType, RequireFields<MutationUpdateApprovalWorkflowArgs, 'id' | 'input'>>;
+  updateBoqItem?: Resolver<ResolversTypes['BoqItem'], ParentType, ContextType, RequireFields<MutationUpdateBoqItemArgs, 'id' | 'input'>>;
   updateBranch?: Resolver<ResolversTypes['Branch'], ParentType, ContextType, RequireFields<MutationUpdateBranchArgs, 'id' | 'input'>>;
   updateClient?: Resolver<ResolversTypes['Client'], ParentType, ContextType, RequireFields<MutationUpdateClientArgs, 'id' | 'input'>>;
   updateContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationUpdateContractArgs, 'id' | 'input'>>;
@@ -4750,6 +4928,8 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   bankAccountSummary?: Resolver<ResolversTypes['BankAccountSummary'], ParentType, ContextType, RequireFields<QueryBankAccountSummaryArgs, 'accountId'>>;
   bankAccounts?: Resolver<Array<ResolversTypes['BankAccount']>, ParentType, ContextType>;
   bankStatementLines?: Resolver<Array<ResolversTypes['BankStatementLine']>, ParentType, ContextType, RequireFields<QueryBankStatementLinesArgs, 'accountId'>>;
+  boq?: Resolver<Maybe<ResolversTypes['Boq']>, ParentType, ContextType, RequireFields<QueryBoqArgs, 'id'>>;
+  boqs?: Resolver<Array<ResolversTypes['Boq']>, ParentType, ContextType, RequireFields<QueryBoqsArgs, 'projectId'>>;
   branches?: Resolver<Array<ResolversTypes['Branch']>, ParentType, ContextType, Partial<QueryBranchesArgs>>;
   budgetChanges?: Resolver<Array<ResolversTypes['BudgetChange']>, ParentType, ContextType, RequireFields<QueryBudgetChangesArgs, 'projectId'>>;
   budgetSummary?: Resolver<ResolversTypes['BudgetSummary'], ParentType, ContextType, RequireFields<QueryBudgetSummaryArgs, 'projectId'>>;
@@ -5063,6 +5243,9 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   BankAccount?: BankAccountResolvers<ContextType>;
   BankAccountSummary?: BankAccountSummaryResolvers<ContextType>;
   BankStatementLine?: BankStatementLineResolvers<ContextType>;
+  Boq?: BoqResolvers<ContextType>;
+  BoqItem?: BoqItemResolvers<ContextType>;
+  BoqSection?: BoqSectionResolvers<ContextType>;
   Branch?: BranchResolvers<ContextType>;
   BudgetChange?: BudgetChangeResolvers<ContextType>;
   BudgetLine?: BudgetLineResolvers<ContextType>;

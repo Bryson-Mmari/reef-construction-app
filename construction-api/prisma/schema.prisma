@@ -163,6 +163,9 @@ model Company {
   projectWbsNodes       ProjectWbsNode[]
   projectActivities     ProjectActivity[]
   projectActivityDependencies ProjectActivityDependency[]
+  boqs                          Boq[]
+  boqSections                   BoqSection[]
+  boqItems                      BoqItem[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -415,6 +418,81 @@ model CrmActivity {
 
   @@index([companyId, entityType, entityId])
   @@map("crm_activity")
+}
+
+// ---------- Bills of quantities ----------
+
+enum BoqStatus {
+  DRAFT
+  APPROVED
+  SUPERSEDED
+}
+
+model Boq {
+  id           String    @id @default(uuid())
+  companyId    String
+  projectId    String
+  version      Int
+  status       BoqStatus @default(DRAFT)
+  currencyId   String?
+  total        Decimal   @default(0) @db.Decimal(19, 4)
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  company  Company      @relation(fields: [companyId], references: [id])
+  project  Project      @relation(fields: [projectId], references: [id])
+  sections BoqSection[]
+  items    BoqItem[]
+
+  @@unique([projectId, version])
+  @@index([companyId, projectId])
+  @@map("boq_boq")
+}
+
+model BoqSection {
+  id        String   @id @default(uuid())
+  companyId String
+  boqId     String
+  parentId  String?
+  code      String
+  title     String
+  position  Int      @default(1)
+
+  company  Company      @relation(fields: [companyId], references: [id])
+  boq      Boq          @relation(fields: [boqId], references: [id])
+  parent   BoqSection?  @relation("BoqSectionTree", fields: [parentId], references: [id])
+  children BoqSection[] @relation("BoqSectionTree")
+  items    BoqItem[]
+
+  @@unique([boqId, code])
+  @@index([companyId, boqId])
+  @@map("boq_section")
+}
+
+model BoqItem {
+  id           String   @id @default(uuid())
+  companyId    String
+  boqId        String
+  sectionId    String?
+  code         String
+  description  String
+  uom          String   @default("unit")
+  quantity     Decimal  @db.Decimal(20, 6)
+  rate         Decimal  @db.Decimal(19, 4)
+  amount       Decimal  @db.Decimal(19, 4)
+  measuredQty  Decimal  @default(0) @db.Decimal(20, 6)
+  certifiedQty Decimal  @default(0) @db.Decimal(20, 6)
+  costCode     String?
+  createdAt    DateTime @default(now())
+
+  company Company     @relation(fields: [companyId], references: [id])
+  boq     Boq         @relation(fields: [boqId], references: [id])
+  section BoqSection? @relation(fields: [sectionId], references: [id])
+
+  @@unique([boqId, code])
+  @@index([companyId, boqId])
+  @@map("boq_item")
 }
 
 // ---------- Project schedule ----------
@@ -1673,6 +1751,7 @@ model Project {
   milestones       ProjectMilestone[]
   wbsNodes         ProjectWbsNode[]
   activities       ProjectActivity[]
+  boqs             Boq[]
 
   @@index([companyId])
   @@index([clientId])

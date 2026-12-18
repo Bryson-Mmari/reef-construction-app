@@ -2258,4 +2258,90 @@ export const typeDefs = `#graphql
     addActivityDependency(input: ActivityDependencyInput!): ProjectActivityDependency!
     removeActivityDependency(id: ID!): Boolean!
   }
+
+  # ---------- Bills of quantities ----------
+
+  enum BoqStatus {
+    DRAFT
+    APPROVED
+    SUPERSEDED
+  }
+
+  type BoqSection {
+    id: ID!
+    code: String!
+    title: String!
+    position: Int!
+    parent: BoqSection
+    children: [BoqSection!]!
+    items: [BoqItem!]!
+  }
+
+  type BoqItem {
+    id: ID!
+    code: String!
+    description: String!
+    uom: String!
+    quantity: String!
+    rate: String!
+    amount: String!
+    measuredQty: String!
+    certifiedQty: String!
+    costCode: String
+    section: BoqSection
+  }
+
+  type Boq {
+    id: ID!
+    projectId: ID!
+    version: Int!
+    status: BoqStatus!
+    total: String!
+    currencyId: ID
+    approvedAt: String
+    createdAt: String!
+    sections: [BoqSection!]!
+    items: [BoqItem!]!
+  }
+
+  input BoqSectionInput {
+    boqId: ID!
+    parentId: ID
+    code: String!
+    title: String!
+    position: Int
+  }
+
+  input BoqItemInput {
+    boqId: ID!
+    sectionId: ID
+    code: String!
+    description: String!
+    uom: String
+    quantity: String!
+    rate: String!
+    costCode: String
+  }
+
+  input BoqItemUpdateInput {
+    sectionId: ID
+    description: String
+    quantity: String
+    rate: String
+    costCode: String
+  }
+
+  extend type Query {
+    boqs(projectId: ID!): [Boq!]!
+    boq(id: ID!): Boq
+  }
+
+  extend type Mutation {
+    createBoq(projectId: ID!): Boq!
+    addBoqSection(input: BoqSectionInput!): BoqSection!
+    addBoqItem(input: BoqItemInput!): BoqItem!
+    updateBoqItem(id: ID!, input: BoqItemUpdateInput!): BoqItem!
+    deleteBoqItem(id: ID!): Boolean!
+    approveBoq(id: ID!): Boq!
+  }
 `;
