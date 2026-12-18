@@ -351,6 +351,29 @@ export type BudgetSummary = {
   unallocated: Scalars['String']['output'];
 };
 
+export type CashFlowRow = {
+  __typename?: 'CashFlowRow';
+  amount: Scalars['String']['output'];
+  label: Scalars['String']['output'];
+};
+
+export type CashFlowSection = {
+  __typename?: 'CashFlowSection';
+  rows: Array<CashFlowRow>;
+  title: Scalars['String']['output'];
+  total: Scalars['String']['output'];
+};
+
+export type CashFlowStatement = {
+  __typename?: 'CashFlowStatement';
+  financing: CashFlowSection;
+  from: Scalars['String']['output'];
+  investing: CashFlowSection;
+  netChange: Scalars['String']['output'];
+  operating: CashFlowSection;
+  to: Scalars['String']['output'];
+};
+
 export type Client = {
   __typename?: 'Client';
   address?: Maybe<Scalars['String']['output']>;
@@ -1724,6 +1747,7 @@ export type Query = {
   branches: Array<Branch>;
   budgetChanges: Array<BudgetChange>;
   budgetSummary: BudgetSummary;
+  cashFlow: CashFlowStatement;
   client?: Maybe<Client>;
   clients: Array<Client>;
   companies: Array<CompanySummary>;
@@ -1857,6 +1881,12 @@ export type QueryBudgetChangesArgs = {
 
 export type QueryBudgetSummaryArgs = {
   projectId: Scalars['ID']['input'];
+};
+
+
+export type QueryCashFlowArgs = {
+  from?: InputMaybe<Scalars['String']['input']>;
+  to?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -2641,6 +2671,9 @@ export type ResolversTypes = ResolversObject<{
   BudgetLine: ResolverTypeWrapper<BudgetLine>;
   BudgetLineInput: BudgetLineInput;
   BudgetSummary: ResolverTypeWrapper<BudgetSummary>;
+  CashFlowRow: ResolverTypeWrapper<CashFlowRow>;
+  CashFlowSection: ResolverTypeWrapper<CashFlowSection>;
+  CashFlowStatement: ResolverTypeWrapper<CashFlowStatement>;
   Client: ResolverTypeWrapper<Client>;
   ClientInput: ClientInput;
   ClientType: ClientType;
@@ -2801,6 +2834,9 @@ export type ResolversParentTypes = ResolversObject<{
   BudgetLine: BudgetLine;
   BudgetLineInput: BudgetLineInput;
   BudgetSummary: BudgetSummary;
+  CashFlowRow: CashFlowRow;
+  CashFlowSection: CashFlowSection;
+  CashFlowStatement: CashFlowStatement;
   Client: Client;
   ClientInput: ClientInput;
   Company: Company;
@@ -3105,6 +3141,26 @@ export type BudgetSummaryResolvers<ContextType = Context, ParentType extends Res
   totalPlanned?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   totalSpent?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   unallocated?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type CashFlowRowResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CashFlowRow'] = ResolversParentTypes['CashFlowRow']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  label?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type CashFlowSectionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CashFlowSection'] = ResolversParentTypes['CashFlowSection']> = ResolversObject<{
+  rows?: Resolver<Array<ResolversTypes['CashFlowRow']>, ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type CashFlowStatementResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CashFlowStatement'] = ResolversParentTypes['CashFlowStatement']> = ResolversObject<{
+  financing?: Resolver<ResolversTypes['CashFlowSection'], ParentType, ContextType>;
+  from?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  investing?: Resolver<ResolversTypes['CashFlowSection'], ParentType, ContextType>;
+  netChange?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  operating?: Resolver<ResolversTypes['CashFlowSection'], ParentType, ContextType>;
+  to?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type ClientResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Client'] = ResolversParentTypes['Client']> = ResolversObject<{
@@ -3599,6 +3655,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   branches?: Resolver<Array<ResolversTypes['Branch']>, ParentType, ContextType, Partial<QueryBranchesArgs>>;
   budgetChanges?: Resolver<Array<ResolversTypes['BudgetChange']>, ParentType, ContextType, RequireFields<QueryBudgetChangesArgs, 'projectId'>>;
   budgetSummary?: Resolver<ResolversTypes['BudgetSummary'], ParentType, ContextType, RequireFields<QueryBudgetSummaryArgs, 'projectId'>>;
+  cashFlow?: Resolver<ResolversTypes['CashFlowStatement'], ParentType, ContextType, Partial<QueryCashFlowArgs>>;
   client?: Resolver<Maybe<ResolversTypes['Client']>, ParentType, ContextType, RequireFields<QueryClientArgs, 'id'>>;
   clients?: Resolver<Array<ResolversTypes['Client']>, ParentType, ContextType, Partial<QueryClientsArgs>>;
   companies?: Resolver<Array<ResolversTypes['CompanySummary']>, ParentType, ContextType, Partial<QueryCompaniesArgs>>;
@@ -3898,6 +3955,9 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   BudgetChange?: BudgetChangeResolvers<ContextType>;
   BudgetLine?: BudgetLineResolvers<ContextType>;
   BudgetSummary?: BudgetSummaryResolvers<ContextType>;
+  CashFlowRow?: CashFlowRowResolvers<ContextType>;
+  CashFlowSection?: CashFlowSectionResolvers<ContextType>;
+  CashFlowStatement?: CashFlowStatementResolvers<ContextType>;
   Client?: ClientResolvers<ContextType>;
   Company?: CompanyResolvers<ContextType>;
   CompanyDetail?: CompanyDetailResolvers<ContextType>;

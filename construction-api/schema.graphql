@@ -168,6 +168,7 @@ type Query {
   arAging(asOf: String): AgingReport!
   apAging(asOf: String): AgingReport!
   taxSummary(from: String, to: String): TaxSummary!
+  cashFlow(from: String, to: String): CashFlowStatement!
   customerInvoices(projectId: ID, skip: Int, take: Int): [CustomerInvoice!]!
   supplierInvoices(projectId: ID, skip: Int, take: Int): [SupplierInvoice!]!
   receipts(skip: Int, take: Int): [Receipt!]!
@@ -1379,6 +1380,26 @@ type TaxSummary {
   outputVat: String!
   inputVat: String!
   netPayable: String!
+}
+
+type CashFlowRow {
+  label: String!
+  amount: String!
+}
+
+type CashFlowSection {
+  title: String!
+  rows: [CashFlowRow!]!
+  total: String!
+}
+
+type CashFlowStatement {
+  from: String!
+  to: String!
+  operating: CashFlowSection!
+  investing: CashFlowSection!
+  financing: CashFlowSection!
+  netChange: String!
 }
 
 enum InvoiceStatus {

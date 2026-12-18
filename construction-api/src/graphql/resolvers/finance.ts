@@ -548,6 +548,100 @@ export const financeResolvers = {
       };
     },
 
+    // Cash in and out, grouped by what caused it.
+    cashFlow: async (_: unknown, { from, to }: any, ctx: Context) => {
+      const user = statementReader(ctx);
+      const start = dateArg(from, new Date(0));
+      const end = dateArg(to, new Date());
+
+      const cashAccounts = await ctx.prisma.account.findMany({
+        where: { companyId: user.companyId, code: { in: ['1000', '1010', '1020'] } },
+        select: { id: true },
+      });
+      const cashIds = cashAccounts.map((a) => a.id);
+
+      const empty = () => ({
+        operating: new Map<string, any>(),
+        investing: new Map<string, any>(),
+        financing: new Map<string, any>(),
+      });
+      const groups = empty();
+
+      if (cashIds.length > 0) {
+        const entries = await ctx.prisma.journalEntry.findMany({
+          where: {
+            companyId: user.companyId,
+            status: { in: ['POSTED', 'REVERSED'] },
+            date: { gte: start, lte: end },
+            lines: { some: { accountId: { in: cashIds } } },
+          },
+          include: {
+            lines: {
+              include: {
+                account: { select: { id: true, code: true, name: true, type: true } },
+              },
+            },
+          },
+        });
+
+        for (const e of entries) {
+          const cash = e.lines.filter((l) => cashIds.includes(l.accountId));
+          const delta = cash.reduce(
+            (sum, l) => sum.add(l.debit).sub(l.credit),
+            toDecimal(0)
+          );
+          if (delta.eq(0)) continue;
+
+          // Classify by the largest non-cash line of the same entry.
+          const others = e.lines
+            .filter((l) => !cashIds.includes(l.accountId))
+            .sort((a, b) =>
+              b.debit.add(b.credit).cmp(a.debit.add(a.credit))
+            );
+          const main = others[0];
+          const kind =
+            main?.account.type === 'LIABILITY' || main?.account.type === 'EQUITY'
+              ? 'financing'
+              : main?.account.type === 'ASSET'
+                ? 'investing'
+                : 'operating';
+          const label = main
+            ? `${main.account.code} ${main.account.name}`
+            : 'Other';
+
+          const group = groups[kind as keyof typeof groups];
+          group.set(label, (group.get(label) ?? toDecimal(0)).add(delta));
+        }
+      }
+
+      const section = (title: string, map: Map<string, any>) => {
+        const rows = [...map.entries()]
+          .map(([label, amount]) => ({ label, amount: amount.toString() }))
+          .sort((a, b) => a.label.localeCompare(b.label));
+        const total = [...map.values()].reduce(
+          (sum, v) => sum.add(v),
+          toDecimal(0)
+        );
+        return { title, rows, total: total.toString() };
+      };
+
+      const operating = section('Operating', groups.operating);
+      const investing = section('Investing', groups.investing);
+      const financing = section('Financing', groups.financing);
+
+      return {
+        from: start.toISOString().slice(0, 10),
+        to: end.toISOString().slice(0, 10),
+        operating,
+        investing,
+        financing,
+        netChange: toDecimal(operating.total)
+          .add(investing.total)
+          .add(financing.total)
+          .toString(),
+      };
+    },
+
     journalEntry: async (_: unknown, { id }: any, ctx: Context) => {
       const user = reader(ctx);
       const entry = await ctx.prisma.journalEntry.findFirst({

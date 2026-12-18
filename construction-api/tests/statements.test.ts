@@ -13,6 +13,8 @@ let ctx: any;
 let cash = '';
 let revenue = '';
 let expense = '';
+let inventory = '';
+let equityAcc = '';
 
 beforeAll(async () => {
   const company = await makeCompany('Statements Co');
@@ -57,6 +59,8 @@ beforeAll(async () => {
   cash = map['1000'];
   revenue = map['4000'];
   expense = map['5000'];
+  inventory = map['1200'];
+  equityAcc = map['3000'];
 });
 
 const post = async (lines: any[], projectId?: string) => {
@@ -98,6 +102,15 @@ beforeAll(async () => {
     ],
     ctx.project.id
   );
+  // Investing: bought stock. Financing: owner put money in.
+  await post([
+    { accountId: inventory, debit: '300' },
+    { accountId: cash, credit: '300' },
+  ]);
+  await post([
+    { accountId: cash, debit: '500' },
+    { accountId: equityAcc, credit: '500' },
+  ]);
 });
 
 describe('financial statements', () => {
@@ -110,9 +123,9 @@ describe('financial statements', () => {
     expect(res.errors).toBeUndefined();
     const tb = res.data!.trialBalance;
     expect(tb.totalDebit).toBe(tb.totalCredit);
-    expect(tb.totalDebit).toBe('1700');
+    expect(tb.totalDebit).toBe('2500');
     const cashRow = tb.rows.find((r: any) => r.account.code === '1000');
-    expect(cashRow.net).toBe('700');
+    expect(cashRow.net).toBe('900');
   });
 
   it('income statement totals revenue, expenses and profit', async () => {
@@ -133,10 +146,27 @@ describe('financial statements', () => {
       ctx.owner
     );
     const bs = res.data!.balanceSheet;
-    expect(bs.totalAssets).toBe('700');
+    expect(bs.totalAssets).toBe('1200');
     expect(bs.profitForPeriod).toBe('700');
-    expect(bs.totalLiabilitiesAndEquity).toBe('700');
+    expect(bs.totalLiabilitiesAndEquity).toBe('1200');
     expect(bs.balanced).toBe(true);
+  });
+
+  it('classifies cash flow into operating, investing and financing', async () => {
+    const res = await gql(
+      `query($from: String, $to: String) {
+        cashFlow(from: $from, to: $to) {
+          operating { total } investing { total } financing { total } netChange
+        }
+      }`,
+      { from: '2027-01-01', to: '2027-12-31' },
+      ctx.owner
+    );
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.cashFlow.operating.total).toBe('700');
+    expect(res.data!.cashFlow.investing.total).toBe('-300');
+    expect(res.data!.cashFlow.financing.total).toBe('500');
+    expect(res.data!.cashFlow.netChange).toBe('900');
   });
 
   it('project profitability uses only that project', async () => {

@@ -33,6 +33,9 @@ const STATEMENTS = `query($asOf: String, $from: String, $to: String) {
     rows { party { name } current days1_30 days31_60 days61_90 over90 total }
   }
   taxSummary(from: $from, to: $to) { outputVat inputVat netPayable }
+  cashFlow(from: $from, to: $to) {
+    operating { total } investing { total } financing { total } netChange
+  }
 }`;
 
 const data = ref<any>(null);
@@ -236,6 +239,18 @@ const loadProject = async () => {
           <div><p class="text-xs uppercase text-gray-500">Net payable</p><p class="font-semibold">{{ money(data.taxSummary.netPayable) }}</p></div>
         </div>
         <p class="mt-2 text-xs text-gray-500">From the VAT accounts. Withholding tax and statutory formats are configured with the tax advisor.</p>
+      </div>
+
+      <!-- Cash flow -->
+      <div class="card">
+        <h2 class="mb-3 font-semibold">Cash flow</h2>
+        <div class="grid gap-4 text-sm sm:grid-cols-4">
+          <div><p class="text-xs uppercase text-gray-500">Operating</p><p class="font-semibold">{{ money(data.cashFlow.operating.total) }}</p></div>
+          <div><p class="text-xs uppercase text-gray-500">Investing</p><p class="font-semibold">{{ money(data.cashFlow.investing.total) }}</p></div>
+          <div><p class="text-xs uppercase text-gray-500">Financing</p><p class="font-semibold">{{ money(data.cashFlow.financing.total) }}</p></div>
+          <div><p class="text-xs uppercase text-gray-500">Net change</p><p class="font-semibold" :class="Number(data.cashFlow.netChange) < 0 ? 'text-danger' : 'text-success'">{{ money(data.cashFlow.netChange) }}</p></div>
+        </div>
+        <p class="mt-2 text-xs text-gray-500">Classified from the counter-account of each cash movement.</p>
       </div>
 
       <!-- Project profitability -->

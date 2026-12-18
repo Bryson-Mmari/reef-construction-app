@@ -1408,6 +1408,26 @@ export const typeDefs = `#graphql
     netPayable: String!
   }
 
+  type CashFlowRow {
+    label: String!
+    amount: String!
+  }
+
+  type CashFlowSection {
+    title: String!
+    rows: [CashFlowRow!]!
+    total: String!
+  }
+
+  type CashFlowStatement {
+    from: String!
+    to: String!
+    operating: CashFlowSection!
+    investing: CashFlowSection!
+    financing: CashFlowSection!
+    netChange: String!
+  }
+
   extend type Query {
     accounts(skip: Int, take: Int): [Account!]!
     journalEntries(periodId: ID, projectId: ID, skip: Int, take: Int): [JournalEntry!]!
@@ -1419,6 +1439,7 @@ export const typeDefs = `#graphql
     arAging(asOf: String): AgingReport!
     apAging(asOf: String): AgingReport!
     taxSummary(from: String, to: String): TaxSummary!
+    cashFlow(from: String, to: String): CashFlowStatement!
   }
 
   extend type Mutation {
