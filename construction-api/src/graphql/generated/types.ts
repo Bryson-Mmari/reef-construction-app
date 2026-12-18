@@ -584,6 +584,36 @@ export enum CrmOpportunityStage {
   Won = 'WON'
 }
 
+export type CrmQuotation = {
+  __typename?: 'CrmQuotation';
+  approvedAt?: Maybe<Scalars['String']['output']>;
+  client: Client;
+  createdAt: Scalars['String']['output'];
+  decidedAt?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  lines: Array<CrmQuotationLine>;
+  notes?: Maybe<Scalars['String']['output']>;
+  number: Scalars['String']['output'];
+  opportunity?: Maybe<CrmOpportunity>;
+  rejectReason?: Maybe<Scalars['String']['output']>;
+  sentAt?: Maybe<Scalars['String']['output']>;
+  status: QuotationStatus;
+  subtotal: Scalars['String']['output'];
+  taxAmount: Scalars['String']['output'];
+  total: Scalars['String']['output'];
+  validUntil?: Maybe<Scalars['String']['output']>;
+  version: Scalars['Int']['output'];
+};
+
+export type CrmQuotationLine = {
+  __typename?: 'CrmQuotationLine';
+  amount: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  quantity: Scalars['String']['output'];
+  unitPrice: Scalars['String']['output'];
+};
+
 export type Currency = {
   __typename?: 'Currency';
   code: Scalars['String']['output'];
@@ -1086,12 +1116,14 @@ export type MfaSetupPayload = {
 export type Mutation = {
   __typename?: 'Mutation';
   acceptInvitation: User;
+  acceptQuotation: CrmQuotation;
   addCrmActivity: CrmActivity;
   addExchangeRate: ExchangeRate;
   addExpense: Expense;
   addProjectMember: ProjectMember;
   addTaxCodeVersion: TaxCodeVersion;
   addTaxRegistration: TaxRegistration;
+  approveQuotation: CrmQuotation;
   assignRole: IamRoleAssignment;
   assignTask: Task;
   autoMatchStatement: Scalars['Int']['output'];
@@ -1120,6 +1152,7 @@ export type Mutation = {
   createLead: CrmLead;
   createOpportunity: CrmOpportunity;
   createProject: Project;
+  createQuotation: CrmQuotation;
   createSequence: Sequence;
   createStage: Stage;
   createSupplierInvoice: SupplierInvoice;
@@ -1152,6 +1185,7 @@ export type Mutation = {
   refreshSession: AuthPayload;
   registerCompany: AuthPayload;
   registerDevice: Scalars['Boolean']['output'];
+  rejectQuotation: CrmQuotation;
   removeProjectMember: Scalars['Boolean']['output'];
   removeTaxRegistration: Scalars['Boolean']['output'];
   requestEmailVerification: Scalars['Boolean']['output'];
@@ -1159,9 +1193,11 @@ export type Mutation = {
   resetPassword: Scalars['Boolean']['output'];
   reverseJournalEntry: JournalEntry;
   reviewReport: ProgressReport;
+  reviseQuotation: CrmQuotation;
   revokeRole: Scalars['Boolean']['output'];
   revokeSession: Scalars['Boolean']['output'];
   saveReportAsDocument: Document;
+  sendQuotation: CrmQuotation;
   setBaseCurrency: Currency;
   setCompanyActive: Company;
   setCompanyWideAccess: User;
@@ -1171,6 +1207,7 @@ export type Mutation = {
   setRolePermissions: IamRole;
   setUserActive: Scalars['Boolean']['output'];
   submitForApproval: ApprovalRequest;
+  submitQuotation: CrmQuotation;
   submitReport: ProgressReport;
   superLogin: SuperLoginStep;
   superLogout: Scalars['Boolean']['output'];
@@ -1188,6 +1225,7 @@ export type Mutation = {
   updateLead: CrmLead;
   updateLegalEntity: LegalEntity;
   updateProject: Project;
+  updateQuotationDraft: CrmQuotation;
   updateSequence: Sequence;
   updateStage: Stage;
   updateTaskStatus: Task;
@@ -1199,6 +1237,11 @@ export type Mutation = {
 
 export type MutationAcceptInvitationArgs = {
   code: Scalars['String']['input'];
+};
+
+
+export type MutationAcceptQuotationArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1230,6 +1273,11 @@ export type MutationAddTaxCodeVersionArgs = {
 
 export type MutationAddTaxRegistrationArgs = {
   input: TaxRegistrationInput;
+};
+
+
+export type MutationApproveQuotationArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1376,6 +1424,11 @@ export type MutationCreateOpportunityArgs = {
 
 export type MutationCreateProjectArgs = {
   input: ProjectInput;
+};
+
+
+export type MutationCreateQuotationArgs = {
+  input: QuotationInput;
 };
 
 
@@ -1533,6 +1586,11 @@ export type MutationRegisterDeviceArgs = {
 };
 
 
+export type MutationRejectQuotationArgs = {
+  input: RejectQuotationInput;
+};
+
+
 export type MutationRemoveProjectMemberArgs = {
   projectId: Scalars['ID']['input'];
   userId: Scalars['ID']['input'];
@@ -1569,6 +1627,11 @@ export type MutationReviewReportArgs = {
 };
 
 
+export type MutationReviseQuotationArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationRevokeRoleArgs = {
   id: Scalars['ID']['input'];
 };
@@ -1583,6 +1646,11 @@ export type MutationSaveReportAsDocumentArgs = {
   from?: InputMaybe<Scalars['String']['input']>;
   projectId: Scalars['ID']['input'];
   to?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationSendQuotationArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1635,6 +1703,11 @@ export type MutationSetUserActiveArgs = {
 
 export type MutationSubmitForApprovalArgs = {
   input: SubmitApprovalInput;
+};
+
+
+export type MutationSubmitQuotationArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1728,6 +1801,12 @@ export type MutationUpdateLegalEntityArgs = {
 export type MutationUpdateProjectArgs = {
   id: Scalars['ID']['input'];
   input: ProjectUpdateInput;
+};
+
+
+export type MutationUpdateQuotationDraftArgs = {
+  id: Scalars['ID']['input'];
+  input: QuotationDraftInput;
 };
 
 
@@ -1997,6 +2076,8 @@ export type Query = {
   crmLead?: Maybe<CrmLead>;
   crmLeads: Array<CrmLead>;
   crmOpportunities: Array<CrmOpportunity>;
+  crmQuotation?: Maybe<CrmQuotation>;
+  crmQuotations: Array<CrmQuotation>;
   currencies: Array<Currency>;
   customerInvoices: Array<CustomerInvoice>;
   debitNotes: Array<DebitNote>;
@@ -2192,6 +2273,19 @@ export type QueryCrmLeadsArgs = {
 export type QueryCrmOpportunitiesArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   stage?: InputMaybe<CrmOpportunityStage>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryCrmQuotationArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryCrmQuotationsArgs = {
+  clientId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<QuotationStatus>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -2418,6 +2512,38 @@ export type QueueReport = {
   taskTitle: Scalars['String']['output'];
 };
 
+export type QuotationDraftInput = {
+  lines?: InputMaybe<Array<QuotationLineInput>>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  taxAmount?: InputMaybe<Scalars['String']['input']>;
+  validUntil?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type QuotationInput = {
+  clientId: Scalars['ID']['input'];
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  lines: Array<QuotationLineInput>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  opportunityId?: InputMaybe<Scalars['ID']['input']>;
+  taxAmount?: InputMaybe<Scalars['String']['input']>;
+  validUntil?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type QuotationLineInput = {
+  description: Scalars['String']['input'];
+  quantity: Scalars['String']['input'];
+  unitPrice: Scalars['String']['input'];
+};
+
+export enum QuotationStatus {
+  Accepted = 'ACCEPTED',
+  Approved = 'APPROVED',
+  Draft = 'DRAFT',
+  Rejected = 'REJECTED',
+  Sent = 'SENT',
+  Submitted = 'SUBMITTED'
+}
+
 export type Receipt = {
   __typename?: 'Receipt';
   amount: Scalars['String']['output'];
@@ -2448,6 +2574,11 @@ export type RegisterCompanyInput = {
   lastName: Scalars['String']['input'];
   password: Scalars['String']['input'];
   phone: Scalars['String']['input'];
+};
+
+export type RejectQuotationInput = {
+  id: Scalars['ID']['input'];
+  reason: Scalars['String']['input'];
 };
 
 export type ReportInput = {
@@ -2976,6 +3107,8 @@ export type ResolversTypes = ResolversObject<{
   CrmLeadStage: CrmLeadStage;
   CrmOpportunity: ResolverTypeWrapper<CrmOpportunity>;
   CrmOpportunityStage: CrmOpportunityStage;
+  CrmQuotation: ResolverTypeWrapper<CrmQuotation>;
+  CrmQuotationLine: ResolverTypeWrapper<CrmQuotationLine>;
   Currency: ResolverTypeWrapper<Currency>;
   CurrencyInput: CurrencyInput;
   CurrencyUpdateInput: CurrencyUpdateInput;
@@ -3053,9 +3186,14 @@ export type ResolversTypes = ResolversObject<{
   ProjectUpdateInput: ProjectUpdateInput;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   QueueReport: ResolverTypeWrapper<QueueReport>;
+  QuotationDraftInput: QuotationDraftInput;
+  QuotationInput: QuotationInput;
+  QuotationLineInput: QuotationLineInput;
+  QuotationStatus: QuotationStatus;
   Receipt: ResolverTypeWrapper<Receipt>;
   ReceiptInput: ReceiptInput;
   RegisterCompanyInput: RegisterCompanyInput;
+  RejectQuotationInput: RejectQuotationInput;
   ReportInput: ReportInput;
   ReportStatus: ReportStatus;
   RequestResetResult: ResolverTypeWrapper<RequestResetResult>;
@@ -3150,6 +3288,8 @@ export type ResolversParentTypes = ResolversObject<{
   CrmActivityInput: CrmActivityInput;
   CrmLead: CrmLead;
   CrmOpportunity: CrmOpportunity;
+  CrmQuotation: CrmQuotation;
+  CrmQuotationLine: CrmQuotationLine;
   Currency: Currency;
   CurrencyInput: CurrencyInput;
   CurrencyUpdateInput: CurrencyUpdateInput;
@@ -3215,9 +3355,13 @@ export type ResolversParentTypes = ResolversObject<{
   ProjectUpdateInput: ProjectUpdateInput;
   Query: Record<PropertyKey, never>;
   QueueReport: QueueReport;
+  QuotationDraftInput: QuotationDraftInput;
+  QuotationInput: QuotationInput;
+  QuotationLineInput: QuotationLineInput;
   Receipt: Receipt;
   ReceiptInput: ReceiptInput;
   RegisterCompanyInput: RegisterCompanyInput;
+  RejectQuotationInput: RejectQuotationInput;
   ReportInput: ReportInput;
   RequestResetResult: RequestResetResult;
   Sequence: Sequence;
@@ -3586,6 +3730,34 @@ export type CrmOpportunityResolvers<ContextType = Context, ParentType extends Re
   wonAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 }>;
 
+export type CrmQuotationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CrmQuotation'] = ResolversParentTypes['CrmQuotation']> = ResolversObject<{
+  approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  client?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  decidedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['CrmQuotationLine']>, ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  opportunity?: Resolver<Maybe<ResolversTypes['CrmOpportunity']>, ParentType, ContextType>;
+  rejectReason?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  sentAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['QuotationStatus'], ParentType, ContextType>;
+  subtotal?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  taxAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  validUntil?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  version?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type CrmQuotationLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CrmQuotationLine'] = ResolversParentTypes['CrmQuotationLine']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  unitPrice?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type CurrencyResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Currency'] = ResolversParentTypes['Currency']> = ResolversObject<{
   code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   decimals?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
@@ -3825,12 +3997,14 @@ export type MfaSetupPayloadResolvers<ContextType = Context, ParentType extends R
 
 export type MutationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
   acceptInvitation?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationAcceptInvitationArgs, 'code'>>;
+  acceptQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationAcceptQuotationArgs, 'id'>>;
   addCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationAddCrmActivityArgs, 'input'>>;
   addExchangeRate?: Resolver<ResolversTypes['ExchangeRate'], ParentType, ContextType, RequireFields<MutationAddExchangeRateArgs, 'input'>>;
   addExpense?: Resolver<ResolversTypes['Expense'], ParentType, ContextType, RequireFields<MutationAddExpenseArgs, 'input'>>;
   addProjectMember?: Resolver<ResolversTypes['ProjectMember'], ParentType, ContextType, RequireFields<MutationAddProjectMemberArgs, 'projectId' | 'userId'>>;
   addTaxCodeVersion?: Resolver<ResolversTypes['TaxCodeVersion'], ParentType, ContextType, RequireFields<MutationAddTaxCodeVersionArgs, 'input'>>;
   addTaxRegistration?: Resolver<ResolversTypes['TaxRegistration'], ParentType, ContextType, RequireFields<MutationAddTaxRegistrationArgs, 'input'>>;
+  approveQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationApproveQuotationArgs, 'id'>>;
   assignRole?: Resolver<ResolversTypes['IamRoleAssignment'], ParentType, ContextType, RequireFields<MutationAssignRoleArgs, 'input'>>;
   assignTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationAssignTaskArgs, 'id'>>;
   autoMatchStatement?: Resolver<ResolversTypes['Int'], ParentType, ContextType, RequireFields<MutationAutoMatchStatementArgs, 'statementId'>>;
@@ -3859,6 +4033,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createLead?: Resolver<ResolversTypes['CrmLead'], ParentType, ContextType, RequireFields<MutationCreateLeadArgs, 'input'>>;
   createOpportunity?: Resolver<ResolversTypes['CrmOpportunity'], ParentType, ContextType, RequireFields<MutationCreateOpportunityArgs, 'input'>>;
   createProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectArgs, 'input'>>;
+  createQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationCreateQuotationArgs, 'input'>>;
   createSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationCreateSequenceArgs, 'input'>>;
   createStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationCreateStageArgs, 'input'>>;
   createSupplierInvoice?: Resolver<ResolversTypes['SupplierInvoice'], ParentType, ContextType, RequireFields<MutationCreateSupplierInvoiceArgs, 'input'>>;
@@ -3891,6 +4066,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   refreshSession?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRefreshSessionArgs, 'device'>>;
   registerCompany?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterCompanyArgs, 'device' | 'input'>>;
   registerDevice?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRegisterDeviceArgs, 'deviceId' | 'platform' | 'token'>>;
+  rejectQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationRejectQuotationArgs, 'input'>>;
   removeProjectMember?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveProjectMemberArgs, 'projectId' | 'userId'>>;
   removeTaxRegistration?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveTaxRegistrationArgs, 'id'>>;
   requestEmailVerification?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
@@ -3898,9 +4074,11 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   resetPassword?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationResetPasswordArgs, 'code' | 'newPassword'>>;
   reverseJournalEntry?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationReverseJournalEntryArgs, 'id' | 'reason'>>;
   reviewReport?: Resolver<ResolversTypes['ProgressReport'], ParentType, ContextType, RequireFields<MutationReviewReportArgs, 'approve' | 'id'>>;
+  reviseQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationReviseQuotationArgs, 'id'>>;
   revokeRole?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRevokeRoleArgs, 'id'>>;
   revokeSession?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRevokeSessionArgs, 'id'>>;
   saveReportAsDocument?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationSaveReportAsDocumentArgs, 'projectId'>>;
+  sendQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationSendQuotationArgs, 'id'>>;
   setBaseCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationSetBaseCurrencyArgs, 'id'>>;
   setCompanyActive?: Resolver<ResolversTypes['Company'], ParentType, ContextType, RequireFields<MutationSetCompanyActiveArgs, 'active' | 'companyId' | 'reason' | 'sessionId'>>;
   setCompanyWideAccess?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationSetCompanyWideAccessArgs, 'enabled' | 'userId'>>;
@@ -3910,6 +4088,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   setRolePermissions?: Resolver<ResolversTypes['IamRole'], ParentType, ContextType, RequireFields<MutationSetRolePermissionsArgs, 'input'>>;
   setUserActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationSetUserActiveArgs, 'active' | 'userId'>>;
   submitForApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationSubmitForApprovalArgs, 'input'>>;
+  submitQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationSubmitQuotationArgs, 'id'>>;
   submitReport?: Resolver<ResolversTypes['ProgressReport'], ParentType, ContextType, RequireFields<MutationSubmitReportArgs, 'input'>>;
   superLogin?: Resolver<ResolversTypes['SuperLoginStep'], ParentType, ContextType, RequireFields<MutationSuperLoginArgs, 'email' | 'password'>>;
   superLogout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
@@ -3927,6 +4106,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   updateLead?: Resolver<ResolversTypes['CrmLead'], ParentType, ContextType, RequireFields<MutationUpdateLeadArgs, 'id' | 'input'>>;
   updateLegalEntity?: Resolver<ResolversTypes['LegalEntity'], ParentType, ContextType, RequireFields<MutationUpdateLegalEntityArgs, 'id' | 'input'>>;
   updateProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationUpdateProjectArgs, 'id' | 'input'>>;
+  updateQuotationDraft?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationUpdateQuotationDraftArgs, 'id' | 'input'>>;
   updateSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationUpdateSequenceArgs, 'id' | 'input'>>;
   updateStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationUpdateStageArgs, 'id'>>;
   updateTaskStatus?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationUpdateTaskStatusArgs, 'id' | 'status'>>;
@@ -4061,6 +4241,8 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   crmLead?: Resolver<Maybe<ResolversTypes['CrmLead']>, ParentType, ContextType, RequireFields<QueryCrmLeadArgs, 'id'>>;
   crmLeads?: Resolver<Array<ResolversTypes['CrmLead']>, ParentType, ContextType, Partial<QueryCrmLeadsArgs>>;
   crmOpportunities?: Resolver<Array<ResolversTypes['CrmOpportunity']>, ParentType, ContextType, Partial<QueryCrmOpportunitiesArgs>>;
+  crmQuotation?: Resolver<Maybe<ResolversTypes['CrmQuotation']>, ParentType, ContextType, RequireFields<QueryCrmQuotationArgs, 'id'>>;
+  crmQuotations?: Resolver<Array<ResolversTypes['CrmQuotation']>, ParentType, ContextType, Partial<QueryCrmQuotationsArgs>>;
   currencies?: Resolver<Array<ResolversTypes['Currency']>, ParentType, ContextType>;
   customerInvoices?: Resolver<Array<ResolversTypes['CustomerInvoice']>, ParentType, ContextType, Partial<QueryCustomerInvoicesArgs>>;
   debitNotes?: Resolver<Array<ResolversTypes['DebitNote']>, ParentType, ContextType, Partial<QueryDebitNotesArgs>>;
@@ -4368,6 +4550,8 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   CrmActivity?: CrmActivityResolvers<ContextType>;
   CrmLead?: CrmLeadResolvers<ContextType>;
   CrmOpportunity?: CrmOpportunityResolvers<ContextType>;
+  CrmQuotation?: CrmQuotationResolvers<ContextType>;
+  CrmQuotationLine?: CrmQuotationLineResolvers<ContextType>;
   Currency?: CurrencyResolvers<ContextType>;
   CustomerInvoice?: CustomerInvoiceResolvers<ContextType>;
   CustomerInvoiceLine?: CustomerInvoiceLineResolvers<ContextType>;

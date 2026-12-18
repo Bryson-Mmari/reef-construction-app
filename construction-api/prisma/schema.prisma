@@ -154,6 +154,7 @@ model Company {
   crmLeads          CrmLead[]
   crmOpportunities  CrmOpportunity[]
   crmActivities     CrmActivity[]
+  crmQuotations     CrmQuotation[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -210,6 +211,7 @@ model User {
   leadsOwned              CrmLead[]          @relation("LeadOwner")
   opportunitiesOwned      CrmOpportunity[]   @relation("OpportunityOwner")
   activitiesOwned         CrmActivity[]      @relation("ActivityOwner")
+  quotationsCreated       CrmQuotation[]     @relation("QuotationCreator")
   debitNotesCreated       DebitNote[]        @relation("DebitNoteCreator")
   supplierPaymentsCreated SupplierPayment[]  @relation("SupplierPaymentCreator")
 
@@ -381,6 +383,7 @@ model CrmOpportunity {
   lead       CrmLead?       @relation(fields: [leadId], references: [id])
   client     Client?        @relation(fields: [clientId], references: [id])
   owner      User?          @relation("OpportunityOwner", fields: [ownerId], references: [id])
+  quotations CrmQuotation[]
 
   @@index([companyId, stage])
   @@map("crm_opportunity")
@@ -403,6 +406,65 @@ model CrmActivity {
 
   @@index([companyId, entityType, entityId])
   @@map("crm_activity")
+}
+
+// ---------- Quotations ----------
+
+enum QuotationStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+model CrmQuotation {
+  id             String          @id @default(uuid())
+  companyId      String
+  clientId       String
+  opportunityId  String?
+  number         String
+  version        Int             @default(1)
+  status         QuotationStatus @default(DRAFT)
+  currencyId     String?
+  subtotal       Decimal         @db.Decimal(19, 4)
+  taxAmount      Decimal         @default(0) @db.Decimal(19, 4)
+  total          Decimal         @db.Decimal(19, 4)
+  validUntil     DateTime?       @db.Date
+  notes          String?
+  approvedById   String?
+  approvedAt     DateTime?
+  sentAt         DateTime?
+  decidedAt      DateTime?
+  rejectReason   String?
+  createdById    String
+  createdAt      DateTime        @default(now())
+
+  company     Company             @relation(fields: [companyId], references: [id])
+  client      Client              @relation(fields: [clientId], references: [id])
+  opportunity CrmOpportunity?     @relation(fields: [opportunityId], references: [id])
+  createdBy   User                @relation("QuotationCreator", fields: [createdById], references: [id])
+  lines       CrmQuotationLine[]
+
+  @@unique([companyId, number, version])
+  @@index([companyId, status])
+  @@map("crm_quotation")
+}
+
+model CrmQuotationLine {
+  id          String  @id @default(uuid())
+  companyId   String
+  quotationId String
+  description String
+  quantity    Decimal @db.Decimal(20, 6)
+  unitPrice   Decimal @db.Decimal(19, 4)
+  amount      Decimal @db.Decimal(19, 4)
+
+  quotation CrmQuotation @relation(fields: [quotationId], references: [id])
+
+  @@index([quotationId])
+  @@map("crm_quotation_line")
 }
 
 // ---------- Finance foundation ----------
@@ -1327,6 +1389,7 @@ model Client {
   debitNotes    DebitNote[]
   crmLeads      CrmLead[]
   crmOpportunities CrmOpportunity[]
+  crmQuotations CrmQuotation[]
 
   @@index([companyId])
 }

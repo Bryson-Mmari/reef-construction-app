@@ -1916,4 +1916,92 @@ export const typeDefs = `#graphql
     addCrmActivity(input: CrmActivityInput!): CrmActivity!
     completeCrmActivity(id: ID!): CrmActivity!
   }
+
+  # ---------- Quotations ----------
+
+  enum QuotationStatus {
+    DRAFT
+    SUBMITTED
+    APPROVED
+    SENT
+    ACCEPTED
+    REJECTED
+  }
+
+  type CrmQuotationLine {
+    id: ID!
+    description: String!
+    quantity: String!
+    unitPrice: String!
+    amount: String!
+  }
+
+  type CrmQuotation {
+    id: ID!
+    number: String!
+    version: Int!
+    status: QuotationStatus!
+    subtotal: String!
+    taxAmount: String!
+    total: String!
+    validUntil: String
+    notes: String
+    approvedAt: String
+    sentAt: String
+    decidedAt: String
+    rejectReason: String
+    createdAt: String!
+    client: Client!
+    opportunity: CrmOpportunity
+    lines: [CrmQuotationLine!]!
+  }
+
+  input QuotationLineInput {
+    description: String!
+    quantity: String!
+    unitPrice: String!
+  }
+
+  input QuotationInput {
+    clientId: ID!
+    opportunityId: ID
+    validUntil: String
+    notes: String
+    taxAmount: String
+    currencyId: ID
+    lines: [QuotationLineInput!]!
+  }
+
+  input QuotationDraftInput {
+    validUntil: String
+    notes: String
+    taxAmount: String
+    lines: [QuotationLineInput!]
+  }
+
+  input RejectQuotationInput {
+    id: ID!
+    reason: String!
+  }
+
+  extend type Query {
+    crmQuotations(
+      clientId: ID
+      status: QuotationStatus
+      skip: Int
+      take: Int
+    ): [CrmQuotation!]!
+    crmQuotation(id: ID!): CrmQuotation
+  }
+
+  extend type Mutation {
+    createQuotation(input: QuotationInput!): CrmQuotation!
+    updateQuotationDraft(id: ID!, input: QuotationDraftInput!): CrmQuotation!
+    reviseQuotation(id: ID!): CrmQuotation!
+    submitQuotation(id: ID!): CrmQuotation!
+    approveQuotation(id: ID!): CrmQuotation!
+    sendQuotation(id: ID!): CrmQuotation!
+    acceptQuotation(id: ID!): CrmQuotation!
+    rejectQuotation(input: RejectQuotationInput!): CrmQuotation!
+  }
 `;
