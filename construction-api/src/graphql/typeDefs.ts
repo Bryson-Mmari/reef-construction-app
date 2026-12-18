@@ -1717,4 +1717,66 @@ export const typeDefs = `#graphql
     unmatchStatementLine(lineId: ID!): BankStatementLine!
     autoMatchStatement(statementId: ID!): Int!
   }
+
+  # ---------- Credit and debit notes ----------
+
+  type CreditNote {
+    id: ID!
+    number: String!
+    date: String!
+    amount: String!
+    taxAmount: String!
+    total: String!
+    reason: String!
+    status: InvoiceStatus!
+    client: Client!
+    invoice: CustomerInvoice
+    createdAt: String!
+  }
+
+  type DebitNote {
+    id: ID!
+    number: String!
+    date: String!
+    amount: String!
+    taxAmount: String!
+    total: String!
+    reason: String!
+    status: InvoiceStatus!
+    supplier: Client!
+    invoice: SupplierInvoice
+    createdAt: String!
+  }
+
+  input CreateCreditNoteInput {
+    clientId: ID!
+    invoiceId: ID
+    date: String!
+    amount: String!
+    taxAmount: String
+    reason: String!
+    currencyId: ID
+  }
+
+  input CreateDebitNoteInput {
+    supplierId: ID!
+    invoiceId: ID
+    date: String!
+    amount: String!
+    taxAmount: String
+    reason: String!
+    currencyId: ID
+  }
+
+  extend type Query {
+    creditNotes(skip: Int, take: Int): [CreditNote!]!
+    debitNotes(skip: Int, take: Int): [DebitNote!]!
+  }
+
+  extend type Mutation {
+    createCreditNote(input: CreateCreditNoteInput!): CreditNote!
+    postCreditNote(id: ID!): CreditNote!
+    createDebitNote(input: CreateDebitNoteInput!): DebitNote!
+    postDebitNote(id: ID!): DebitNote!
+  }
 `;

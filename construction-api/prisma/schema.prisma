@@ -149,6 +149,8 @@ model Company {
   receipts          Receipt[]
   supplierPayments  SupplierPayment[]
   bankAccounts      BankAccount[]
+  creditNotes       CreditNote[]
+  debitNotes        DebitNote[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -201,6 +203,8 @@ model User {
   customerInvoicesCreated CustomerInvoice[] @relation("CustomerInvoiceCreator")
   supplierInvoicesCreated SupplierInvoice[] @relation("SupplierInvoiceCreator")
   receiptsCreated         Receipt[]          @relation("ReceiptCreator")
+  creditNotesCreated      CreditNote[]       @relation("CreditNoteCreator")
+  debitNotesCreated       DebitNote[]        @relation("DebitNoteCreator")
   supplierPaymentsCreated SupplierPayment[]  @relation("SupplierPaymentCreator")
 
   @@unique([companyId, email])
@@ -731,6 +735,62 @@ model JournalSource {
   @@map("fin_journal_source")
 }
 
+// ---------- Credit and debit notes ----------
+
+model CreditNote {
+  id             String        @id @default(uuid())
+  companyId      String
+  clientId       String
+  invoiceId      String?
+  number         String
+  date           DateTime      @db.Date
+  currencyId     String?
+  amount         Decimal       @db.Decimal(19, 4)
+  taxAmount      Decimal       @default(0) @db.Decimal(19, 4)
+  total          Decimal       @db.Decimal(19, 4)
+  reason         String
+  status         InvoiceStatus @default(DRAFT)
+  journalEntryId String?
+  createdById    String
+  createdAt      DateTime      @default(now())
+
+  company   Company         @relation(fields: [companyId], references: [id])
+  client    Client          @relation(fields: [clientId], references: [id])
+  invoice   CustomerInvoice? @relation(fields: [invoiceId], references: [id])
+  createdBy User            @relation("CreditNoteCreator", fields: [createdById], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@map("fin_credit_note")
+}
+
+model DebitNote {
+  id             String        @id @default(uuid())
+  companyId      String
+  supplierId     String
+  invoiceId      String?
+  number         String
+  date           DateTime      @db.Date
+  currencyId     String?
+  amount         Decimal       @db.Decimal(19, 4)
+  taxAmount      Decimal       @default(0) @db.Decimal(19, 4)
+  total          Decimal       @db.Decimal(19, 4)
+  reason         String
+  status         InvoiceStatus @default(DRAFT)
+  journalEntryId String?
+  createdById    String
+  createdAt      DateTime      @default(now())
+
+  company   Company         @relation(fields: [companyId], references: [id])
+  supplier  Client          @relation(fields: [supplierId], references: [id])
+  invoice   SupplierInvoice? @relation(fields: [invoiceId], references: [id])
+  createdBy User            @relation("DebitNoteCreator", fields: [createdById], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@map("fin_debit_note")
+}
+
 // ---------- Banking and mobile money ----------
 
 enum BankAccountType {
@@ -855,6 +915,7 @@ model CustomerInvoice {
   createdBy User                  @relation("CustomerInvoiceCreator", fields: [createdById], references: [id])
   lines     CustomerInvoiceLine[]
   receipts  Receipt[]
+  creditNotes CreditNote[]
 
   @@unique([companyId, number])
   @@index([companyId, status])
@@ -934,6 +995,7 @@ model SupplierInvoice {
   createdBy  User                  @relation("SupplierInvoiceCreator", fields: [createdById], references: [id])
   lines      SupplierInvoiceLine[]
   payments   SupplierPayment[]
+  debitNotes DebitNote[]
 
   @@unique([companyId, internalNumber])
   @@index([companyId, status])
@@ -1157,6 +1219,8 @@ model Client {
   supplierInvoices SupplierInvoice[]
   receipts      Receipt[]
   supplierPayments SupplierPayment[]
+  creditNotes   CreditNote[]
+  debitNotes    DebitNote[]
 
   @@index([companyId])
 }

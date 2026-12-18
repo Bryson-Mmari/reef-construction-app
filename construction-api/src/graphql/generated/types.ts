@@ -462,12 +462,47 @@ export type CostCenterUpdateInput = {
   name?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type CreateCreditNoteInput = {
+  amount: Scalars['String']['input'];
+  clientId: Scalars['ID']['input'];
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  date: Scalars['String']['input'];
+  invoiceId?: InputMaybe<Scalars['ID']['input']>;
+  reason: Scalars['String']['input'];
+  taxAmount?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CreateDebitNoteInput = {
+  amount: Scalars['String']['input'];
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  date: Scalars['String']['input'];
+  invoiceId?: InputMaybe<Scalars['ID']['input']>;
+  reason: Scalars['String']['input'];
+  supplierId: Scalars['ID']['input'];
+  taxAmount?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type CreateInvitationInput = {
   clientId?: InputMaybe<Scalars['ID']['input']>;
   daysValid?: InputMaybe<Scalars['Int']['input']>;
   maxUses?: InputMaybe<Scalars['Int']['input']>;
   projectId?: InputMaybe<Scalars['ID']['input']>;
   role: Role;
+};
+
+export type CreditNote = {
+  __typename?: 'CreditNote';
+  amount: Scalars['String']['output'];
+  client: Client;
+  createdAt: Scalars['String']['output'];
+  date: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  invoice?: Maybe<CustomerInvoice>;
+  number: Scalars['String']['output'];
+  reason: Scalars['String']['output'];
+  status: InvoiceStatus;
+  taxAmount: Scalars['String']['output'];
+  total: Scalars['String']['output'];
 };
 
 export type Currency = {
@@ -539,6 +574,21 @@ export type CustomerInvoiceLine = {
   id: Scalars['ID']['output'];
   quantity: Scalars['String']['output'];
   unitPrice: Scalars['String']['output'];
+};
+
+export type DebitNote = {
+  __typename?: 'DebitNote';
+  amount: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  date: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  invoice?: Maybe<SupplierInvoice>;
+  number: Scalars['String']['output'];
+  reason: Scalars['String']['output'];
+  status: InvoiceStatus;
+  supplier: Client;
+  taxAmount: Scalars['String']['output'];
+  total: Scalars['String']['output'];
 };
 
 export type DecideApprovalInput = {
@@ -950,8 +1000,10 @@ export type Mutation = {
   createBudgetLine: BudgetLine;
   createClient: Client;
   createCostCenter: CostCenter;
+  createCreditNote: CreditNote;
   createCurrency: Currency;
   createCustomerInvoice: CustomerInvoice;
+  createDebitNote: DebitNote;
   createDepartment: Department;
   createFiscalYear: FiscalYear;
   createIamRole: IamRole;
@@ -978,7 +1030,9 @@ export type Mutation = {
   mfaEnable: Scalars['Boolean']['output'];
   mfaSetup: MfaSetupPayload;
   paySupplier: SupplierPayment;
+  postCreditNote: CreditNote;
   postCustomerInvoice: CustomerInvoice;
+  postDebitNote: DebitNote;
   postJournalEntry: JournalEntry;
   postOpeningBalance: JournalEntry;
   postSupplierInvoice: SupplierInvoice;
@@ -1142,6 +1196,11 @@ export type MutationCreateCostCenterArgs = {
 };
 
 
+export type MutationCreateCreditNoteArgs = {
+  input: CreateCreditNoteInput;
+};
+
+
 export type MutationCreateCurrencyArgs = {
   input: CurrencyInput;
 };
@@ -1149,6 +1208,11 @@ export type MutationCreateCurrencyArgs = {
 
 export type MutationCreateCustomerInvoiceArgs = {
   input: CustomerInvoiceInput;
+};
+
+
+export type MutationCreateDebitNoteArgs = {
+  input: CreateDebitNoteInput;
 };
 
 
@@ -1272,7 +1336,17 @@ export type MutationPaySupplierArgs = {
 };
 
 
+export type MutationPostCreditNoteArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationPostCustomerInvoiceArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationPostDebitNoteArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -1754,8 +1828,10 @@ export type Query = {
   companyDetail: CompanyDetail;
   companyOverview: CompanyOverview;
   costCenters: Array<CostCenter>;
+  creditNotes: Array<CreditNote>;
   currencies: Array<Currency>;
   customerInvoices: Array<CustomerInvoice>;
+  debitNotes: Array<DebitNote>;
   departments: Array<Department>;
   documentVersions: Array<DocumentVersion>;
   documents: Array<Document>;
@@ -1921,8 +1997,20 @@ export type QueryCostCentersArgs = {
 };
 
 
+export type QueryCreditNotesArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryCustomerInvoicesArgs = {
   projectId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryDebitNotesArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -2684,13 +2772,17 @@ export type ResolversTypes = ResolversObject<{
   CostCenter: ResolverTypeWrapper<CostCenter>;
   CostCenterInput: CostCenterInput;
   CostCenterUpdateInput: CostCenterUpdateInput;
+  CreateCreditNoteInput: CreateCreditNoteInput;
+  CreateDebitNoteInput: CreateDebitNoteInput;
   CreateInvitationInput: CreateInvitationInput;
+  CreditNote: ResolverTypeWrapper<CreditNote>;
   Currency: ResolverTypeWrapper<Currency>;
   CurrencyInput: CurrencyInput;
   CurrencyUpdateInput: CurrencyUpdateInput;
   CustomerInvoice: ResolverTypeWrapper<CustomerInvoice>;
   CustomerInvoiceInput: CustomerInvoiceInput;
   CustomerInvoiceLine: ResolverTypeWrapper<CustomerInvoiceLine>;
+  DebitNote: ResolverTypeWrapper<DebitNote>;
   DecideApprovalInput: DecideApprovalInput;
   DelegateApprovalInput: DelegateApprovalInput;
   Department: ResolverTypeWrapper<Department>;
@@ -2846,13 +2938,17 @@ export type ResolversParentTypes = ResolversObject<{
   CostCenter: CostCenter;
   CostCenterInput: CostCenterInput;
   CostCenterUpdateInput: CostCenterUpdateInput;
+  CreateCreditNoteInput: CreateCreditNoteInput;
+  CreateDebitNoteInput: CreateDebitNoteInput;
   CreateInvitationInput: CreateInvitationInput;
+  CreditNote: CreditNote;
   Currency: Currency;
   CurrencyInput: CurrencyInput;
   CurrencyUpdateInput: CurrencyUpdateInput;
   CustomerInvoice: CustomerInvoice;
   CustomerInvoiceInput: CustomerInvoiceInput;
   CustomerInvoiceLine: CustomerInvoiceLine;
+  DebitNote: DebitNote;
   DecideApprovalInput: DecideApprovalInput;
   DelegateApprovalInput: DelegateApprovalInput;
   Department: Department;
@@ -3217,6 +3313,20 @@ export type CostCenterResolvers<ContextType = Context, ParentType extends Resolv
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
+export type CreditNoteResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CreditNote'] = ResolversParentTypes['CreditNote']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  client?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  invoice?: Resolver<Maybe<ResolversTypes['CustomerInvoice']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  reason?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['InvoiceStatus'], ParentType, ContextType>;
+  taxAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type CurrencyResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Currency'] = ResolversParentTypes['Currency']> = ResolversObject<{
   code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   decimals?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
@@ -3255,6 +3365,20 @@ export type CustomerInvoiceLineResolvers<ContextType = Context, ParentType exten
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   unitPrice?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type DebitNoteResolvers<ContextType = Context, ParentType extends ResolversParentTypes['DebitNote'] = ResolversParentTypes['DebitNote']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  invoice?: Resolver<Maybe<ResolversTypes['SupplierInvoice']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  reason?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['InvoiceStatus'], ParentType, ContextType>;
+  supplier?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+  taxAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type DepartmentResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Department'] = ResolversParentTypes['Department']> = ResolversObject<{
@@ -3462,8 +3586,10 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createBudgetLine?: Resolver<ResolversTypes['BudgetLine'], ParentType, ContextType, RequireFields<MutationCreateBudgetLineArgs, 'input'>>;
   createClient?: Resolver<ResolversTypes['Client'], ParentType, ContextType, RequireFields<MutationCreateClientArgs, 'input'>>;
   createCostCenter?: Resolver<ResolversTypes['CostCenter'], ParentType, ContextType, RequireFields<MutationCreateCostCenterArgs, 'input'>>;
+  createCreditNote?: Resolver<ResolversTypes['CreditNote'], ParentType, ContextType, RequireFields<MutationCreateCreditNoteArgs, 'input'>>;
   createCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationCreateCurrencyArgs, 'input'>>;
   createCustomerInvoice?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationCreateCustomerInvoiceArgs, 'input'>>;
+  createDebitNote?: Resolver<ResolversTypes['DebitNote'], ParentType, ContextType, RequireFields<MutationCreateDebitNoteArgs, 'input'>>;
   createDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationCreateDepartmentArgs, 'input'>>;
   createFiscalYear?: Resolver<ResolversTypes['FiscalYear'], ParentType, ContextType, RequireFields<MutationCreateFiscalYearArgs, 'input'>>;
   createIamRole?: Resolver<ResolversTypes['IamRole'], ParentType, ContextType, RequireFields<MutationCreateIamRoleArgs, 'input'>>;
@@ -3490,7 +3616,9 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   mfaEnable?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationMfaEnableArgs, 'code'>>;
   mfaSetup?: Resolver<ResolversTypes['MfaSetupPayload'], ParentType, ContextType>;
   paySupplier?: Resolver<ResolversTypes['SupplierPayment'], ParentType, ContextType, RequireFields<MutationPaySupplierArgs, 'input'>>;
+  postCreditNote?: Resolver<ResolversTypes['CreditNote'], ParentType, ContextType, RequireFields<MutationPostCreditNoteArgs, 'id'>>;
   postCustomerInvoice?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationPostCustomerInvoiceArgs, 'id'>>;
+  postDebitNote?: Resolver<ResolversTypes['DebitNote'], ParentType, ContextType, RequireFields<MutationPostDebitNoteArgs, 'id'>>;
   postJournalEntry?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationPostJournalEntryArgs, 'input'>>;
   postOpeningBalance?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationPostOpeningBalanceArgs, 'input'>>;
   postSupplierInvoice?: Resolver<ResolversTypes['SupplierInvoice'], ParentType, ContextType, RequireFields<MutationPostSupplierInvoiceArgs, 'id'>>;
@@ -3662,8 +3790,10 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   companyDetail?: Resolver<ResolversTypes['CompanyDetail'], ParentType, ContextType, RequireFields<QueryCompanyDetailArgs, 'companyId'>>;
   companyOverview?: Resolver<ResolversTypes['CompanyOverview'], ParentType, ContextType>;
   costCenters?: Resolver<Array<ResolversTypes['CostCenter']>, ParentType, ContextType, Partial<QueryCostCentersArgs>>;
+  creditNotes?: Resolver<Array<ResolversTypes['CreditNote']>, ParentType, ContextType, Partial<QueryCreditNotesArgs>>;
   currencies?: Resolver<Array<ResolversTypes['Currency']>, ParentType, ContextType>;
   customerInvoices?: Resolver<Array<ResolversTypes['CustomerInvoice']>, ParentType, ContextType, Partial<QueryCustomerInvoicesArgs>>;
+  debitNotes?: Resolver<Array<ResolversTypes['DebitNote']>, ParentType, ContextType, Partial<QueryDebitNotesArgs>>;
   departments?: Resolver<Array<ResolversTypes['Department']>, ParentType, ContextType, Partial<QueryDepartmentsArgs>>;
   documentVersions?: Resolver<Array<ResolversTypes['DocumentVersion']>, ParentType, ContextType, RequireFields<QueryDocumentVersionsArgs, 'category' | 'projectId' | 'title'>>;
   documents?: Resolver<Array<ResolversTypes['Document']>, ParentType, ContextType, RequireFields<QueryDocumentsArgs, 'projectId'>>;
@@ -3964,9 +4094,11 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   CompanyOverview?: CompanyOverviewResolvers<ContextType>;
   CompanySummary?: CompanySummaryResolvers<ContextType>;
   CostCenter?: CostCenterResolvers<ContextType>;
+  CreditNote?: CreditNoteResolvers<ContextType>;
   Currency?: CurrencyResolvers<ContextType>;
   CustomerInvoice?: CustomerInvoiceResolvers<ContextType>;
   CustomerInvoiceLine?: CustomerInvoiceLineResolvers<ContextType>;
+  DebitNote?: DebitNoteResolvers<ContextType>;
   Department?: DepartmentResolvers<ContextType>;
   DeviceSession?: DeviceSessionResolvers<ContextType>;
   Document?: DocumentResolvers<ContextType>;

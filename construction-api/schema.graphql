@@ -176,6 +176,8 @@ type Query {
   bankAccounts: [BankAccount!]!
   bankStatementLines(accountId: ID!, status: StatementLineStatus, skip: Int, take: Int): [BankStatementLine!]!
   bankAccountSummary(accountId: ID!): BankAccountSummary!
+  creditNotes(skip: Int, take: Int): [CreditNote!]!
+  debitNotes(skip: Int, take: Int): [DebitNote!]!
 }
 
 type User {
@@ -732,6 +734,10 @@ type Mutation {
   matchStatementLine(input: MatchStatementInput!): BankStatementLine!
   unmatchStatementLine(lineId: ID!): BankStatementLine!
   autoMatchStatement(statementId: ID!): Int!
+  createCreditNote(input: CreateCreditNoteInput!): CreditNote!
+  postCreditNote(id: ID!): CreditNote!
+  createDebitNote(input: CreateDebitNoteInput!): DebitNote!
+  postDebitNote(id: ID!): DebitNote!
 }
 
 type LegalEntity {
@@ -1629,4 +1635,52 @@ input ImportStatementInput {
 input MatchStatementInput {
   lineId: ID!
   journalLineId: ID!
+}
+
+type CreditNote {
+  id: ID!
+  number: String!
+  date: String!
+  amount: String!
+  taxAmount: String!
+  total: String!
+  reason: String!
+  status: InvoiceStatus!
+  client: Client!
+  invoice: CustomerInvoice
+  createdAt: String!
+}
+
+type DebitNote {
+  id: ID!
+  number: String!
+  date: String!
+  amount: String!
+  taxAmount: String!
+  total: String!
+  reason: String!
+  status: InvoiceStatus!
+  supplier: Client!
+  invoice: SupplierInvoice
+  createdAt: String!
+}
+
+input CreateCreditNoteInput {
+  clientId: ID!
+  invoiceId: ID
+  date: String!
+  amount: String!
+  taxAmount: String
+  reason: String!
+  currencyId: ID
+}
+
+input CreateDebitNoteInput {
+  supplierId: ID!
+  invoiceId: ID
+  date: String!
+  amount: String!
+  taxAmount: String
+  reason: String!
+  currencyId: ID
 }
