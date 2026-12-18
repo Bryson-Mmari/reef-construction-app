@@ -15,6 +15,7 @@ import {
   DocumentTextIcon,
   BuildingLibraryIcon,
   ArrowsRightLeftIcon,
+  BriefcaseIcon,
   BellIcon,
   ArrowRightOnRectangleIcon,
   Bars3Icon,
@@ -40,6 +41,7 @@ const links = computed(() => {
   const all = [
     { to: '/', label: 'Overview', icon: HomeIcon, show: true },
     { to: '/projects', label: 'Projects', icon: FolderIcon, show: true },
+    { to: '/crm', label: 'CRM', icon: BriefcaseIcon, show: auth.canManage },
     {
       to: '/reviews',
       label: 'Review queue',

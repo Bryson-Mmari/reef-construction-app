@@ -151,6 +151,9 @@ model Company {
   bankAccounts      BankAccount[]
   creditNotes       CreditNote[]
   debitNotes        DebitNote[]
+  crmLeads          CrmLead[]
+  crmOpportunities  CrmOpportunity[]
+  crmActivities     CrmActivity[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -204,6 +207,9 @@ model User {
   supplierInvoicesCreated SupplierInvoice[] @relation("SupplierInvoiceCreator")
   receiptsCreated         Receipt[]          @relation("ReceiptCreator")
   creditNotesCreated      CreditNote[]       @relation("CreditNoteCreator")
+  leadsOwned              CrmLead[]          @relation("LeadOwner")
+  opportunitiesOwned      CrmOpportunity[]   @relation("OpportunityOwner")
+  activitiesOwned         CrmActivity[]      @relation("ActivityOwner")
   debitNotesCreated       DebitNote[]        @relation("DebitNoteCreator")
   supplierPaymentsCreated SupplierPayment[]  @relation("SupplierPaymentCreator")
 
@@ -254,6 +260,7 @@ model Branch {
   departments Department[]
   costCenters CostCenter[]
   projects    Project[]
+  crmLeads    CrmLead[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -299,6 +306,103 @@ model CostCenter {
   @@unique([companyId, code])
   @@index([companyId])
   @@map("org_cost_center")
+}
+
+// ---------- CRM ----------
+
+enum CrmLeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CONVERTED
+  LOST
+}
+
+enum CrmOpportunityStage {
+  OPEN
+  WON
+  LOST
+}
+
+enum CrmActivityType {
+  CALL
+  EMAIL
+  MEETING
+  VISIT
+}
+
+model CrmLead {
+  id                     String        @id @default(uuid())
+  companyId              String
+  branchId               String?
+  clientId               String?
+  name                   String
+  contactName            String?
+  phone                  String?
+  email                  String?
+  source                 String?
+  title                  String?
+  value                  Decimal?      @db.Decimal(19, 4)
+  currencyId             String?
+  stage                  CrmLeadStage  @default(NEW)
+  ownerId                String?
+  notes                  String?
+  nextFollowUpAt         DateTime?
+  convertedOpportunityId String?
+  createdAt              DateTime      @default(now())
+
+  company       Company          @relation(fields: [companyId], references: [id])
+  branch        Branch?          @relation(fields: [branchId], references: [id])
+  client        Client?          @relation(fields: [clientId], references: [id])
+  owner         User?            @relation("LeadOwner", fields: [ownerId], references: [id])
+  opportunities CrmOpportunity[]
+
+  @@index([companyId, stage])
+  @@map("crm_lead")
+}
+
+model CrmOpportunity {
+  id              String               @id @default(uuid())
+  companyId       String
+  leadId          String?
+  clientId        String?
+  title           String
+  value           Decimal?             @db.Decimal(19, 4)
+  currencyId      String?
+  stage           CrmOpportunityStage  @default(OPEN)
+  probability     Int                  @default(0)
+  expectedCloseAt DateTime?
+  ownerId         String?
+  wonAt           DateTime?
+  lostReason      String?
+  createdAt       DateTime             @default(now())
+
+  company    Company        @relation(fields: [companyId], references: [id])
+  lead       CrmLead?       @relation(fields: [leadId], references: [id])
+  client     Client?        @relation(fields: [clientId], references: [id])
+  owner      User?          @relation("OpportunityOwner", fields: [ownerId], references: [id])
+
+  @@index([companyId, stage])
+  @@map("crm_opportunity")
+}
+
+model CrmActivity {
+  id         String           @id @default(uuid())
+  companyId  String
+  entityType String // LEAD or OPPORTUNITY
+  entityId   String
+  type       CrmActivityType
+  dueAt      DateTime?
+  doneAt     DateTime?
+  ownerId    String?
+  notes      String?
+  createdAt  DateTime         @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  owner   User?   @relation("ActivityOwner", fields: [ownerId], references: [id])
+
+  @@index([companyId, entityType, entityId])
+  @@map("crm_activity")
 }
 
 // ---------- Finance foundation ----------
@@ -1221,6 +1325,8 @@ model Client {
   supplierPayments SupplierPayment[]
   creditNotes   CreditNote[]
   debitNotes    DebitNote[]
+  crmLeads      CrmLead[]
+  crmOpportunities CrmOpportunity[]
 
   @@index([companyId])
 }

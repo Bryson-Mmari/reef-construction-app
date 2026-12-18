@@ -505,6 +505,85 @@ export type CreditNote = {
   total: Scalars['String']['output'];
 };
 
+export type CrmActivity = {
+  __typename?: 'CrmActivity';
+  createdAt: Scalars['String']['output'];
+  doneAt?: Maybe<Scalars['String']['output']>;
+  dueAt?: Maybe<Scalars['String']['output']>;
+  entityId: Scalars['ID']['output'];
+  entityType: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  notes?: Maybe<Scalars['String']['output']>;
+  owner?: Maybe<User>;
+  type: CrmActivityType;
+};
+
+export type CrmActivityInput = {
+  dueAt?: InputMaybe<Scalars['String']['input']>;
+  entityId: Scalars['ID']['input'];
+  entityType: Scalars['String']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
+  type: CrmActivityType;
+};
+
+export enum CrmActivityType {
+  Call = 'CALL',
+  Email = 'EMAIL',
+  Meeting = 'MEETING',
+  Visit = 'VISIT'
+}
+
+export type CrmLead = {
+  __typename?: 'CrmLead';
+  client?: Maybe<Client>;
+  contactName?: Maybe<Scalars['String']['output']>;
+  convertedOpportunity?: Maybe<CrmOpportunity>;
+  createdAt: Scalars['String']['output'];
+  currencyId?: Maybe<Scalars['ID']['output']>;
+  email?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  nextFollowUpAt?: Maybe<Scalars['String']['output']>;
+  notes?: Maybe<Scalars['String']['output']>;
+  owner?: Maybe<User>;
+  phone?: Maybe<Scalars['String']['output']>;
+  source?: Maybe<Scalars['String']['output']>;
+  stage: CrmLeadStage;
+  title?: Maybe<Scalars['String']['output']>;
+  value?: Maybe<Scalars['String']['output']>;
+};
+
+export enum CrmLeadStage {
+  Contacted = 'CONTACTED',
+  Converted = 'CONVERTED',
+  Lost = 'LOST',
+  New = 'NEW',
+  Qualified = 'QUALIFIED'
+}
+
+export type CrmOpportunity = {
+  __typename?: 'CrmOpportunity';
+  client?: Maybe<Client>;
+  createdAt: Scalars['String']['output'];
+  currencyId?: Maybe<Scalars['ID']['output']>;
+  expectedCloseAt?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  lead?: Maybe<CrmLead>;
+  lostReason?: Maybe<Scalars['String']['output']>;
+  owner?: Maybe<User>;
+  probability: Scalars['Int']['output'];
+  stage: CrmOpportunityStage;
+  title: Scalars['String']['output'];
+  value?: Maybe<Scalars['String']['output']>;
+  wonAt?: Maybe<Scalars['String']['output']>;
+};
+
+export enum CrmOpportunityStage {
+  Lost = 'LOST',
+  Open = 'OPEN',
+  Won = 'WON'
+}
+
 export type Currency = {
   __typename?: 'Currency';
   code: Scalars['String']['output'];
@@ -912,6 +991,33 @@ export enum JournalStatus {
   Reversed = 'REVERSED'
 }
 
+export type LeadInput = {
+  branchId?: InputMaybe<Scalars['ID']['input']>;
+  contactName?: InputMaybe<Scalars['String']['input']>;
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  nextFollowUpAt?: InputMaybe<Scalars['String']['input']>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  source?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  value?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type LeadUpdateInput = {
+  contactName?: InputMaybe<Scalars['String']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  nextFollowUpAt?: InputMaybe<Scalars['String']['input']>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  source?: InputMaybe<Scalars['String']['input']>;
+  stage?: InputMaybe<CrmLeadStage>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  value?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type LegalEntity = {
   __typename?: 'LegalEntity';
   code: Scalars['String']['output'];
@@ -980,6 +1086,7 @@ export type MfaSetupPayload = {
 export type Mutation = {
   __typename?: 'Mutation';
   acceptInvitation: User;
+  addCrmActivity: CrmActivity;
   addExchangeRate: ExchangeRate;
   addExpense: Expense;
   addProjectMember: ProjectMember;
@@ -993,6 +1100,8 @@ export type Mutation = {
   changeBudgetLine: BudgetLine;
   changeDocumentStatus: Document;
   changeProjectPhase: Project;
+  completeCrmActivity: CrmActivity;
+  convertLead: CrmOpportunity;
   createAccount: Account;
   createApprovalWorkflow: ApprovalWorkflow;
   createBankAccount: BankAccount;
@@ -1008,6 +1117,8 @@ export type Mutation = {
   createFiscalYear: FiscalYear;
   createIamRole: IamRole;
   createInvitation: InvitationResult;
+  createLead: CrmLead;
+  createOpportunity: CrmOpportunity;
   createProject: Project;
   createSequence: Sequence;
   createStage: Stage;
@@ -1055,6 +1166,7 @@ export type Mutation = {
   setCompanyActive: Company;
   setCompanyWideAccess: User;
   setNotificationSetting: NotificationSetting;
+  setOpportunityStage: CrmOpportunity;
   setPeriodStatus: AccountingPeriod;
   setRolePermissions: IamRole;
   setUserActive: Scalars['Boolean']['output'];
@@ -1073,6 +1185,7 @@ export type Mutation = {
   updateCostCenter: CostCenter;
   updateCurrency: Currency;
   updateDepartment: Department;
+  updateLead: CrmLead;
   updateLegalEntity: LegalEntity;
   updateProject: Project;
   updateSequence: Sequence;
@@ -1086,6 +1199,11 @@ export type Mutation = {
 
 export type MutationAcceptInvitationArgs = {
   code: Scalars['String']['input'];
+};
+
+
+export type MutationAddCrmActivityArgs = {
+  input: CrmActivityInput;
 };
 
 
@@ -1161,6 +1279,16 @@ export type MutationChangeProjectPhaseArgs = {
 };
 
 
+export type MutationCompleteCrmActivityArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationConvertLeadArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationCreateAccountArgs = {
   input: AccountInput;
 };
@@ -1233,6 +1361,16 @@ export type MutationCreateIamRoleArgs = {
 
 export type MutationCreateInvitationArgs = {
   input: CreateInvitationInput;
+};
+
+
+export type MutationCreateLeadArgs = {
+  input: LeadInput;
+};
+
+
+export type MutationCreateOpportunityArgs = {
+  input: OpportunityInput;
 };
 
 
@@ -1473,6 +1611,11 @@ export type MutationSetNotificationSettingArgs = {
 };
 
 
+export type MutationSetOpportunityStageArgs = {
+  input: OpportunityStageInput;
+};
+
+
 export type MutationSetPeriodStatusArgs = {
   id: Scalars['ID']['input'];
   status: AccountingPeriodStatus;
@@ -1570,6 +1713,12 @@ export type MutationUpdateDepartmentArgs = {
 };
 
 
+export type MutationUpdateLeadArgs = {
+  id: Scalars['ID']['input'];
+  input: LeadUpdateInput;
+};
+
+
 export type MutationUpdateLegalEntityArgs = {
   id: Scalars['ID']['input'];
   input: LegalEntityInput;
@@ -1658,6 +1807,21 @@ export enum NotificationType {
   TaskAssigned = 'TASK_ASSIGNED',
   TaskOverdue = 'TASK_OVERDUE'
 }
+
+export type OpportunityInput = {
+  clientId: Scalars['ID']['input'];
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  expectedCloseAt?: InputMaybe<Scalars['String']['input']>;
+  probability?: InputMaybe<Scalars['Int']['input']>;
+  title: Scalars['String']['input'];
+  value?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type OpportunityStageInput = {
+  id: Scalars['ID']['input'];
+  lostReason?: InputMaybe<Scalars['String']['input']>;
+  stage: CrmOpportunityStage;
+};
 
 export enum PaymentMethod {
   Bank = 'BANK',
@@ -1829,6 +1993,10 @@ export type Query = {
   companyOverview: CompanyOverview;
   costCenters: Array<CostCenter>;
   creditNotes: Array<CreditNote>;
+  crmActivities: Array<CrmActivity>;
+  crmLead?: Maybe<CrmLead>;
+  crmLeads: Array<CrmLead>;
+  crmOpportunities: Array<CrmOpportunity>;
   currencies: Array<Currency>;
   customerInvoices: Array<CustomerInvoice>;
   debitNotes: Array<DebitNote>;
@@ -1999,6 +2167,31 @@ export type QueryCostCentersArgs = {
 
 export type QueryCreditNotesArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryCrmActivitiesArgs = {
+  entityId: Scalars['ID']['input'];
+  entityType: Scalars['String']['input'];
+};
+
+
+export type QueryCrmLeadArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryCrmLeadsArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  stage?: InputMaybe<CrmLeadStage>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryCrmOpportunitiesArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  stage?: InputMaybe<CrmOpportunityStage>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -2776,6 +2969,13 @@ export type ResolversTypes = ResolversObject<{
   CreateDebitNoteInput: CreateDebitNoteInput;
   CreateInvitationInput: CreateInvitationInput;
   CreditNote: ResolverTypeWrapper<CreditNote>;
+  CrmActivity: ResolverTypeWrapper<CrmActivity>;
+  CrmActivityInput: CrmActivityInput;
+  CrmActivityType: CrmActivityType;
+  CrmLead: ResolverTypeWrapper<CrmLead>;
+  CrmLeadStage: CrmLeadStage;
+  CrmOpportunity: ResolverTypeWrapper<CrmOpportunity>;
+  CrmOpportunityStage: CrmOpportunityStage;
   Currency: ResolverTypeWrapper<Currency>;
   CurrencyInput: CurrencyInput;
   CurrencyUpdateInput: CurrencyUpdateInput;
@@ -2821,6 +3021,8 @@ export type ResolversTypes = ResolversObject<{
   JournalLine: ResolverTypeWrapper<JournalLine>;
   JournalLineInput: JournalLineInput;
   JournalStatus: JournalStatus;
+  LeadInput: LeadInput;
+  LeadUpdateInput: LeadUpdateInput;
   LegalEntity: ResolverTypeWrapper<LegalEntity>;
   LegalEntityInput: LegalEntityInput;
   LocationFlag: LocationFlag;
@@ -2835,6 +3037,8 @@ export type ResolversTypes = ResolversObject<{
   NotificationPage: ResolverTypeWrapper<NotificationPage>;
   NotificationSetting: ResolverTypeWrapper<NotificationSetting>;
   NotificationType: NotificationType;
+  OpportunityInput: OpportunityInput;
+  OpportunityStageInput: OpportunityStageInput;
   PaymentMethod: PaymentMethod;
   PlatformOverview: ResolverTypeWrapper<PlatformOverview>;
   PostJournalEntryInput: PostJournalEntryInput;
@@ -2942,6 +3146,10 @@ export type ResolversParentTypes = ResolversObject<{
   CreateDebitNoteInput: CreateDebitNoteInput;
   CreateInvitationInput: CreateInvitationInput;
   CreditNote: CreditNote;
+  CrmActivity: CrmActivity;
+  CrmActivityInput: CrmActivityInput;
+  CrmLead: CrmLead;
+  CrmOpportunity: CrmOpportunity;
   Currency: Currency;
   CurrencyInput: CurrencyInput;
   CurrencyUpdateInput: CurrencyUpdateInput;
@@ -2982,6 +3190,8 @@ export type ResolversParentTypes = ResolversObject<{
   JournalEntry: JournalEntry;
   JournalLine: JournalLine;
   JournalLineInput: JournalLineInput;
+  LeadInput: LeadInput;
+  LeadUpdateInput: LeadUpdateInput;
   LegalEntity: LegalEntity;
   LegalEntityInput: LegalEntityInput;
   MatchStatementInput: MatchStatementInput;
@@ -2992,6 +3202,8 @@ export type ResolversParentTypes = ResolversObject<{
   Notification: Notification;
   NotificationPage: NotificationPage;
   NotificationSetting: NotificationSetting;
+  OpportunityInput: OpportunityInput;
+  OpportunityStageInput: OpportunityStageInput;
   PlatformOverview: PlatformOverview;
   PostJournalEntryInput: PostJournalEntryInput;
   ProgressReport: ProgressReport;
@@ -3327,6 +3539,53 @@ export type CreditNoteResolvers<ContextType = Context, ParentType extends Resolv
   total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
+export type CrmActivityResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CrmActivity'] = ResolversParentTypes['CrmActivity']> = ResolversObject<{
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  doneAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  dueAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  entityId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  entityType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  owner?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['CrmActivityType'], ParentType, ContextType>;
+}>;
+
+export type CrmLeadResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CrmLead'] = ResolversParentTypes['CrmLead']> = ResolversObject<{
+  client?: Resolver<Maybe<ResolversTypes['Client']>, ParentType, ContextType>;
+  contactName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  convertedOpportunity?: Resolver<Maybe<ResolversTypes['CrmOpportunity']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  currencyId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  email?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  nextFollowUpAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  owner?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  phone?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  source?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  stage?: Resolver<ResolversTypes['CrmLeadStage'], ParentType, ContextType>;
+  title?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  value?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+}>;
+
+export type CrmOpportunityResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CrmOpportunity'] = ResolversParentTypes['CrmOpportunity']> = ResolversObject<{
+  client?: Resolver<Maybe<ResolversTypes['Client']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  currencyId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  expectedCloseAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lead?: Resolver<Maybe<ResolversTypes['CrmLead']>, ParentType, ContextType>;
+  lostReason?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  owner?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  probability?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  stage?: Resolver<ResolversTypes['CrmOpportunityStage'], ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  value?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  wonAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+}>;
+
 export type CurrencyResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Currency'] = ResolversParentTypes['Currency']> = ResolversObject<{
   code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   decimals?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
@@ -3566,6 +3825,7 @@ export type MfaSetupPayloadResolvers<ContextType = Context, ParentType extends R
 
 export type MutationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
   acceptInvitation?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationAcceptInvitationArgs, 'code'>>;
+  addCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationAddCrmActivityArgs, 'input'>>;
   addExchangeRate?: Resolver<ResolversTypes['ExchangeRate'], ParentType, ContextType, RequireFields<MutationAddExchangeRateArgs, 'input'>>;
   addExpense?: Resolver<ResolversTypes['Expense'], ParentType, ContextType, RequireFields<MutationAddExpenseArgs, 'input'>>;
   addProjectMember?: Resolver<ResolversTypes['ProjectMember'], ParentType, ContextType, RequireFields<MutationAddProjectMemberArgs, 'projectId' | 'userId'>>;
@@ -3579,6 +3839,8 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   changeBudgetLine?: Resolver<ResolversTypes['BudgetLine'], ParentType, ContextType, RequireFields<MutationChangeBudgetLineArgs, 'id' | 'newAmount' | 'reason'>>;
   changeDocumentStatus?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationChangeDocumentStatusArgs, 'id' | 'status'>>;
   changeProjectPhase?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationChangeProjectPhaseArgs, 'id' | 'phase'>>;
+  completeCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationCompleteCrmActivityArgs, 'id'>>;
+  convertLead?: Resolver<ResolversTypes['CrmOpportunity'], ParentType, ContextType, RequireFields<MutationConvertLeadArgs, 'id'>>;
   createAccount?: Resolver<ResolversTypes['Account'], ParentType, ContextType, RequireFields<MutationCreateAccountArgs, 'input'>>;
   createApprovalWorkflow?: Resolver<ResolversTypes['ApprovalWorkflow'], ParentType, ContextType, RequireFields<MutationCreateApprovalWorkflowArgs, 'input'>>;
   createBankAccount?: Resolver<ResolversTypes['BankAccount'], ParentType, ContextType, RequireFields<MutationCreateBankAccountArgs, 'input'>>;
@@ -3594,6 +3856,8 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createFiscalYear?: Resolver<ResolversTypes['FiscalYear'], ParentType, ContextType, RequireFields<MutationCreateFiscalYearArgs, 'input'>>;
   createIamRole?: Resolver<ResolversTypes['IamRole'], ParentType, ContextType, RequireFields<MutationCreateIamRoleArgs, 'input'>>;
   createInvitation?: Resolver<ResolversTypes['InvitationResult'], ParentType, ContextType, RequireFields<MutationCreateInvitationArgs, 'input'>>;
+  createLead?: Resolver<ResolversTypes['CrmLead'], ParentType, ContextType, RequireFields<MutationCreateLeadArgs, 'input'>>;
+  createOpportunity?: Resolver<ResolversTypes['CrmOpportunity'], ParentType, ContextType, RequireFields<MutationCreateOpportunityArgs, 'input'>>;
   createProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectArgs, 'input'>>;
   createSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationCreateSequenceArgs, 'input'>>;
   createStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationCreateStageArgs, 'input'>>;
@@ -3641,6 +3905,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   setCompanyActive?: Resolver<ResolversTypes['Company'], ParentType, ContextType, RequireFields<MutationSetCompanyActiveArgs, 'active' | 'companyId' | 'reason' | 'sessionId'>>;
   setCompanyWideAccess?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationSetCompanyWideAccessArgs, 'enabled' | 'userId'>>;
   setNotificationSetting?: Resolver<ResolversTypes['NotificationSetting'], ParentType, ContextType, RequireFields<MutationSetNotificationSettingArgs, 'push' | 'type'>>;
+  setOpportunityStage?: Resolver<ResolversTypes['CrmOpportunity'], ParentType, ContextType, RequireFields<MutationSetOpportunityStageArgs, 'input'>>;
   setPeriodStatus?: Resolver<ResolversTypes['AccountingPeriod'], ParentType, ContextType, RequireFields<MutationSetPeriodStatusArgs, 'id' | 'status'>>;
   setRolePermissions?: Resolver<ResolversTypes['IamRole'], ParentType, ContextType, RequireFields<MutationSetRolePermissionsArgs, 'input'>>;
   setUserActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationSetUserActiveArgs, 'active' | 'userId'>>;
@@ -3659,6 +3924,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   updateCostCenter?: Resolver<ResolversTypes['CostCenter'], ParentType, ContextType, RequireFields<MutationUpdateCostCenterArgs, 'id' | 'input'>>;
   updateCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationUpdateCurrencyArgs, 'id' | 'input'>>;
   updateDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationUpdateDepartmentArgs, 'id' | 'input'>>;
+  updateLead?: Resolver<ResolversTypes['CrmLead'], ParentType, ContextType, RequireFields<MutationUpdateLeadArgs, 'id' | 'input'>>;
   updateLegalEntity?: Resolver<ResolversTypes['LegalEntity'], ParentType, ContextType, RequireFields<MutationUpdateLegalEntityArgs, 'id' | 'input'>>;
   updateProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationUpdateProjectArgs, 'id' | 'input'>>;
   updateSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationUpdateSequenceArgs, 'id' | 'input'>>;
@@ -3791,6 +4057,10 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   companyOverview?: Resolver<ResolversTypes['CompanyOverview'], ParentType, ContextType>;
   costCenters?: Resolver<Array<ResolversTypes['CostCenter']>, ParentType, ContextType, Partial<QueryCostCentersArgs>>;
   creditNotes?: Resolver<Array<ResolversTypes['CreditNote']>, ParentType, ContextType, Partial<QueryCreditNotesArgs>>;
+  crmActivities?: Resolver<Array<ResolversTypes['CrmActivity']>, ParentType, ContextType, RequireFields<QueryCrmActivitiesArgs, 'entityId' | 'entityType'>>;
+  crmLead?: Resolver<Maybe<ResolversTypes['CrmLead']>, ParentType, ContextType, RequireFields<QueryCrmLeadArgs, 'id'>>;
+  crmLeads?: Resolver<Array<ResolversTypes['CrmLead']>, ParentType, ContextType, Partial<QueryCrmLeadsArgs>>;
+  crmOpportunities?: Resolver<Array<ResolversTypes['CrmOpportunity']>, ParentType, ContextType, Partial<QueryCrmOpportunitiesArgs>>;
   currencies?: Resolver<Array<ResolversTypes['Currency']>, ParentType, ContextType>;
   customerInvoices?: Resolver<Array<ResolversTypes['CustomerInvoice']>, ParentType, ContextType, Partial<QueryCustomerInvoicesArgs>>;
   debitNotes?: Resolver<Array<ResolversTypes['DebitNote']>, ParentType, ContextType, Partial<QueryDebitNotesArgs>>;
@@ -4095,6 +4365,9 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   CompanySummary?: CompanySummaryResolvers<ContextType>;
   CostCenter?: CostCenterResolvers<ContextType>;
   CreditNote?: CreditNoteResolvers<ContextType>;
+  CrmActivity?: CrmActivityResolvers<ContextType>;
+  CrmLead?: CrmLeadResolvers<ContextType>;
+  CrmOpportunity?: CrmOpportunityResolvers<ContextType>;
   Currency?: CurrencyResolvers<ContextType>;
   CustomerInvoice?: CustomerInvoiceResolvers<ContextType>;
   CustomerInvoiceLine?: CustomerInvoiceLineResolvers<ContextType>;

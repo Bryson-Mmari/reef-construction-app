@@ -1779,4 +1779,141 @@ export const typeDefs = `#graphql
     createDebitNote(input: CreateDebitNoteInput!): DebitNote!
     postDebitNote(id: ID!): DebitNote!
   }
+
+  # ---------- CRM ----------
+
+  enum CrmLeadStage {
+    NEW
+    CONTACTED
+    QUALIFIED
+    CONVERTED
+    LOST
+  }
+
+  enum CrmOpportunityStage {
+    OPEN
+    WON
+    LOST
+  }
+
+  enum CrmActivityType {
+    CALL
+    EMAIL
+    MEETING
+    VISIT
+  }
+
+  type CrmLead {
+    id: ID!
+    name: String!
+    contactName: String
+    phone: String
+    email: String
+    source: String
+    title: String
+    value: String
+    currencyId: ID
+    stage: CrmLeadStage!
+    notes: String
+    nextFollowUpAt: String
+    createdAt: String!
+    client: Client
+    owner: User
+    convertedOpportunity: CrmOpportunity
+  }
+
+  type CrmOpportunity {
+    id: ID!
+    title: String!
+    value: String
+    currencyId: ID
+    stage: CrmOpportunityStage!
+    probability: Int!
+    expectedCloseAt: String
+    wonAt: String
+    lostReason: String
+    createdAt: String!
+    client: Client
+    lead: CrmLead
+    owner: User
+  }
+
+  type CrmActivity {
+    id: ID!
+    entityType: String!
+    entityId: ID!
+    type: CrmActivityType!
+    dueAt: String
+    doneAt: String
+    notes: String
+    createdAt: String!
+    owner: User
+  }
+
+  input LeadInput {
+    name: String!
+    contactName: String
+    phone: String
+    email: String
+    source: String
+    title: String
+    value: String
+    currencyId: ID
+    branchId: ID
+    notes: String
+    nextFollowUpAt: String
+  }
+
+  input LeadUpdateInput {
+    name: String
+    contactName: String
+    phone: String
+    email: String
+    source: String
+    title: String
+    value: String
+    notes: String
+    nextFollowUpAt: String
+    stage: CrmLeadStage
+  }
+
+  input OpportunityInput {
+    clientId: ID!
+    title: String!
+    value: String
+    currencyId: ID
+    probability: Int
+    expectedCloseAt: String
+  }
+
+  input OpportunityStageInput {
+    id: ID!
+    stage: CrmOpportunityStage!
+    lostReason: String
+  }
+
+  input CrmActivityInput {
+    entityType: String!
+    entityId: ID!
+    type: CrmActivityType!
+    dueAt: String
+    notes: String
+  }
+
+  extend type Query {
+    crmLeads(stage: CrmLeadStage, skip: Int, take: Int): [CrmLead!]!
+    crmLead(id: ID!): CrmLead
+    crmOpportunities(stage: CrmOpportunityStage, skip: Int, take: Int): [CrmOpportunity!]!
+    crmActivities(entityType: String!, entityId: ID!): [CrmActivity!]!
+  }
+
+  extend type Mutation {
+    createLead(input: LeadInput!): CrmLead!
+    updateLead(id: ID!, input: LeadUpdateInput!): CrmLead!
+    convertLead(id: ID!): CrmOpportunity!
+    createOpportunity(input: OpportunityInput!): CrmOpportunity!
+    setOpportunityStage(input: OpportunityStageInput!): CrmOpportunity!
+    addCrmActivity(input: CrmActivityInput!): CrmActivity!
+    completeCrmActivity(id: ID!): CrmActivity!
+  }
 `;
