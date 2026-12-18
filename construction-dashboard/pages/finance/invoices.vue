@@ -38,9 +38,6 @@ const load = async () => {
   }
 };
 onMounted(load);
-onMounted(() => loadTaxCodes(cust.invoiceDate));
-watch(() => cust.invoiceDate, loadTaxCodes);
-watch(() => supp.invoiceDate, loadTaxCodes);
 
 const run = async (fn: () => Promise<unknown>, message: string) => {
   error.value = '';
@@ -182,6 +179,11 @@ const ask = (kind: 'receipt' | 'payment', inv: any) =>
     busy: false,
     error: '',
   });
+
+// After every declaration above, so nothing is used before it exists.
+onMounted(() => loadTaxCodes(cust.invoiceDate));
+watch(() => cust.invoiceDate, loadTaxCodes);
+watch(() => supp.invoiceDate, loadTaxCodes);
 
 const saveMoney = async () => {
   dlg.error = '';

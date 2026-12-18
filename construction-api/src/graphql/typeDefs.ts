@@ -989,7 +989,7 @@ export const typeDefs = `#graphql
   }
 
   extend type Query {
-    iamRoles: [IamRole!]!
+    iamRoles(skip: Int, take: Int): [IamRole!]!
     roleAssignments(userId: ID, skip: Int, take: Int): [IamRoleAssignment!]!
   }
 

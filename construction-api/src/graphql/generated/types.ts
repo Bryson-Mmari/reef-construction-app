@@ -12,6 +12,43 @@ export type Scalars = {
   Float: { input: number; output: number; }
 };
 
+export type Account = {
+  __typename?: 'Account';
+  code: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  isActive: Scalars['Boolean']['output'];
+  isControl: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  normalBalance: NormalBalance;
+  parent?: Maybe<Account>;
+  type: AccountType;
+};
+
+export type AccountInput = {
+  code: Scalars['String']['input'];
+  isControl?: InputMaybe<Scalars['Boolean']['input']>;
+  legalEntityId?: InputMaybe<Scalars['ID']['input']>;
+  name: Scalars['String']['input'];
+  normalBalance?: InputMaybe<NormalBalance>;
+  parentId?: InputMaybe<Scalars['ID']['input']>;
+  type: AccountType;
+};
+
+export enum AccountType {
+  Asset = 'ASSET',
+  Equity = 'EQUITY',
+  Expense = 'EXPENSE',
+  Liability = 'LIABILITY',
+  Revenue = 'REVENUE'
+}
+
+export type AccountUpdateInput = {
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  isControl?: InputMaybe<Scalars['Boolean']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  parentId?: InputMaybe<Scalars['ID']['input']>;
+};
+
 export type AccountingPeriod = {
   __typename?: 'AccountingPeriod';
   endDate: Scalars['String']['output'];
@@ -163,6 +200,69 @@ export type AuthPayload = {
   refreshToken: Scalars['String']['output'];
   token: Scalars['String']['output'];
   user: User;
+};
+
+export type BalanceSheet = {
+  __typename?: 'BalanceSheet';
+  asOf: Scalars['String']['output'];
+  assets: StatementSection;
+  balanced: Scalars['Boolean']['output'];
+  equity: StatementSection;
+  liabilities: StatementSection;
+  profitForPeriod: Scalars['String']['output'];
+  totalAssets: Scalars['String']['output'];
+  totalLiabilitiesAndEquity: Scalars['String']['output'];
+};
+
+export type BankAccount = {
+  __typename?: 'BankAccount';
+  accountNo?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  glAccount: Account;
+  id: Scalars['ID']['output'];
+  isActive: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  provider?: Maybe<Scalars['String']['output']>;
+  type: BankAccountType;
+};
+
+export type BankAccountInput = {
+  accountNo?: InputMaybe<Scalars['String']['input']>;
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  glAccountId: Scalars['ID']['input'];
+  name: Scalars['String']['input'];
+  provider?: InputMaybe<Scalars['String']['input']>;
+  type?: InputMaybe<BankAccountType>;
+};
+
+export type BankAccountSummary = {
+  __typename?: 'BankAccountSummary';
+  difference: Scalars['String']['output'];
+  glBalance: Scalars['String']['output'];
+  lastStatementAt?: Maybe<Scalars['String']['output']>;
+  matchedCount: Scalars['Int']['output'];
+  statementBalance: Scalars['String']['output'];
+  unmatchedCount: Scalars['Int']['output'];
+};
+
+export enum BankAccountType {
+  Bank = 'BANK',
+  Cash = 'CASH',
+  MobileMoney = 'MOBILE_MONEY'
+}
+
+export type BankStatementLine = {
+  __typename?: 'BankStatementLine';
+  createdAt: Scalars['String']['output'];
+  credit: Scalars['String']['output'];
+  date: Scalars['String']['output'];
+  debit: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  matchedJournalLine?: Maybe<JournalLine>;
+  reference?: Maybe<Scalars['String']['output']>;
+  statementId: Scalars['ID']['output'];
+  status: StatementLineStatus;
 };
 
 export type Branch = {
@@ -352,6 +452,52 @@ export type CurrencyUpdateInput = {
   isActive?: InputMaybe<Scalars['Boolean']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   symbol?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CustomerInvoice = {
+  __typename?: 'CustomerInvoice';
+  advanceRecovery: Scalars['String']['output'];
+  client: Client;
+  createdAt: Scalars['String']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  dueDate?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  invoiceDate: Scalars['String']['output'];
+  lines: Array<CustomerInvoiceLine>;
+  number: Scalars['String']['output'];
+  paidAmount: Scalars['String']['output'];
+  project?: Maybe<Project>;
+  retentionAmount: Scalars['String']['output'];
+  status: InvoiceStatus;
+  subtotal: Scalars['String']['output'];
+  taxAmount: Scalars['String']['output'];
+  taxCodeVersionId?: Maybe<Scalars['ID']['output']>;
+  taxRate?: Maybe<Scalars['String']['output']>;
+  total: Scalars['String']['output'];
+};
+
+export type CustomerInvoiceInput = {
+  advanceRecovery?: InputMaybe<Scalars['String']['input']>;
+  clientId: Scalars['ID']['input'];
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  dueDate?: InputMaybe<Scalars['String']['input']>;
+  invoiceDate: Scalars['String']['input'];
+  lines: Array<InvoiceLineInput>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  retentionAmount?: InputMaybe<Scalars['String']['input']>;
+  taxAmount?: InputMaybe<Scalars['String']['input']>;
+  taxCodeVersionId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type CustomerInvoiceLine = {
+  __typename?: 'CustomerInvoiceLine';
+  account: Account;
+  amount: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  quantity: Scalars['String']['output'];
+  unitPrice: Scalars['String']['output'];
 };
 
 export type DecideApprovalInput = {
@@ -564,6 +710,26 @@ export enum IamScopeType {
   Project = 'PROJECT'
 }
 
+export type ImportStatementInput = {
+  bankAccountId: Scalars['ID']['input'];
+  closingBalance?: InputMaybe<Scalars['String']['input']>;
+  fileName?: InputMaybe<Scalars['String']['input']>;
+  lines: Array<StatementLineInput>;
+  openingBalance?: InputMaybe<Scalars['String']['input']>;
+  periodEnd?: InputMaybe<Scalars['String']['input']>;
+  periodStart?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type IncomeStatement = {
+  __typename?: 'IncomeStatement';
+  expenses: StatementSection;
+  from: Scalars['String']['output'];
+  grossProfit: Scalars['String']['output'];
+  netProfit: Scalars['String']['output'];
+  revenue: StatementSection;
+  to: Scalars['String']['output'];
+};
+
 export type InvitationResult = {
   __typename?: 'InvitationResult';
   code: Scalars['String']['output'];
@@ -585,6 +751,21 @@ export type InvitationRow = {
   usedCount: Scalars['Int']['output'];
 };
 
+export type InvoiceLineInput = {
+  accountId: Scalars['ID']['input'];
+  description: Scalars['String']['input'];
+  quantity: Scalars['String']['input'];
+  unitPrice: Scalars['String']['input'];
+};
+
+export enum InvoiceStatus {
+  Cancelled = 'CANCELLED',
+  Draft = 'DRAFT',
+  Paid = 'PAID',
+  PartiallyPaid = 'PARTIALLY_PAID',
+  Posted = 'POSTED'
+}
+
 export type JoinWithCodeInput = {
   code: Scalars['String']['input'];
   device: DeviceInput;
@@ -595,6 +776,50 @@ export type JoinWithCodeInput = {
   password?: InputMaybe<Scalars['String']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
 };
+
+export type JournalEntry = {
+  __typename?: 'JournalEntry';
+  createdAt: Scalars['String']['output'];
+  date: Scalars['String']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  exchangeRate: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  lines: Array<JournalLine>;
+  number: Scalars['String']['output'];
+  postedAt?: Maybe<Scalars['String']['output']>;
+  project?: Maybe<Project>;
+  sourceId?: Maybe<Scalars['String']['output']>;
+  sourceType?: Maybe<Scalars['String']['output']>;
+  status: JournalStatus;
+  totalCredit: Scalars['String']['output'];
+  totalDebit: Scalars['String']['output'];
+};
+
+export type JournalLine = {
+  __typename?: 'JournalLine';
+  account: Account;
+  amountCurrency?: Maybe<Scalars['String']['output']>;
+  credit: Scalars['String']['output'];
+  debit: Scalars['String']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  entry: JournalEntry;
+  id: Scalars['ID']['output'];
+  project?: Maybe<Project>;
+};
+
+export type JournalLineInput = {
+  accountId: Scalars['ID']['input'];
+  credit?: InputMaybe<Scalars['String']['input']>;
+  debit?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export enum JournalStatus {
+  Draft = 'DRAFT',
+  Posted = 'POSTED',
+  Reversed = 'REVERSED'
+}
 
 export type LegalEntity = {
   __typename?: 'LegalEntity';
@@ -625,6 +850,11 @@ export enum LocationFlag {
   OutsideRadius = 'OUTSIDE_RADIUS',
   PoorAccuracy = 'POOR_ACCURACY'
 }
+
+export type MatchStatementInput = {
+  journalLineId: Scalars['ID']['input'];
+  lineId: Scalars['ID']['input'];
+};
 
 export type Media = {
   __typename?: 'Media';
@@ -666,17 +896,21 @@ export type Mutation = {
   addTaxRegistration: TaxRegistration;
   assignRole: IamRoleAssignment;
   assignTask: Task;
+  autoMatchStatement: Scalars['Int']['output'];
   cancelApproval: ApprovalRequest;
   cancelInvitation: Scalars['Boolean']['output'];
   changeBudgetLine: BudgetLine;
   changeDocumentStatus: Document;
   changeProjectPhase: Project;
+  createAccount: Account;
   createApprovalWorkflow: ApprovalWorkflow;
+  createBankAccount: BankAccount;
   createBranch: Branch;
   createBudgetLine: BudgetLine;
   createClient: Client;
   createCostCenter: CostCenter;
   createCurrency: Currency;
+  createCustomerInvoice: CustomerInvoice;
   createDepartment: Department;
   createFiscalYear: FiscalYear;
   createIamRole: IamRole;
@@ -684,11 +918,13 @@ export type Mutation = {
   createProject: Project;
   createSequence: Sequence;
   createStage: Stage;
+  createSupplierInvoice: SupplierInvoice;
   createTask: Task;
   createTaxRulePack: TaxRulePack;
   decideApproval: ApprovalRequest;
   delegateApproval: ApprovalRequest;
   endSupportSession: Scalars['Boolean']['output'];
+  importStatement: Scalars['ID']['output'];
   joinWithCode: AuthPayload;
   login: AuthPayload;
   loginWithGoogle: AuthPayload;
@@ -696,10 +932,16 @@ export type Mutation = {
   logoutAllDevices: Scalars['Boolean']['output'];
   markAllNotificationsRead: Scalars['Boolean']['output'];
   markNotificationRead: Scalars['Boolean']['output'];
+  matchStatementLine: BankStatementLine;
   mfaDisable: Scalars['Boolean']['output'];
   mfaEnable: Scalars['Boolean']['output'];
   mfaSetup: MfaSetupPayload;
+  paySupplier: SupplierPayment;
+  postCustomerInvoice: CustomerInvoice;
+  postJournalEntry: JournalEntry;
+  postSupplierInvoice: SupplierInvoice;
   publishTaxRulePack: TaxRulePack;
+  recordReceipt: Receipt;
   refreshSession: AuthPayload;
   registerCompany: AuthPayload;
   registerDevice: Scalars['Boolean']['output'];
@@ -708,6 +950,7 @@ export type Mutation = {
   requestEmailVerification: Scalars['Boolean']['output'];
   requestPasswordReset: RequestResetResult;
   resetPassword: Scalars['Boolean']['output'];
+  reverseJournalEntry: JournalEntry;
   reviewReport: ProgressReport;
   revokeRole: Scalars['Boolean']['output'];
   revokeSession: Scalars['Boolean']['output'];
@@ -725,7 +968,9 @@ export type Mutation = {
   superLogout: Scalars['Boolean']['output'];
   superVerifyCode: SuperAuthPayload;
   unlinkClientUser: Scalars['Boolean']['output'];
+  unmatchStatementLine: BankStatementLine;
   unregisterDevice: Scalars['Boolean']['output'];
+  updateAccount: Account;
   updateApprovalWorkflow: ApprovalWorkflow;
   updateBranch: Branch;
   updateClient: Client;
@@ -785,6 +1030,11 @@ export type MutationAssignTaskArgs = {
 };
 
 
+export type MutationAutoMatchStatementArgs = {
+  statementId: Scalars['ID']['input'];
+};
+
+
 export type MutationCancelApprovalArgs = {
   requestId: Scalars['ID']['input'];
 };
@@ -815,8 +1065,18 @@ export type MutationChangeProjectPhaseArgs = {
 };
 
 
+export type MutationCreateAccountArgs = {
+  input: AccountInput;
+};
+
+
 export type MutationCreateApprovalWorkflowArgs = {
   input: ApprovalWorkflowInput;
+};
+
+
+export type MutationCreateBankAccountArgs = {
+  input: BankAccountInput;
 };
 
 
@@ -842,6 +1102,11 @@ export type MutationCreateCostCenterArgs = {
 
 export type MutationCreateCurrencyArgs = {
   input: CurrencyInput;
+};
+
+
+export type MutationCreateCustomerInvoiceArgs = {
+  input: CustomerInvoiceInput;
 };
 
 
@@ -880,6 +1145,11 @@ export type MutationCreateStageArgs = {
 };
 
 
+export type MutationCreateSupplierInvoiceArgs = {
+  input: SupplierInvoiceInput;
+};
+
+
 export type MutationCreateTaskArgs = {
   input: TaskInput;
 };
@@ -902,6 +1172,11 @@ export type MutationDelegateApprovalArgs = {
 
 export type MutationEndSupportSessionArgs = {
   sessionId: Scalars['ID']['input'];
+};
+
+
+export type MutationImportStatementArgs = {
+  input: ImportStatementInput;
 };
 
 
@@ -934,6 +1209,11 @@ export type MutationMarkNotificationReadArgs = {
 };
 
 
+export type MutationMatchStatementLineArgs = {
+  input: MatchStatementInput;
+};
+
+
 export type MutationMfaDisableArgs = {
   code?: InputMaybe<Scalars['String']['input']>;
   password: Scalars['String']['input'];
@@ -945,8 +1225,33 @@ export type MutationMfaEnableArgs = {
 };
 
 
+export type MutationPaySupplierArgs = {
+  input: SupplierPaymentInput;
+};
+
+
+export type MutationPostCustomerInvoiceArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationPostJournalEntryArgs = {
+  input: PostJournalEntryInput;
+};
+
+
+export type MutationPostSupplierInvoiceArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationPublishTaxRulePackArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationRecordReceiptArgs = {
+  input: ReceiptInput;
 };
 
 
@@ -988,6 +1293,13 @@ export type MutationRequestPasswordResetArgs = {
 export type MutationResetPasswordArgs = {
   code: Scalars['String']['input'];
   newPassword: Scalars['String']['input'];
+};
+
+
+export type MutationReverseJournalEntryArgs = {
+  date?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  reason: Scalars['String']['input'];
 };
 
 
@@ -1085,8 +1397,19 @@ export type MutationUnlinkClientUserArgs = {
 };
 
 
+export type MutationUnmatchStatementLineArgs = {
+  lineId: Scalars['ID']['input'];
+};
+
+
 export type MutationUnregisterDeviceArgs = {
   deviceId: Scalars['String']['input'];
+};
+
+
+export type MutationUpdateAccountArgs = {
+  id: Scalars['ID']['input'];
+  input: AccountUpdateInput;
 };
 
 
@@ -1171,6 +1494,11 @@ export type MutationVerifyEmailArgs = {
   code: Scalars['String']['input'];
 };
 
+export enum NormalBalance {
+  Credit = 'CREDIT',
+  Debit = 'DEBIT'
+}
+
 export type Notification = {
   __typename?: 'Notification';
   body: Scalars['String']['output'];
@@ -1210,6 +1538,13 @@ export enum NotificationType {
   TaskOverdue = 'TASK_OVERDUE'
 }
 
+export enum PaymentMethod {
+  Bank = 'BANK',
+  Cash = 'CASH',
+  MobileMoney = 'MOBILE_MONEY',
+  Other = 'OTHER'
+}
+
 export type PlatformOverview = {
   __typename?: 'PlatformOverview';
   activeCompanies: Scalars['Int']['output'];
@@ -1220,6 +1555,18 @@ export type PlatformOverview = {
   totalCompanies: Scalars['Int']['output'];
   totalProjects: Scalars['Int']['output'];
   totalUsers: Scalars['Int']['output'];
+};
+
+export type PostJournalEntryInput = {
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  date: Scalars['String']['input'];
+  description?: InputMaybe<Scalars['String']['input']>;
+  exchangeRate?: InputMaybe<Scalars['String']['input']>;
+  legalEntityId?: InputMaybe<Scalars['ID']['input']>;
+  lines: Array<JournalLineInput>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  sourceId?: InputMaybe<Scalars['ID']['input']>;
+  sourceType?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type ProgressReport = {
@@ -1246,10 +1593,12 @@ export type ProgressReport = {
 
 export type Project = {
   __typename?: 'Project';
+  branch?: Maybe<Branch>;
   client: Client;
   clientId: Scalars['ID']['output'];
   companyId: Scalars['ID']['output'];
   createdAt: Scalars['String']['output'];
+  department?: Maybe<Department>;
   description?: Maybe<Scalars['String']['output']>;
   endDate?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
@@ -1268,7 +1617,9 @@ export type Project = {
 };
 
 export type ProjectInput = {
+  branchId?: InputMaybe<Scalars['ID']['input']>;
   clientId: Scalars['ID']['input'];
+  departmentId?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   endDate?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
@@ -1295,6 +1646,15 @@ export enum ProjectPhase {
   Signing = 'SIGNING'
 }
 
+export type ProjectProfitability = {
+  __typename?: 'ProjectProfitability';
+  cost: Scalars['String']['output'];
+  marginPct: Scalars['String']['output'];
+  profit: Scalars['String']['output'];
+  project: Project;
+  revenue: Scalars['String']['output'];
+};
+
 export type ProjectRef = {
   __typename?: 'ProjectRef';
   id: Scalars['ID']['output'];
@@ -1309,6 +1669,8 @@ export enum ProjectType {
 }
 
 export type ProjectUpdateInput = {
+  branchId?: InputMaybe<Scalars['ID']['input']>;
+  departmentId?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   endDate?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
@@ -1323,11 +1685,16 @@ export type ProjectUpdateInput = {
 export type Query = {
   __typename?: 'Query';
   accountingPeriods: Array<AccountingPeriod>;
+  accounts: Array<Account>;
   applicableTaxCodes: Array<TaxCodeVersion>;
   approvalRequest?: Maybe<ApprovalRequest>;
   approvalRequests: Array<ApprovalRequest>;
   approvalWorkflows: Array<ApprovalWorkflow>;
   auditLogs: Array<AuditEntry>;
+  balanceSheet: BalanceSheet;
+  bankAccountSummary: BankAccountSummary;
+  bankAccounts: Array<BankAccount>;
+  bankStatementLines: Array<BankStatementLine>;
   branches: Array<Branch>;
   budgetChanges: Array<BudgetChange>;
   budgetSummary: BudgetSummary;
@@ -1338,6 +1705,7 @@ export type Query = {
   companyOverview: CompanyOverview;
   costCenters: Array<CostCenter>;
   currencies: Array<Currency>;
+  customerInvoices: Array<CustomerInvoice>;
   departments: Array<Department>;
   documentVersions: Array<DocumentVersion>;
   documents: Array<Document>;
@@ -1346,7 +1714,10 @@ export type Query = {
   fiscalYears: Array<FiscalYear>;
   health: Scalars['String']['output'];
   iamRoles: Array<IamRole>;
+  incomeStatement: IncomeStatement;
   invitations: Array<InvitationRow>;
+  journalEntries: Array<JournalEntry>;
+  journalEntry?: Maybe<JournalEntry>;
   legalEntities: Array<LegalEntity>;
   me?: Maybe<User>;
   myApprovalTasks: Array<ApprovalRequest>;
@@ -1356,25 +1727,36 @@ export type Query = {
   notifications: NotificationPage;
   platformOverview: PlatformOverview;
   project?: Maybe<Project>;
+  projectProfitability: ProjectProfitability;
   projects: Array<Project>;
+  receipts: Array<Receipt>;
   report?: Maybe<ProgressReport>;
   reports: Array<ProgressReport>;
   reviewQueue: Array<QueueReport>;
   roleAssignments: Array<IamRoleAssignment>;
   sequences: Array<Sequence>;
   stages: Array<Stage>;
+  supplierInvoices: Array<SupplierInvoice>;
+  supplierPayments: Array<SupplierPayment>;
   task?: Maybe<Task>;
   tasks: Array<Task>;
   taxProfiles: Array<TaxProfile>;
   taxRegistrations: Array<TaxRegistration>;
   taxRulePacks: Array<TaxRulePack>;
   team: Array<TeamMember>;
+  trialBalance: TrialBalance;
   unreadCount: Scalars['Int']['output'];
 };
 
 
 export type QueryAccountingPeriodsArgs = {
   fiscalYearId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryAccountsArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -1402,6 +1784,24 @@ export type QueryAuditLogsArgs = {
   companyId?: InputMaybe<Scalars['ID']['input']>;
   hideRoutine?: InputMaybe<Scalars['Boolean']['input']>;
   skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryBalanceSheetArgs = {
+  asOf?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryBankAccountSummaryArgs = {
+  accountId: Scalars['ID']['input'];
+};
+
+
+export type QueryBankStatementLinesArgs = {
+  accountId: Scalars['ID']['input'];
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<StatementLineStatus>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -1454,6 +1854,13 @@ export type QueryCostCentersArgs = {
 };
 
 
+export type QueryCustomerInvoicesArgs = {
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryDepartmentsArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
@@ -1488,9 +1895,34 @@ export type QueryExpensesArgs = {
 };
 
 
+export type QueryIamRolesArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryIncomeStatementArgs = {
+  from?: InputMaybe<Scalars['String']['input']>;
+  to?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QueryInvitationsArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryJournalEntriesArgs = {
+  periodId?: InputMaybe<Scalars['ID']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryJournalEntryArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1519,7 +1951,20 @@ export type QueryProjectArgs = {
 };
 
 
+export type QueryProjectProfitabilityArgs = {
+  from?: InputMaybe<Scalars['String']['input']>;
+  projectId: Scalars['ID']['input'];
+  to?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QueryProjectsArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryReceiptsArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -1559,6 +2004,19 @@ export type QueryStagesArgs = {
 };
 
 
+export type QuerySupplierInvoicesArgs = {
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QuerySupplierPaymentsArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryTaskArgs = {
   id: Scalars['ID']['input'];
 };
@@ -1585,6 +2043,11 @@ export type QueryTeamArgs = {
   take?: InputMaybe<Scalars['Int']['input']>;
 };
 
+
+export type QueryTrialBalanceArgs = {
+  asOf?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type QueueReport = {
   __typename?: 'QueueReport';
   authorName: Scalars['String']['output'];
@@ -1599,6 +2062,29 @@ export type QueueReport = {
   receivedAt: Scalars['String']['output'];
   status: ReportStatus;
   taskTitle: Scalars['String']['output'];
+};
+
+export type Receipt = {
+  __typename?: 'Receipt';
+  amount: Scalars['String']['output'];
+  client: Client;
+  createdAt: Scalars['String']['output'];
+  date: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  invoice?: Maybe<CustomerInvoice>;
+  method: PaymentMethod;
+  number: Scalars['String']['output'];
+  reference?: Maybe<Scalars['String']['output']>;
+};
+
+export type ReceiptInput = {
+  amount: Scalars['String']['input'];
+  cashAccountId: Scalars['ID']['input'];
+  clientId?: InputMaybe<Scalars['ID']['input']>;
+  date: Scalars['String']['input'];
+  invoiceId?: InputMaybe<Scalars['ID']['input']>;
+  method?: InputMaybe<PaymentMethod>;
+  reference?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type RegisterCompanyInput = {
@@ -1693,6 +2179,33 @@ export type StageInput = {
   startDate?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type StatementLineInput = {
+  credit?: InputMaybe<Scalars['String']['input']>;
+  date: Scalars['String']['input'];
+  debit?: InputMaybe<Scalars['String']['input']>;
+  description: Scalars['String']['input'];
+  reference?: InputMaybe<Scalars['String']['input']>;
+};
+
+export enum StatementLineStatus {
+  Ignored = 'IGNORED',
+  Matched = 'MATCHED',
+  Unmatched = 'UNMATCHED'
+}
+
+export type StatementRow = {
+  __typename?: 'StatementRow';
+  account: Account;
+  amount: Scalars['String']['output'];
+};
+
+export type StatementSection = {
+  __typename?: 'StatementSection';
+  rows: Array<StatementRow>;
+  title: Scalars['String']['output'];
+  total: Scalars['String']['output'];
+};
+
 export type SubmitApprovalInput = {
   amount?: InputMaybe<Scalars['String']['input']>;
   currency?: InputMaybe<Scalars['String']['input']>;
@@ -1714,6 +2227,73 @@ export type SuperLoginStep = {
   __typename?: 'SuperLoginStep';
   loginId: Scalars['ID']['output'];
   message: Scalars['String']['output'];
+};
+
+export type SupplierInvoice = {
+  __typename?: 'SupplierInvoice';
+  createdAt: Scalars['String']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  dueDate?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  internalNumber: Scalars['String']['output'];
+  invoiceDate: Scalars['String']['output'];
+  lines: Array<SupplierInvoiceLine>;
+  number: Scalars['String']['output'];
+  paidAmount: Scalars['String']['output'];
+  project?: Maybe<Project>;
+  status: InvoiceStatus;
+  subtotal: Scalars['String']['output'];
+  supplier: Client;
+  taxAmount: Scalars['String']['output'];
+  taxCodeVersionId?: Maybe<Scalars['ID']['output']>;
+  taxRate?: Maybe<Scalars['String']['output']>;
+  total: Scalars['String']['output'];
+};
+
+export type SupplierInvoiceInput = {
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  dueDate?: InputMaybe<Scalars['String']['input']>;
+  invoiceDate: Scalars['String']['input'];
+  lines: Array<InvoiceLineInput>;
+  number: Scalars['String']['input'];
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  supplierId: Scalars['ID']['input'];
+  taxAmount?: InputMaybe<Scalars['String']['input']>;
+  taxCodeVersionId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type SupplierInvoiceLine = {
+  __typename?: 'SupplierInvoiceLine';
+  account: Account;
+  amount: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  quantity: Scalars['String']['output'];
+  unitPrice: Scalars['String']['output'];
+};
+
+export type SupplierPayment = {
+  __typename?: 'SupplierPayment';
+  amount: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  date: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  invoice?: Maybe<SupplierInvoice>;
+  method: PaymentMethod;
+  number: Scalars['String']['output'];
+  reference?: Maybe<Scalars['String']['output']>;
+  supplier: Client;
+};
+
+export type SupplierPaymentInput = {
+  amount: Scalars['String']['input'];
+  cashAccountId: Scalars['ID']['input'];
+  date: Scalars['String']['input'];
+  invoiceId?: InputMaybe<Scalars['ID']['input']>;
+  method?: InputMaybe<PaymentMethod>;
+  reference?: InputMaybe<Scalars['String']['input']>;
+  supplierId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 export type Task = {
@@ -1862,6 +2442,21 @@ export type TeamMember = {
   role: Role;
 };
 
+export type TrialBalance = {
+  __typename?: 'TrialBalance';
+  rows: Array<TrialBalanceRow>;
+  totalCredit: Scalars['String']['output'];
+  totalDebit: Scalars['String']['output'];
+};
+
+export type TrialBalanceRow = {
+  __typename?: 'TrialBalanceRow';
+  account: Account;
+  credit: Scalars['String']['output'];
+  debit: Scalars['String']['output'];
+  net: Scalars['String']['output'];
+};
+
 export type User = {
   __typename?: 'User';
   companyId: Scalars['ID']['output'];
@@ -1958,6 +2553,10 @@ export type DirectiveResolverFn<TResult = Record<PropertyKey, never>, TParent = 
 
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = ResolversObject<{
+  Account: ResolverTypeWrapper<Account>;
+  AccountInput: AccountInput;
+  AccountType: AccountType;
+  AccountUpdateInput: AccountUpdateInput;
   AccountingPeriod: ResolverTypeWrapper<AccountingPeriod>;
   AccountingPeriodStatus: AccountingPeriodStatus;
   ApprovalAction: ResolverTypeWrapper<ApprovalAction>;
@@ -1974,6 +2573,12 @@ export type ResolversTypes = ResolversObject<{
   AssignRoleInput: AssignRoleInput;
   AuditEntry: ResolverTypeWrapper<AuditEntry>;
   AuthPayload: ResolverTypeWrapper<AuthPayload>;
+  BalanceSheet: ResolverTypeWrapper<BalanceSheet>;
+  BankAccount: ResolverTypeWrapper<BankAccount>;
+  BankAccountInput: BankAccountInput;
+  BankAccountSummary: ResolverTypeWrapper<BankAccountSummary>;
+  BankAccountType: BankAccountType;
+  BankStatementLine: ResolverTypeWrapper<BankStatementLine>;
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   Branch: ResolverTypeWrapper<Branch>;
   BranchInput: BranchInput;
@@ -1996,6 +2601,9 @@ export type ResolversTypes = ResolversObject<{
   Currency: ResolverTypeWrapper<Currency>;
   CurrencyInput: CurrencyInput;
   CurrencyUpdateInput: CurrencyUpdateInput;
+  CustomerInvoice: ResolverTypeWrapper<CustomerInvoice>;
+  CustomerInvoiceInput: CustomerInvoiceInput;
+  CustomerInvoiceLine: ResolverTypeWrapper<CustomerInvoiceLine>;
   DecideApprovalInput: DecideApprovalInput;
   DelegateApprovalInput: DelegateApprovalInput;
   Department: ResolverTypeWrapper<Department>;
@@ -2022,33 +2630,48 @@ export type ResolversTypes = ResolversObject<{
   IamRoleAssignment: ResolverTypeWrapper<IamRoleAssignment>;
   IamRoleInput: IamRoleInput;
   IamScopeType: IamScopeType;
+  ImportStatementInput: ImportStatementInput;
+  IncomeStatement: ResolverTypeWrapper<IncomeStatement>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
   InvitationResult: ResolverTypeWrapper<InvitationResult>;
   InvitationRow: ResolverTypeWrapper<InvitationRow>;
+  InvoiceLineInput: InvoiceLineInput;
+  InvoiceStatus: InvoiceStatus;
   JoinWithCodeInput: JoinWithCodeInput;
+  JournalEntry: ResolverTypeWrapper<JournalEntry>;
+  JournalLine: ResolverTypeWrapper<JournalLine>;
+  JournalLineInput: JournalLineInput;
+  JournalStatus: JournalStatus;
   LegalEntity: ResolverTypeWrapper<LegalEntity>;
   LegalEntityInput: LegalEntityInput;
   LocationFlag: LocationFlag;
+  MatchStatementInput: MatchStatementInput;
   Media: ResolverTypeWrapper<Media>;
   MediaInput: MediaInput;
   MediaType: MediaType;
   MfaSetupPayload: ResolverTypeWrapper<MfaSetupPayload>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
+  NormalBalance: NormalBalance;
   Notification: ResolverTypeWrapper<Notification>;
   NotificationPage: ResolverTypeWrapper<NotificationPage>;
   NotificationSetting: ResolverTypeWrapper<NotificationSetting>;
   NotificationType: NotificationType;
+  PaymentMethod: PaymentMethod;
   PlatformOverview: ResolverTypeWrapper<PlatformOverview>;
+  PostJournalEntryInput: PostJournalEntryInput;
   ProgressReport: ResolverTypeWrapper<ProgressReport>;
   Project: ResolverTypeWrapper<Project>;
   ProjectInput: ProjectInput;
   ProjectMember: ResolverTypeWrapper<ProjectMember>;
   ProjectPhase: ProjectPhase;
+  ProjectProfitability: ResolverTypeWrapper<ProjectProfitability>;
   ProjectRef: ResolverTypeWrapper<ProjectRef>;
   ProjectType: ProjectType;
   ProjectUpdateInput: ProjectUpdateInput;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   QueueReport: ResolverTypeWrapper<QueueReport>;
+  Receipt: ResolverTypeWrapper<Receipt>;
+  ReceiptInput: ReceiptInput;
   RegisterCompanyInput: RegisterCompanyInput;
   ReportInput: ReportInput;
   ReportStatus: ReportStatus;
@@ -2060,10 +2683,19 @@ export type ResolversTypes = ResolversObject<{
   SetRolePermissionsInput: SetRolePermissionsInput;
   Stage: ResolverTypeWrapper<Stage>;
   StageInput: StageInput;
+  StatementLineInput: StatementLineInput;
+  StatementLineStatus: StatementLineStatus;
+  StatementRow: ResolverTypeWrapper<StatementRow>;
+  StatementSection: ResolverTypeWrapper<StatementSection>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   SubmitApprovalInput: SubmitApprovalInput;
   SuperAuthPayload: ResolverTypeWrapper<SuperAuthPayload>;
   SuperLoginStep: ResolverTypeWrapper<SuperLoginStep>;
+  SupplierInvoice: ResolverTypeWrapper<SupplierInvoice>;
+  SupplierInvoiceInput: SupplierInvoiceInput;
+  SupplierInvoiceLine: ResolverTypeWrapper<SupplierInvoiceLine>;
+  SupplierPayment: ResolverTypeWrapper<SupplierPayment>;
+  SupplierPaymentInput: SupplierPaymentInput;
   Task: ResolverTypeWrapper<Task>;
   TaskInput: TaskInput;
   TaxCodeCategory: TaxCodeCategory;
@@ -2077,12 +2709,17 @@ export type ResolversTypes = ResolversObject<{
   TaxRulePackInput: TaxRulePackInput;
   TaxRulePackStatus: TaxRulePackStatus;
   TeamMember: ResolverTypeWrapper<TeamMember>;
+  TrialBalance: ResolverTypeWrapper<TrialBalance>;
+  TrialBalanceRow: ResolverTypeWrapper<TrialBalanceRow>;
   User: ResolverTypeWrapper<User>;
   WorkStatus: WorkStatus;
 }>;
 
 /** Mapping between all available schema types and the resolvers parents */
 export type ResolversParentTypes = ResolversObject<{
+  Account: Account;
+  AccountInput: AccountInput;
+  AccountUpdateInput: AccountUpdateInput;
   AccountingPeriod: AccountingPeriod;
   ApprovalAction: ApprovalAction;
   ApprovalAssignee: ApprovalAssignee;
@@ -2094,6 +2731,11 @@ export type ResolversParentTypes = ResolversObject<{
   AssignRoleInput: AssignRoleInput;
   AuditEntry: AuditEntry;
   AuthPayload: AuthPayload;
+  BalanceSheet: BalanceSheet;
+  BankAccount: BankAccount;
+  BankAccountInput: BankAccountInput;
+  BankAccountSummary: BankAccountSummary;
+  BankStatementLine: BankStatementLine;
   Boolean: Scalars['Boolean']['output'];
   Branch: Branch;
   BranchInput: BranchInput;
@@ -2115,6 +2757,9 @@ export type ResolversParentTypes = ResolversObject<{
   Currency: Currency;
   CurrencyInput: CurrencyInput;
   CurrencyUpdateInput: CurrencyUpdateInput;
+  CustomerInvoice: CustomerInvoice;
+  CustomerInvoiceInput: CustomerInvoiceInput;
+  CustomerInvoiceLine: CustomerInvoiceLine;
   DecideApprovalInput: DecideApprovalInput;
   DelegateApprovalInput: DelegateApprovalInput;
   Department: Department;
@@ -2138,12 +2783,19 @@ export type ResolversParentTypes = ResolversObject<{
   IamRole: IamRole;
   IamRoleAssignment: IamRoleAssignment;
   IamRoleInput: IamRoleInput;
+  ImportStatementInput: ImportStatementInput;
+  IncomeStatement: IncomeStatement;
   Int: Scalars['Int']['output'];
   InvitationResult: InvitationResult;
   InvitationRow: InvitationRow;
+  InvoiceLineInput: InvoiceLineInput;
   JoinWithCodeInput: JoinWithCodeInput;
+  JournalEntry: JournalEntry;
+  JournalLine: JournalLine;
+  JournalLineInput: JournalLineInput;
   LegalEntity: LegalEntity;
   LegalEntityInput: LegalEntityInput;
+  MatchStatementInput: MatchStatementInput;
   Media: Media;
   MediaInput: MediaInput;
   MfaSetupPayload: MfaSetupPayload;
@@ -2152,14 +2804,18 @@ export type ResolversParentTypes = ResolversObject<{
   NotificationPage: NotificationPage;
   NotificationSetting: NotificationSetting;
   PlatformOverview: PlatformOverview;
+  PostJournalEntryInput: PostJournalEntryInput;
   ProgressReport: ProgressReport;
   Project: Project;
   ProjectInput: ProjectInput;
   ProjectMember: ProjectMember;
+  ProjectProfitability: ProjectProfitability;
   ProjectRef: ProjectRef;
   ProjectUpdateInput: ProjectUpdateInput;
   Query: Record<PropertyKey, never>;
   QueueReport: QueueReport;
+  Receipt: Receipt;
+  ReceiptInput: ReceiptInput;
   RegisterCompanyInput: RegisterCompanyInput;
   ReportInput: ReportInput;
   RequestResetResult: RequestResetResult;
@@ -2169,10 +2825,18 @@ export type ResolversParentTypes = ResolversObject<{
   SetRolePermissionsInput: SetRolePermissionsInput;
   Stage: Stage;
   StageInput: StageInput;
+  StatementLineInput: StatementLineInput;
+  StatementRow: StatementRow;
+  StatementSection: StatementSection;
   String: Scalars['String']['output'];
   SubmitApprovalInput: SubmitApprovalInput;
   SuperAuthPayload: SuperAuthPayload;
   SuperLoginStep: SuperLoginStep;
+  SupplierInvoice: SupplierInvoice;
+  SupplierInvoiceInput: SupplierInvoiceInput;
+  SupplierInvoiceLine: SupplierInvoiceLine;
+  SupplierPayment: SupplierPayment;
+  SupplierPaymentInput: SupplierPaymentInput;
   Task: Task;
   TaskInput: TaskInput;
   TaxCodeVersion: TaxCodeVersion;
@@ -2184,7 +2848,20 @@ export type ResolversParentTypes = ResolversObject<{
   TaxRulePack: TaxRulePack;
   TaxRulePackInput: TaxRulePackInput;
   TeamMember: TeamMember;
+  TrialBalance: TrialBalance;
+  TrialBalanceRow: TrialBalanceRow;
   User: User;
+}>;
+
+export type AccountResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Account'] = ResolversParentTypes['Account']> = ResolversObject<{
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  isActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  isControl?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  normalBalance?: Resolver<ResolversTypes['NormalBalance'], ParentType, ContextType>;
+  parent?: Resolver<Maybe<ResolversTypes['Account']>, ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['AccountType'], ParentType, ContextType>;
 }>;
 
 export type AccountingPeriodResolvers<ContextType = Context, ParentType extends ResolversParentTypes['AccountingPeriod'] = ResolversParentTypes['AccountingPeriod']> = ResolversObject<{
@@ -2270,6 +2947,50 @@ export type AuthPayloadResolvers<ContextType = Context, ParentType extends Resol
   refreshToken?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   token?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   user?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
+}>;
+
+export type BalanceSheetResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BalanceSheet'] = ResolversParentTypes['BalanceSheet']> = ResolversObject<{
+  asOf?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  assets?: Resolver<ResolversTypes['StatementSection'], ParentType, ContextType>;
+  balanced?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  equity?: Resolver<ResolversTypes['StatementSection'], ParentType, ContextType>;
+  liabilities?: Resolver<ResolversTypes['StatementSection'], ParentType, ContextType>;
+  profitForPeriod?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  totalAssets?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  totalLiabilitiesAndEquity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type BankAccountResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BankAccount'] = ResolversParentTypes['BankAccount']> = ResolversObject<{
+  accountNo?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  glAccount?: Resolver<ResolversTypes['Account'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  isActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  provider?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['BankAccountType'], ParentType, ContextType>;
+}>;
+
+export type BankAccountSummaryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BankAccountSummary'] = ResolversParentTypes['BankAccountSummary']> = ResolversObject<{
+  difference?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  glBalance?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  lastStatementAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  matchedCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  statementBalance?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  unmatchedCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type BankStatementLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BankStatementLine'] = ResolversParentTypes['BankStatementLine']> = ResolversObject<{
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  credit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  debit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  matchedJournalLine?: Resolver<Maybe<ResolversTypes['JournalLine']>, ParentType, ContextType>;
+  reference?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  statementId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['StatementLineStatus'], ParentType, ContextType>;
 }>;
 
 export type BranchResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Branch'] = ResolversParentTypes['Branch']> = ResolversObject<{
@@ -2376,6 +3097,36 @@ export type CurrencyResolvers<ContextType = Context, ParentType extends Resolver
   symbol?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 }>;
 
+export type CustomerInvoiceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CustomerInvoice'] = ResolversParentTypes['CustomerInvoice']> = ResolversObject<{
+  advanceRecovery?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  client?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  dueDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  invoiceDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['CustomerInvoiceLine']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  paidAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+  retentionAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['InvoiceStatus'], ParentType, ContextType>;
+  subtotal?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  taxAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  taxCodeVersionId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  taxRate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type CustomerInvoiceLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CustomerInvoiceLine'] = ResolversParentTypes['CustomerInvoiceLine']> = ResolversObject<{
+  account?: Resolver<ResolversTypes['Account'], ParentType, ContextType>;
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  unitPrice?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type DepartmentResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Department'] = ResolversParentTypes['Department']> = ResolversObject<{
   branch?: Resolver<Maybe<ResolversTypes['Branch']>, ParentType, ContextType>;
   code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -2478,6 +3229,15 @@ export type IamRoleAssignmentResolvers<ContextType = Context, ParentType extends
   user?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
 }>;
 
+export type IncomeStatementResolvers<ContextType = Context, ParentType extends ResolversParentTypes['IncomeStatement'] = ResolversParentTypes['IncomeStatement']> = ResolversObject<{
+  expenses?: Resolver<ResolversTypes['StatementSection'], ParentType, ContextType>;
+  from?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  grossProfit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  netProfit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  revenue?: Resolver<ResolversTypes['StatementSection'], ParentType, ContextType>;
+  to?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type InvitationResultResolvers<ContextType = Context, ParentType extends ResolversParentTypes['InvitationResult'] = ResolversParentTypes['InvitationResult']> = ResolversObject<{
   code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   expiresAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -2495,6 +3255,34 @@ export type InvitationRowResolvers<ContextType = Context, ParentType extends Res
   role?: Resolver<ResolversTypes['Role'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   usedCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type JournalEntryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['JournalEntry'] = ResolversParentTypes['JournalEntry']> = ResolversObject<{
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  exchangeRate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['JournalLine']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  postedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+  sourceId?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  sourceType?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['JournalStatus'], ParentType, ContextType>;
+  totalCredit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  totalDebit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type JournalLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['JournalLine'] = ResolversParentTypes['JournalLine']> = ResolversObject<{
+  account?: Resolver<ResolversTypes['Account'], ParentType, ContextType>;
+  amountCurrency?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  credit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  debit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  entry?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
 }>;
 
 export type LegalEntityResolvers<ContextType = Context, ParentType extends ResolversParentTypes['LegalEntity'] = ResolversParentTypes['LegalEntity']> = ResolversObject<{
@@ -2531,17 +3319,21 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   addTaxRegistration?: Resolver<ResolversTypes['TaxRegistration'], ParentType, ContextType, RequireFields<MutationAddTaxRegistrationArgs, 'input'>>;
   assignRole?: Resolver<ResolversTypes['IamRoleAssignment'], ParentType, ContextType, RequireFields<MutationAssignRoleArgs, 'input'>>;
   assignTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationAssignTaskArgs, 'id'>>;
+  autoMatchStatement?: Resolver<ResolversTypes['Int'], ParentType, ContextType, RequireFields<MutationAutoMatchStatementArgs, 'statementId'>>;
   cancelApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationCancelApprovalArgs, 'requestId'>>;
   cancelInvitation?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationCancelInvitationArgs, 'id'>>;
   changeBudgetLine?: Resolver<ResolversTypes['BudgetLine'], ParentType, ContextType, RequireFields<MutationChangeBudgetLineArgs, 'id' | 'newAmount' | 'reason'>>;
   changeDocumentStatus?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationChangeDocumentStatusArgs, 'id' | 'status'>>;
   changeProjectPhase?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationChangeProjectPhaseArgs, 'id' | 'phase'>>;
+  createAccount?: Resolver<ResolversTypes['Account'], ParentType, ContextType, RequireFields<MutationCreateAccountArgs, 'input'>>;
   createApprovalWorkflow?: Resolver<ResolversTypes['ApprovalWorkflow'], ParentType, ContextType, RequireFields<MutationCreateApprovalWorkflowArgs, 'input'>>;
+  createBankAccount?: Resolver<ResolversTypes['BankAccount'], ParentType, ContextType, RequireFields<MutationCreateBankAccountArgs, 'input'>>;
   createBranch?: Resolver<ResolversTypes['Branch'], ParentType, ContextType, RequireFields<MutationCreateBranchArgs, 'input'>>;
   createBudgetLine?: Resolver<ResolversTypes['BudgetLine'], ParentType, ContextType, RequireFields<MutationCreateBudgetLineArgs, 'input'>>;
   createClient?: Resolver<ResolversTypes['Client'], ParentType, ContextType, RequireFields<MutationCreateClientArgs, 'input'>>;
   createCostCenter?: Resolver<ResolversTypes['CostCenter'], ParentType, ContextType, RequireFields<MutationCreateCostCenterArgs, 'input'>>;
   createCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationCreateCurrencyArgs, 'input'>>;
+  createCustomerInvoice?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationCreateCustomerInvoiceArgs, 'input'>>;
   createDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationCreateDepartmentArgs, 'input'>>;
   createFiscalYear?: Resolver<ResolversTypes['FiscalYear'], ParentType, ContextType, RequireFields<MutationCreateFiscalYearArgs, 'input'>>;
   createIamRole?: Resolver<ResolversTypes['IamRole'], ParentType, ContextType, RequireFields<MutationCreateIamRoleArgs, 'input'>>;
@@ -2549,11 +3341,13 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectArgs, 'input'>>;
   createSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationCreateSequenceArgs, 'input'>>;
   createStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationCreateStageArgs, 'input'>>;
+  createSupplierInvoice?: Resolver<ResolversTypes['SupplierInvoice'], ParentType, ContextType, RequireFields<MutationCreateSupplierInvoiceArgs, 'input'>>;
   createTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationCreateTaskArgs, 'input'>>;
   createTaxRulePack?: Resolver<ResolversTypes['TaxRulePack'], ParentType, ContextType, RequireFields<MutationCreateTaxRulePackArgs, 'input'>>;
   decideApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDecideApprovalArgs, 'input'>>;
   delegateApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDelegateApprovalArgs, 'input'>>;
   endSupportSession?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationEndSupportSessionArgs, 'sessionId'>>;
+  importStatement?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationImportStatementArgs, 'input'>>;
   joinWithCode?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationJoinWithCodeArgs, 'input'>>;
   login?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'device' | 'password' | 'phone'>>;
   loginWithGoogle?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationLoginWithGoogleArgs, 'device' | 'idToken'>>;
@@ -2561,10 +3355,16 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   logoutAllDevices?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   markAllNotificationsRead?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   markNotificationRead?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationMarkNotificationReadArgs, 'id'>>;
+  matchStatementLine?: Resolver<ResolversTypes['BankStatementLine'], ParentType, ContextType, RequireFields<MutationMatchStatementLineArgs, 'input'>>;
   mfaDisable?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationMfaDisableArgs, 'password'>>;
   mfaEnable?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationMfaEnableArgs, 'code'>>;
   mfaSetup?: Resolver<ResolversTypes['MfaSetupPayload'], ParentType, ContextType>;
+  paySupplier?: Resolver<ResolversTypes['SupplierPayment'], ParentType, ContextType, RequireFields<MutationPaySupplierArgs, 'input'>>;
+  postCustomerInvoice?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationPostCustomerInvoiceArgs, 'id'>>;
+  postJournalEntry?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationPostJournalEntryArgs, 'input'>>;
+  postSupplierInvoice?: Resolver<ResolversTypes['SupplierInvoice'], ParentType, ContextType, RequireFields<MutationPostSupplierInvoiceArgs, 'id'>>;
   publishTaxRulePack?: Resolver<ResolversTypes['TaxRulePack'], ParentType, ContextType, RequireFields<MutationPublishTaxRulePackArgs, 'id'>>;
+  recordReceipt?: Resolver<ResolversTypes['Receipt'], ParentType, ContextType, RequireFields<MutationRecordReceiptArgs, 'input'>>;
   refreshSession?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRefreshSessionArgs, 'device'>>;
   registerCompany?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterCompanyArgs, 'device' | 'input'>>;
   registerDevice?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRegisterDeviceArgs, 'deviceId' | 'platform' | 'token'>>;
@@ -2573,6 +3373,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   requestEmailVerification?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   requestPasswordReset?: Resolver<ResolversTypes['RequestResetResult'], ParentType, ContextType, RequireFields<MutationRequestPasswordResetArgs, 'identifier'>>;
   resetPassword?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationResetPasswordArgs, 'code' | 'newPassword'>>;
+  reverseJournalEntry?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationReverseJournalEntryArgs, 'id' | 'reason'>>;
   reviewReport?: Resolver<ResolversTypes['ProgressReport'], ParentType, ContextType, RequireFields<MutationReviewReportArgs, 'approve' | 'id'>>;
   revokeRole?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRevokeRoleArgs, 'id'>>;
   revokeSession?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRevokeSessionArgs, 'id'>>;
@@ -2590,7 +3391,9 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   superLogout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   superVerifyCode?: Resolver<ResolversTypes['SuperAuthPayload'], ParentType, ContextType, RequireFields<MutationSuperVerifyCodeArgs, 'code' | 'loginId'>>;
   unlinkClientUser?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationUnlinkClientUserArgs, 'clientId' | 'userId'>>;
+  unmatchStatementLine?: Resolver<ResolversTypes['BankStatementLine'], ParentType, ContextType, RequireFields<MutationUnmatchStatementLineArgs, 'lineId'>>;
   unregisterDevice?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationUnregisterDeviceArgs, 'deviceId'>>;
+  updateAccount?: Resolver<ResolversTypes['Account'], ParentType, ContextType, RequireFields<MutationUpdateAccountArgs, 'id' | 'input'>>;
   updateApprovalWorkflow?: Resolver<ResolversTypes['ApprovalWorkflow'], ParentType, ContextType, RequireFields<MutationUpdateApprovalWorkflowArgs, 'id' | 'input'>>;
   updateBranch?: Resolver<ResolversTypes['Branch'], ParentType, ContextType, RequireFields<MutationUpdateBranchArgs, 'id' | 'input'>>;
   updateClient?: Resolver<ResolversTypes['Client'], ParentType, ContextType, RequireFields<MutationUpdateClientArgs, 'id' | 'input'>>;
@@ -2662,10 +3465,12 @@ export type ProgressReportResolvers<ContextType = Context, ParentType extends Re
 }>;
 
 export type ProjectResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Project'] = ResolversParentTypes['Project']> = ResolversObject<{
+  branch?: Resolver<Maybe<ResolversTypes['Branch']>, ParentType, ContextType>;
   client?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
   clientId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   companyId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  department?: Resolver<Maybe<ResolversTypes['Department']>, ParentType, ContextType>;
   description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   endDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
@@ -2689,6 +3494,14 @@ export type ProjectMemberResolvers<ContextType = Context, ParentType extends Res
   user?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
 }>;
 
+export type ProjectProfitabilityResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectProfitability'] = ResolversParentTypes['ProjectProfitability']> = ResolversObject<{
+  cost?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  marginPct?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  profit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  project?: Resolver<ResolversTypes['Project'], ParentType, ContextType>;
+  revenue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type ProjectRefResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectRef'] = ResolversParentTypes['ProjectRef']> = ResolversObject<{
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -2696,11 +3509,16 @@ export type ProjectRefResolvers<ContextType = Context, ParentType extends Resolv
 
 export type QueryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
   accountingPeriods?: Resolver<Array<ResolversTypes['AccountingPeriod']>, ParentType, ContextType, Partial<QueryAccountingPeriodsArgs>>;
+  accounts?: Resolver<Array<ResolversTypes['Account']>, ParentType, ContextType, Partial<QueryAccountsArgs>>;
   applicableTaxCodes?: Resolver<Array<ResolversTypes['TaxCodeVersion']>, ParentType, ContextType, RequireFields<QueryApplicableTaxCodesArgs, 'jurisdiction' | 'onDate'>>;
   approvalRequest?: Resolver<Maybe<ResolversTypes['ApprovalRequest']>, ParentType, ContextType, RequireFields<QueryApprovalRequestArgs, 'id'>>;
   approvalRequests?: Resolver<Array<ResolversTypes['ApprovalRequest']>, ParentType, ContextType, Partial<QueryApprovalRequestsArgs>>;
   approvalWorkflows?: Resolver<Array<ResolversTypes['ApprovalWorkflow']>, ParentType, ContextType>;
   auditLogs?: Resolver<Array<ResolversTypes['AuditEntry']>, ParentType, ContextType, Partial<QueryAuditLogsArgs>>;
+  balanceSheet?: Resolver<ResolversTypes['BalanceSheet'], ParentType, ContextType, Partial<QueryBalanceSheetArgs>>;
+  bankAccountSummary?: Resolver<ResolversTypes['BankAccountSummary'], ParentType, ContextType, RequireFields<QueryBankAccountSummaryArgs, 'accountId'>>;
+  bankAccounts?: Resolver<Array<ResolversTypes['BankAccount']>, ParentType, ContextType>;
+  bankStatementLines?: Resolver<Array<ResolversTypes['BankStatementLine']>, ParentType, ContextType, RequireFields<QueryBankStatementLinesArgs, 'accountId'>>;
   branches?: Resolver<Array<ResolversTypes['Branch']>, ParentType, ContextType, Partial<QueryBranchesArgs>>;
   budgetChanges?: Resolver<Array<ResolversTypes['BudgetChange']>, ParentType, ContextType, RequireFields<QueryBudgetChangesArgs, 'projectId'>>;
   budgetSummary?: Resolver<ResolversTypes['BudgetSummary'], ParentType, ContextType, RequireFields<QueryBudgetSummaryArgs, 'projectId'>>;
@@ -2711,6 +3529,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   companyOverview?: Resolver<ResolversTypes['CompanyOverview'], ParentType, ContextType>;
   costCenters?: Resolver<Array<ResolversTypes['CostCenter']>, ParentType, ContextType, Partial<QueryCostCentersArgs>>;
   currencies?: Resolver<Array<ResolversTypes['Currency']>, ParentType, ContextType>;
+  customerInvoices?: Resolver<Array<ResolversTypes['CustomerInvoice']>, ParentType, ContextType, Partial<QueryCustomerInvoicesArgs>>;
   departments?: Resolver<Array<ResolversTypes['Department']>, ParentType, ContextType, Partial<QueryDepartmentsArgs>>;
   documentVersions?: Resolver<Array<ResolversTypes['DocumentVersion']>, ParentType, ContextType, RequireFields<QueryDocumentVersionsArgs, 'category' | 'projectId' | 'title'>>;
   documents?: Resolver<Array<ResolversTypes['Document']>, ParentType, ContextType, RequireFields<QueryDocumentsArgs, 'projectId'>>;
@@ -2718,8 +3537,11 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   expenses?: Resolver<Array<ResolversTypes['Expense']>, ParentType, ContextType, RequireFields<QueryExpensesArgs, 'projectId'>>;
   fiscalYears?: Resolver<Array<ResolversTypes['FiscalYear']>, ParentType, ContextType>;
   health?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
-  iamRoles?: Resolver<Array<ResolversTypes['IamRole']>, ParentType, ContextType>;
+  iamRoles?: Resolver<Array<ResolversTypes['IamRole']>, ParentType, ContextType, Partial<QueryIamRolesArgs>>;
+  incomeStatement?: Resolver<ResolversTypes['IncomeStatement'], ParentType, ContextType, Partial<QueryIncomeStatementArgs>>;
   invitations?: Resolver<Array<ResolversTypes['InvitationRow']>, ParentType, ContextType, Partial<QueryInvitationsArgs>>;
+  journalEntries?: Resolver<Array<ResolversTypes['JournalEntry']>, ParentType, ContextType, Partial<QueryJournalEntriesArgs>>;
+  journalEntry?: Resolver<Maybe<ResolversTypes['JournalEntry']>, ParentType, ContextType, RequireFields<QueryJournalEntryArgs, 'id'>>;
   legalEntities?: Resolver<Array<ResolversTypes['LegalEntity']>, ParentType, ContextType, Partial<QueryLegalEntitiesArgs>>;
   me?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   myApprovalTasks?: Resolver<Array<ResolversTypes['ApprovalRequest']>, ParentType, ContextType>;
@@ -2729,19 +3551,24 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   notifications?: Resolver<ResolversTypes['NotificationPage'], ParentType, ContextType, Partial<QueryNotificationsArgs>>;
   platformOverview?: Resolver<ResolversTypes['PlatformOverview'], ParentType, ContextType>;
   project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType, RequireFields<QueryProjectArgs, 'id'>>;
+  projectProfitability?: Resolver<ResolversTypes['ProjectProfitability'], ParentType, ContextType, RequireFields<QueryProjectProfitabilityArgs, 'projectId'>>;
   projects?: Resolver<Array<ResolversTypes['Project']>, ParentType, ContextType, Partial<QueryProjectsArgs>>;
+  receipts?: Resolver<Array<ResolversTypes['Receipt']>, ParentType, ContextType, Partial<QueryReceiptsArgs>>;
   report?: Resolver<Maybe<ResolversTypes['ProgressReport']>, ParentType, ContextType, RequireFields<QueryReportArgs, 'id'>>;
   reports?: Resolver<Array<ResolversTypes['ProgressReport']>, ParentType, ContextType, RequireFields<QueryReportsArgs, 'projectId'>>;
   reviewQueue?: Resolver<Array<ResolversTypes['QueueReport']>, ParentType, ContextType, Partial<QueryReviewQueueArgs>>;
   roleAssignments?: Resolver<Array<ResolversTypes['IamRoleAssignment']>, ParentType, ContextType, Partial<QueryRoleAssignmentsArgs>>;
   sequences?: Resolver<Array<ResolversTypes['Sequence']>, ParentType, ContextType>;
   stages?: Resolver<Array<ResolversTypes['Stage']>, ParentType, ContextType, RequireFields<QueryStagesArgs, 'projectId'>>;
+  supplierInvoices?: Resolver<Array<ResolversTypes['SupplierInvoice']>, ParentType, ContextType, Partial<QuerySupplierInvoicesArgs>>;
+  supplierPayments?: Resolver<Array<ResolversTypes['SupplierPayment']>, ParentType, ContextType, Partial<QuerySupplierPaymentsArgs>>;
   task?: Resolver<Maybe<ResolversTypes['Task']>, ParentType, ContextType, RequireFields<QueryTaskArgs, 'id'>>;
   tasks?: Resolver<Array<ResolversTypes['Task']>, ParentType, ContextType, Partial<QueryTasksArgs>>;
   taxProfiles?: Resolver<Array<ResolversTypes['TaxProfile']>, ParentType, ContextType>;
   taxRegistrations?: Resolver<Array<ResolversTypes['TaxRegistration']>, ParentType, ContextType, Partial<QueryTaxRegistrationsArgs>>;
   taxRulePacks?: Resolver<Array<ResolversTypes['TaxRulePack']>, ParentType, ContextType, Partial<QueryTaxRulePacksArgs>>;
   team?: Resolver<Array<ResolversTypes['TeamMember']>, ParentType, ContextType, Partial<QueryTeamArgs>>;
+  trialBalance?: Resolver<ResolversTypes['TrialBalance'], ParentType, ContextType, Partial<QueryTrialBalanceArgs>>;
   unreadCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 }>;
 
@@ -2758,6 +3585,18 @@ export type QueueReportResolvers<ContextType = Context, ParentType extends Resol
   receivedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['ReportStatus'], ParentType, ContextType>;
   taskTitle?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type ReceiptResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Receipt'] = ResolversParentTypes['Receipt']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  client?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  invoice?: Resolver<Maybe<ResolversTypes['CustomerInvoice']>, ParentType, ContextType>;
+  method?: Resolver<ResolversTypes['PaymentMethod'], ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  reference?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 }>;
 
 export type RequestResetResultResolvers<ContextType = Context, ParentType extends ResolversParentTypes['RequestResetResult'] = ResolversParentTypes['RequestResetResult']> = ResolversObject<{
@@ -2787,6 +3626,17 @@ export type StageResolvers<ContextType = Context, ParentType extends ResolversPa
   tasks?: Resolver<Array<ResolversTypes['Task']>, ParentType, ContextType>;
 }>;
 
+export type StatementRowResolvers<ContextType = Context, ParentType extends ResolversParentTypes['StatementRow'] = ResolversParentTypes['StatementRow']> = ResolversObject<{
+  account?: Resolver<ResolversTypes['Account'], ParentType, ContextType>;
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type StatementSectionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['StatementSection'] = ResolversParentTypes['StatementSection']> = ResolversObject<{
+  rows?: Resolver<Array<ResolversTypes['StatementRow']>, ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type SuperAuthPayloadResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SuperAuthPayload'] = ResolversParentTypes['SuperAuthPayload']> = ResolversObject<{
   expiresAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   firstName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -2797,6 +3647,47 @@ export type SuperAuthPayloadResolvers<ContextType = Context, ParentType extends 
 export type SuperLoginStepResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SuperLoginStep'] = ResolversParentTypes['SuperLoginStep']> = ResolversObject<{
   loginId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   message?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type SupplierInvoiceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SupplierInvoice'] = ResolversParentTypes['SupplierInvoice']> = ResolversObject<{
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  dueDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  internalNumber?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  invoiceDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['SupplierInvoiceLine']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  paidAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['InvoiceStatus'], ParentType, ContextType>;
+  subtotal?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  supplier?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+  taxAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  taxCodeVersionId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  taxRate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type SupplierInvoiceLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SupplierInvoiceLine'] = ResolversParentTypes['SupplierInvoiceLine']> = ResolversObject<{
+  account?: Resolver<ResolversTypes['Account'], ParentType, ContextType>;
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  unitPrice?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type SupplierPaymentResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SupplierPayment'] = ResolversParentTypes['SupplierPayment']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  invoice?: Resolver<Maybe<ResolversTypes['SupplierInvoice']>, ParentType, ContextType>;
+  method?: Resolver<ResolversTypes['PaymentMethod'], ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  reference?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  supplier?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
 }>;
 
 export type TaskResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Task'] = ResolversParentTypes['Task']> = ResolversObject<{
@@ -2874,6 +3765,19 @@ export type TeamMemberResolvers<ContextType = Context, ParentType extends Resolv
   role?: Resolver<ResolversTypes['Role'], ParentType, ContextType>;
 }>;
 
+export type TrialBalanceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['TrialBalance'] = ResolversParentTypes['TrialBalance']> = ResolversObject<{
+  rows?: Resolver<Array<ResolversTypes['TrialBalanceRow']>, ParentType, ContextType>;
+  totalCredit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  totalDebit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type TrialBalanceRowResolvers<ContextType = Context, ParentType extends ResolversParentTypes['TrialBalanceRow'] = ResolversParentTypes['TrialBalanceRow']> = ResolversObject<{
+  account?: Resolver<ResolversTypes['Account'], ParentType, ContextType>;
+  credit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  debit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  net?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type UserResolvers<ContextType = Context, ParentType extends ResolversParentTypes['User'] = ResolversParentTypes['User']> = ResolversObject<{
   companyId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   companyWideAccess?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
@@ -2889,6 +3793,7 @@ export type UserResolvers<ContextType = Context, ParentType extends ResolversPar
 }>;
 
 export type Resolvers<ContextType = Context> = ResolversObject<{
+  Account?: AccountResolvers<ContextType>;
   AccountingPeriod?: AccountingPeriodResolvers<ContextType>;
   ApprovalAction?: ApprovalActionResolvers<ContextType>;
   ApprovalAssignee?: ApprovalAssigneeResolvers<ContextType>;
@@ -2897,6 +3802,10 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   ApprovalWorkflow?: ApprovalWorkflowResolvers<ContextType>;
   AuditEntry?: AuditEntryResolvers<ContextType>;
   AuthPayload?: AuthPayloadResolvers<ContextType>;
+  BalanceSheet?: BalanceSheetResolvers<ContextType>;
+  BankAccount?: BankAccountResolvers<ContextType>;
+  BankAccountSummary?: BankAccountSummaryResolvers<ContextType>;
+  BankStatementLine?: BankStatementLineResolvers<ContextType>;
   Branch?: BranchResolvers<ContextType>;
   BudgetChange?: BudgetChangeResolvers<ContextType>;
   BudgetLine?: BudgetLineResolvers<ContextType>;
@@ -2908,6 +3817,8 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   CompanySummary?: CompanySummaryResolvers<ContextType>;
   CostCenter?: CostCenterResolvers<ContextType>;
   Currency?: CurrencyResolvers<ContextType>;
+  CustomerInvoice?: CustomerInvoiceResolvers<ContextType>;
+  CustomerInvoiceLine?: CustomerInvoiceLineResolvers<ContextType>;
   Department?: DepartmentResolvers<ContextType>;
   DeviceSession?: DeviceSessionResolvers<ContextType>;
   Document?: DocumentResolvers<ContextType>;
@@ -2918,8 +3829,11 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   IamPermission?: IamPermissionResolvers<ContextType>;
   IamRole?: IamRoleResolvers<ContextType>;
   IamRoleAssignment?: IamRoleAssignmentResolvers<ContextType>;
+  IncomeStatement?: IncomeStatementResolvers<ContextType>;
   InvitationResult?: InvitationResultResolvers<ContextType>;
   InvitationRow?: InvitationRowResolvers<ContextType>;
+  JournalEntry?: JournalEntryResolvers<ContextType>;
+  JournalLine?: JournalLineResolvers<ContextType>;
   LegalEntity?: LegalEntityResolvers<ContextType>;
   Media?: MediaResolvers<ContextType>;
   MfaSetupPayload?: MfaSetupPayloadResolvers<ContextType>;
@@ -2931,20 +3845,29 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   ProgressReport?: ProgressReportResolvers<ContextType>;
   Project?: ProjectResolvers<ContextType>;
   ProjectMember?: ProjectMemberResolvers<ContextType>;
+  ProjectProfitability?: ProjectProfitabilityResolvers<ContextType>;
   ProjectRef?: ProjectRefResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
   QueueReport?: QueueReportResolvers<ContextType>;
+  Receipt?: ReceiptResolvers<ContextType>;
   RequestResetResult?: RequestResetResultResolvers<ContextType>;
   Sequence?: SequenceResolvers<ContextType>;
   Stage?: StageResolvers<ContextType>;
+  StatementRow?: StatementRowResolvers<ContextType>;
+  StatementSection?: StatementSectionResolvers<ContextType>;
   SuperAuthPayload?: SuperAuthPayloadResolvers<ContextType>;
   SuperLoginStep?: SuperLoginStepResolvers<ContextType>;
+  SupplierInvoice?: SupplierInvoiceResolvers<ContextType>;
+  SupplierInvoiceLine?: SupplierInvoiceLineResolvers<ContextType>;
+  SupplierPayment?: SupplierPaymentResolvers<ContextType>;
   Task?: TaskResolvers<ContextType>;
   TaxCodeVersion?: TaxCodeVersionResolvers<ContextType>;
   TaxProfile?: TaxProfileResolvers<ContextType>;
   TaxRegistration?: TaxRegistrationResolvers<ContextType>;
   TaxRulePack?: TaxRulePackResolvers<ContextType>;
   TeamMember?: TeamMemberResolvers<ContextType>;
+  TrialBalance?: TrialBalanceResolvers<ContextType>;
+  TrialBalanceRow?: TrialBalanceRowResolvers<ContextType>;
   User?: UserResolvers<ContextType>;
 }>;
 

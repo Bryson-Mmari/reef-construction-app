@@ -69,13 +69,14 @@ const owner = (ctx: Context) => {
 
 export const iamResolvers = {
   Query: {
-    iamRoles: async (_: unknown, __: unknown, ctx: Context) => {
+    iamRoles: async (_: unknown, args: any, ctx: Context) => {
       const user = reader(ctx);
       await ensureRoles(ctx.prisma, user.companyId);
       return ctx.prisma.iamRole.findMany({
         where: { companyId: user.companyId },
         include: { permissions: { orderBy: [{ subject: 'asc' }, { action: 'asc' }] } },
         orderBy: [{ isSystem: 'desc' }, { code: 'asc' }],
+        ...page(args),
       });
     },
 
