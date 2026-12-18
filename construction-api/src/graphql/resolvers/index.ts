@@ -28,6 +28,7 @@ import { noteResolvers } from './notes.js';
 import { crmResolvers } from './crm.js';
 import { quotationResolvers } from './quotations.js';
 import { contractResolvers } from './contracts.js';
+import { scheduleResolvers } from './schedule.js';
 
 export const resolvers = {
   Query: {
@@ -56,6 +57,7 @@ export const resolvers = {
     ...crmResolvers.Query,
     ...quotationResolvers.Query,
     ...contractResolvers.Query,
+    ...scheduleResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -87,6 +89,7 @@ export const resolvers = {
     ...crmResolvers.Mutation,
     ...quotationResolvers.Mutation,
     ...contractResolvers.Mutation,
+    ...scheduleResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,
@@ -130,4 +133,8 @@ export const resolvers = {
   ContractVariation: contractResolvers.ContractVariation,
   ContractCertificate: contractResolvers.ContractCertificate,
   ContractCertificateLine: contractResolvers.ContractCertificateLine,
+  ProjectMilestone: scheduleResolvers.ProjectMilestone,
+  ProjectWbsNode: scheduleResolvers.ProjectWbsNode,
+  ProjectActivity: scheduleResolvers.ProjectActivity,
+  ProjectActivityDependency: scheduleResolvers.ProjectActivityDependency,
 };

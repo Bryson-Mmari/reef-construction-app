@@ -2149,4 +2149,113 @@ export const typeDefs = `#graphql
     approveCertificate(id: ID!): ContractCertificate!
     invoiceCertificate(id: ID!): CustomerInvoice!
   }
+
+  # ---------- Project schedule ----------
+
+  type ProjectMilestone {
+    id: ID!
+    name: String!
+    dueDate: String
+    completedAt: String
+    weight: Int!
+    createdAt: String!
+    activityCount: Int!
+  }
+
+  type ProjectWbsNode {
+    id: ID!
+    code: String!
+    name: String!
+    createdAt: String!
+    parent: ProjectWbsNode
+    children: [ProjectWbsNode!]!
+  }
+
+  type ProjectActivity {
+    id: ID!
+    name: String!
+    startDate: String
+    endDate: String
+    durationDays: Int
+    progressPct: Int!
+    status: WorkStatus!
+    weight: Int!
+    createdAt: String!
+    wbsNode: ProjectWbsNode
+    milestone: ProjectMilestone
+  }
+
+  type ProjectActivityDependency {
+    id: ID!
+    type: String!
+    lagDays: Int!
+    predecessor: ProjectActivity!
+    successor: ProjectActivity!
+  }
+
+  input MilestoneInput {
+    projectId: ID!
+    name: String!
+    dueDate: String
+    weight: Int
+  }
+
+  input WbsNodeInput {
+    projectId: ID!
+    parentId: ID
+    code: String!
+    name: String!
+  }
+
+  input WbsNodeUpdateInput {
+    name: String
+    parentId: ID
+  }
+
+  input ProjectActivityInput {
+    projectId: ID!
+    wbsNodeId: ID
+    milestoneId: ID
+    name: String!
+    startDate: String
+    endDate: String
+    durationDays: Int
+    weight: Int
+  }
+
+  input ProjectActivityUpdateInput {
+    name: String
+    wbsNodeId: ID
+    milestoneId: ID
+    startDate: String
+    endDate: String
+    durationDays: Int
+    progressPct: Int
+    status: WorkStatus
+    weight: Int
+  }
+
+  input ActivityDependencyInput {
+    predecessorId: ID!
+    successorId: ID!
+    type: String
+    lagDays: Int
+  }
+
+  extend type Query {
+    projectMilestones(projectId: ID!): [ProjectMilestone!]!
+    projectWbs(projectId: ID!): [ProjectWbsNode!]!
+    projectActivities(projectId: ID!): [ProjectActivity!]!
+  }
+
+  extend type Mutation {
+    createProjectMilestone(input: MilestoneInput!): ProjectMilestone!
+    completeProjectMilestone(id: ID!, done: Boolean!): ProjectMilestone!
+    createWbsNode(input: WbsNodeInput!): ProjectWbsNode!
+    updateWbsNode(id: ID!, input: WbsNodeUpdateInput!): ProjectWbsNode!
+    createProjectActivity(input: ProjectActivityInput!): ProjectActivity!
+    updateProjectActivity(id: ID!, input: ProjectActivityUpdateInput!): ProjectActivity!
+    addActivityDependency(input: ActivityDependencyInput!): ProjectActivityDependency!
+    removeActivityDependency(id: ID!): Boolean!
+  }
 `;

@@ -50,6 +50,7 @@ const tabs = computed(() =>
   [
     { key: 'overview', label: 'Overview', show: true },
     { key: 'stages', label: 'Stages and tasks', show: true },
+    { key: 'schedule', label: 'Schedule', show: true },
     { key: 'reports', label: 'Reports', show: true },
     { key: 'documents', label: 'Documents', show: true },
     { key: 'budget', label: 'Budget', show: auth.canSeeMoney },
@@ -198,6 +199,9 @@ const pdf = async () => {
         :members="data.project.members"
         @changed="load"
       />
+
+      <!-- Schedule tab -->
+      <SchedulePanel v-else-if="tab === 'schedule'" :project-id="data.project.id" />
 
       <!-- Budget tab -->
       <BudgetPanel

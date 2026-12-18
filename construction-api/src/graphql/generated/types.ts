@@ -64,6 +64,13 @@ export enum AccountingPeriodStatus {
   Open = 'OPEN'
 }
 
+export type ActivityDependencyInput = {
+  lagDays?: InputMaybe<Scalars['Int']['input']>;
+  predecessorId: Scalars['ID']['input'];
+  successorId: Scalars['ID']['input'];
+  type?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type AgingReport = {
   __typename?: 'AgingReport';
   asOf: Scalars['String']['output'];
@@ -1236,11 +1243,19 @@ export type MfaSetupPayload = {
   secret: Scalars['String']['output'];
 };
 
+export type MilestoneInput = {
+  dueDate?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  projectId: Scalars['ID']['input'];
+  weight?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   acceptInvitation: User;
   acceptQuotation: CrmQuotation;
   activateContract: Contract;
+  addActivityDependency: ProjectActivityDependency;
   addContractVariation: ContractVariation;
   addCrmActivity: CrmActivity;
   addExchangeRate: ExchangeRate;
@@ -1260,6 +1275,7 @@ export type Mutation = {
   changeDocumentStatus: Document;
   changeProjectPhase: Project;
   completeCrmActivity: CrmActivity;
+  completeProjectMilestone: ProjectMilestone;
   convertLead: CrmOpportunity;
   createAccount: Account;
   createApprovalWorkflow: ApprovalWorkflow;
@@ -1281,12 +1297,15 @@ export type Mutation = {
   createLead: CrmLead;
   createOpportunity: CrmOpportunity;
   createProject: Project;
+  createProjectActivity: ProjectActivity;
+  createProjectMilestone: ProjectMilestone;
   createQuotation: CrmQuotation;
   createSequence: Sequence;
   createStage: Stage;
   createSupplierInvoice: SupplierInvoice;
   createTask: Task;
   createTaxRulePack: TaxRulePack;
+  createWbsNode: ProjectWbsNode;
   decideApproval: ApprovalRequest;
   delegateApproval: ApprovalRequest;
   endSupportSession: Scalars['Boolean']['output'];
@@ -1316,6 +1335,7 @@ export type Mutation = {
   registerCompany: AuthPayload;
   registerDevice: Scalars['Boolean']['output'];
   rejectQuotation: CrmQuotation;
+  removeActivityDependency: Scalars['Boolean']['output'];
   removeProjectMember: Scalars['Boolean']['output'];
   removeTaxRegistration: Scalars['Boolean']['output'];
   requestEmailVerification: Scalars['Boolean']['output'];
@@ -1357,10 +1377,12 @@ export type Mutation = {
   updateLead: CrmLead;
   updateLegalEntity: LegalEntity;
   updateProject: Project;
+  updateProjectActivity: ProjectActivity;
   updateQuotationDraft: CrmQuotation;
   updateSequence: Sequence;
   updateStage: Stage;
   updateTaskStatus: Task;
+  updateWbsNode: ProjectWbsNode;
   uploadDocument: Document;
   upsertTaxProfile: TaxProfile;
   verifyEmail: Scalars['Boolean']['output'];
@@ -1379,6 +1401,11 @@ export type MutationAcceptQuotationArgs = {
 
 export type MutationActivateContractArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationAddActivityDependencyArgs = {
+  input: ActivityDependencyInput;
 };
 
 
@@ -1481,6 +1508,12 @@ export type MutationChangeProjectPhaseArgs = {
 
 
 export type MutationCompleteCrmActivityArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationCompleteProjectMilestoneArgs = {
+  done: Scalars['Boolean']['input'];
   id: Scalars['ID']['input'];
 };
 
@@ -1590,6 +1623,16 @@ export type MutationCreateProjectArgs = {
 };
 
 
+export type MutationCreateProjectActivityArgs = {
+  input: ProjectActivityInput;
+};
+
+
+export type MutationCreateProjectMilestoneArgs = {
+  input: MilestoneInput;
+};
+
+
 export type MutationCreateQuotationArgs = {
   input: QuotationInput;
 };
@@ -1617,6 +1660,11 @@ export type MutationCreateTaskArgs = {
 
 export type MutationCreateTaxRulePackArgs = {
   input: TaxRulePackInput;
+};
+
+
+export type MutationCreateWbsNodeArgs = {
+  input: WbsNodeInput;
 };
 
 
@@ -1756,6 +1804,11 @@ export type MutationRegisterDeviceArgs = {
 
 export type MutationRejectQuotationArgs = {
   input: RejectQuotationInput;
+};
+
+
+export type MutationRemoveActivityDependencyArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1983,6 +2036,12 @@ export type MutationUpdateProjectArgs = {
 };
 
 
+export type MutationUpdateProjectActivityArgs = {
+  id: Scalars['ID']['input'];
+  input: ProjectActivityUpdateInput;
+};
+
+
 export type MutationUpdateQuotationDraftArgs = {
   id: Scalars['ID']['input'];
   input: QuotationDraftInput;
@@ -2005,6 +2064,12 @@ export type MutationUpdateStageArgs = {
 export type MutationUpdateTaskStatusArgs = {
   id: Scalars['ID']['input'];
   status: WorkStatus;
+};
+
+
+export type MutationUpdateWbsNodeArgs = {
+  id: Scalars['ID']['input'];
+  input: WbsNodeUpdateInput;
 };
 
 
@@ -2159,6 +2224,53 @@ export type Project = {
   type: ProjectType;
 };
 
+export type ProjectActivity = {
+  __typename?: 'ProjectActivity';
+  createdAt: Scalars['String']['output'];
+  durationDays?: Maybe<Scalars['Int']['output']>;
+  endDate?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  milestone?: Maybe<ProjectMilestone>;
+  name: Scalars['String']['output'];
+  progressPct: Scalars['Int']['output'];
+  startDate?: Maybe<Scalars['String']['output']>;
+  status: WorkStatus;
+  wbsNode?: Maybe<ProjectWbsNode>;
+  weight: Scalars['Int']['output'];
+};
+
+export type ProjectActivityDependency = {
+  __typename?: 'ProjectActivityDependency';
+  id: Scalars['ID']['output'];
+  lagDays: Scalars['Int']['output'];
+  predecessor: ProjectActivity;
+  successor: ProjectActivity;
+  type: Scalars['String']['output'];
+};
+
+export type ProjectActivityInput = {
+  durationDays?: InputMaybe<Scalars['Int']['input']>;
+  endDate?: InputMaybe<Scalars['String']['input']>;
+  milestoneId?: InputMaybe<Scalars['ID']['input']>;
+  name: Scalars['String']['input'];
+  projectId: Scalars['ID']['input'];
+  startDate?: InputMaybe<Scalars['String']['input']>;
+  wbsNodeId?: InputMaybe<Scalars['ID']['input']>;
+  weight?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type ProjectActivityUpdateInput = {
+  durationDays?: InputMaybe<Scalars['Int']['input']>;
+  endDate?: InputMaybe<Scalars['String']['input']>;
+  milestoneId?: InputMaybe<Scalars['ID']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  progressPct?: InputMaybe<Scalars['Int']['input']>;
+  startDate?: InputMaybe<Scalars['String']['input']>;
+  status?: InputMaybe<WorkStatus>;
+  wbsNodeId?: InputMaybe<Scalars['ID']['input']>;
+  weight?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type ProjectInput = {
   branchId?: InputMaybe<Scalars['ID']['input']>;
   clientId: Scalars['ID']['input'];
@@ -2179,6 +2291,17 @@ export type ProjectMember = {
   id: Scalars['ID']['output'];
   role: Role;
   user: User;
+};
+
+export type ProjectMilestone = {
+  __typename?: 'ProjectMilestone';
+  activityCount: Scalars['Int']['output'];
+  completedAt?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  dueDate?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  weight: Scalars['Int']['output'];
 };
 
 export enum ProjectPhase {
@@ -2223,6 +2346,16 @@ export type ProjectUpdateInput = {
   startDate?: InputMaybe<Scalars['String']['input']>;
   totalBudget: Scalars['String']['input'];
   type: ProjectType;
+};
+
+export type ProjectWbsNode = {
+  __typename?: 'ProjectWbsNode';
+  children: Array<ProjectWbsNode>;
+  code: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  parent?: Maybe<ProjectWbsNode>;
 };
 
 export type Query = {
@@ -2284,7 +2417,10 @@ export type Query = {
   notifications: NotificationPage;
   platformOverview: PlatformOverview;
   project?: Maybe<Project>;
+  projectActivities: Array<ProjectActivity>;
+  projectMilestones: Array<ProjectMilestone>;
   projectProfitability: ProjectProfitability;
+  projectWbs: Array<ProjectWbsNode>;
   projects: Array<Project>;
   receipts: Array<Receipt>;
   report?: Maybe<ProgressReport>;
@@ -2594,10 +2730,25 @@ export type QueryProjectArgs = {
 };
 
 
+export type QueryProjectActivitiesArgs = {
+  projectId: Scalars['ID']['input'];
+};
+
+
+export type QueryProjectMilestonesArgs = {
+  projectId: Scalars['ID']['input'];
+};
+
+
 export type QueryProjectProfitabilityArgs = {
   from?: InputMaybe<Scalars['String']['input']>;
   projectId: Scalars['ID']['input'];
   to?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryProjectWbsArgs = {
+  projectId: Scalars['ID']['input'];
 };
 
 
@@ -3173,6 +3324,18 @@ export enum VariationStatus {
   Rejected = 'REJECTED'
 }
 
+export type WbsNodeInput = {
+  code: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  parentId?: InputMaybe<Scalars['ID']['input']>;
+  projectId: Scalars['ID']['input'];
+};
+
+export type WbsNodeUpdateInput = {
+  name?: InputMaybe<Scalars['String']['input']>;
+  parentId?: InputMaybe<Scalars['ID']['input']>;
+};
+
 export enum WorkStatus {
   Delayed = 'DELAYED',
   Done = 'DONE',
@@ -3260,6 +3423,7 @@ export type ResolversTypes = ResolversObject<{
   AccountUpdateInput: AccountUpdateInput;
   AccountingPeriod: ResolverTypeWrapper<AccountingPeriod>;
   AccountingPeriodStatus: AccountingPeriodStatus;
+  ActivityDependencyInput: ActivityDependencyInput;
   AgingReport: ResolverTypeWrapper<AgingReport>;
   AgingRow: ResolverTypeWrapper<AgingRow>;
   ApprovalAction: ResolverTypeWrapper<ApprovalAction>;
@@ -3383,6 +3547,7 @@ export type ResolversTypes = ResolversObject<{
   MediaInput: MediaInput;
   MediaType: MediaType;
   MfaSetupPayload: ResolverTypeWrapper<MfaSetupPayload>;
+  MilestoneInput: MilestoneInput;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   NormalBalance: NormalBalance;
   Notification: ResolverTypeWrapper<Notification>;
@@ -3396,13 +3561,19 @@ export type ResolversTypes = ResolversObject<{
   PostJournalEntryInput: PostJournalEntryInput;
   ProgressReport: ResolverTypeWrapper<ProgressReport>;
   Project: ResolverTypeWrapper<Project>;
+  ProjectActivity: ResolverTypeWrapper<ProjectActivity>;
+  ProjectActivityDependency: ResolverTypeWrapper<ProjectActivityDependency>;
+  ProjectActivityInput: ProjectActivityInput;
+  ProjectActivityUpdateInput: ProjectActivityUpdateInput;
   ProjectInput: ProjectInput;
   ProjectMember: ResolverTypeWrapper<ProjectMember>;
+  ProjectMilestone: ResolverTypeWrapper<ProjectMilestone>;
   ProjectPhase: ProjectPhase;
   ProjectProfitability: ResolverTypeWrapper<ProjectProfitability>;
   ProjectRef: ResolverTypeWrapper<ProjectRef>;
   ProjectType: ProjectType;
   ProjectUpdateInput: ProjectUpdateInput;
+  ProjectWbsNode: ResolverTypeWrapper<ProjectWbsNode>;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   QueueReport: ResolverTypeWrapper<QueueReport>;
   QuotationDraftInput: QuotationDraftInput;
@@ -3454,6 +3625,8 @@ export type ResolversTypes = ResolversObject<{
   TrialBalanceRow: ResolverTypeWrapper<TrialBalanceRow>;
   User: ResolverTypeWrapper<User>;
   VariationStatus: VariationStatus;
+  WbsNodeInput: WbsNodeInput;
+  WbsNodeUpdateInput: WbsNodeUpdateInput;
   WorkStatus: WorkStatus;
 }>;
 
@@ -3463,6 +3636,7 @@ export type ResolversParentTypes = ResolversObject<{
   AccountInput: AccountInput;
   AccountUpdateInput: AccountUpdateInput;
   AccountingPeriod: AccountingPeriod;
+  ActivityDependencyInput: ActivityDependencyInput;
   AgingReport: AgingReport;
   AgingRow: AgingRow;
   ApprovalAction: ApprovalAction;
@@ -3567,6 +3741,7 @@ export type ResolversParentTypes = ResolversObject<{
   Media: Media;
   MediaInput: MediaInput;
   MfaSetupPayload: MfaSetupPayload;
+  MilestoneInput: MilestoneInput;
   Mutation: Record<PropertyKey, never>;
   Notification: Notification;
   NotificationPage: NotificationPage;
@@ -3577,11 +3752,17 @@ export type ResolversParentTypes = ResolversObject<{
   PostJournalEntryInput: PostJournalEntryInput;
   ProgressReport: ProgressReport;
   Project: Project;
+  ProjectActivity: ProjectActivity;
+  ProjectActivityDependency: ProjectActivityDependency;
+  ProjectActivityInput: ProjectActivityInput;
+  ProjectActivityUpdateInput: ProjectActivityUpdateInput;
   ProjectInput: ProjectInput;
   ProjectMember: ProjectMember;
+  ProjectMilestone: ProjectMilestone;
   ProjectProfitability: ProjectProfitability;
   ProjectRef: ProjectRef;
   ProjectUpdateInput: ProjectUpdateInput;
+  ProjectWbsNode: ProjectWbsNode;
   Query: Record<PropertyKey, never>;
   QueueReport: QueueReport;
   QuotationDraftInput: QuotationDraftInput;
@@ -3626,6 +3807,8 @@ export type ResolversParentTypes = ResolversObject<{
   TrialBalance: TrialBalance;
   TrialBalanceRow: TrialBalanceRow;
   User: User;
+  WbsNodeInput: WbsNodeInput;
+  WbsNodeUpdateInput: WbsNodeUpdateInput;
 }>;
 
 export type AccountResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Account'] = ResolversParentTypes['Account']> = ResolversObject<{
@@ -4282,6 +4465,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   acceptInvitation?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationAcceptInvitationArgs, 'code'>>;
   acceptQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationAcceptQuotationArgs, 'id'>>;
   activateContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationActivateContractArgs, 'id'>>;
+  addActivityDependency?: Resolver<ResolversTypes['ProjectActivityDependency'], ParentType, ContextType, RequireFields<MutationAddActivityDependencyArgs, 'input'>>;
   addContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationAddContractVariationArgs, 'input'>>;
   addCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationAddCrmActivityArgs, 'input'>>;
   addExchangeRate?: Resolver<ResolversTypes['ExchangeRate'], ParentType, ContextType, RequireFields<MutationAddExchangeRateArgs, 'input'>>;
@@ -4301,6 +4485,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   changeDocumentStatus?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationChangeDocumentStatusArgs, 'id' | 'status'>>;
   changeProjectPhase?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationChangeProjectPhaseArgs, 'id' | 'phase'>>;
   completeCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationCompleteCrmActivityArgs, 'id'>>;
+  completeProjectMilestone?: Resolver<ResolversTypes['ProjectMilestone'], ParentType, ContextType, RequireFields<MutationCompleteProjectMilestoneArgs, 'done' | 'id'>>;
   convertLead?: Resolver<ResolversTypes['CrmOpportunity'], ParentType, ContextType, RequireFields<MutationConvertLeadArgs, 'id'>>;
   createAccount?: Resolver<ResolversTypes['Account'], ParentType, ContextType, RequireFields<MutationCreateAccountArgs, 'input'>>;
   createApprovalWorkflow?: Resolver<ResolversTypes['ApprovalWorkflow'], ParentType, ContextType, RequireFields<MutationCreateApprovalWorkflowArgs, 'input'>>;
@@ -4322,12 +4507,15 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createLead?: Resolver<ResolversTypes['CrmLead'], ParentType, ContextType, RequireFields<MutationCreateLeadArgs, 'input'>>;
   createOpportunity?: Resolver<ResolversTypes['CrmOpportunity'], ParentType, ContextType, RequireFields<MutationCreateOpportunityArgs, 'input'>>;
   createProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectArgs, 'input'>>;
+  createProjectActivity?: Resolver<ResolversTypes['ProjectActivity'], ParentType, ContextType, RequireFields<MutationCreateProjectActivityArgs, 'input'>>;
+  createProjectMilestone?: Resolver<ResolversTypes['ProjectMilestone'], ParentType, ContextType, RequireFields<MutationCreateProjectMilestoneArgs, 'input'>>;
   createQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationCreateQuotationArgs, 'input'>>;
   createSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationCreateSequenceArgs, 'input'>>;
   createStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationCreateStageArgs, 'input'>>;
   createSupplierInvoice?: Resolver<ResolversTypes['SupplierInvoice'], ParentType, ContextType, RequireFields<MutationCreateSupplierInvoiceArgs, 'input'>>;
   createTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationCreateTaskArgs, 'input'>>;
   createTaxRulePack?: Resolver<ResolversTypes['TaxRulePack'], ParentType, ContextType, RequireFields<MutationCreateTaxRulePackArgs, 'input'>>;
+  createWbsNode?: Resolver<ResolversTypes['ProjectWbsNode'], ParentType, ContextType, RequireFields<MutationCreateWbsNodeArgs, 'input'>>;
   decideApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDecideApprovalArgs, 'input'>>;
   delegateApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDelegateApprovalArgs, 'input'>>;
   endSupportSession?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationEndSupportSessionArgs, 'sessionId'>>;
@@ -4357,6 +4545,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   registerCompany?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterCompanyArgs, 'device' | 'input'>>;
   registerDevice?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRegisterDeviceArgs, 'deviceId' | 'platform' | 'token'>>;
   rejectQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationRejectQuotationArgs, 'input'>>;
+  removeActivityDependency?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveActivityDependencyArgs, 'id'>>;
   removeProjectMember?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveProjectMemberArgs, 'projectId' | 'userId'>>;
   removeTaxRegistration?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveTaxRegistrationArgs, 'id'>>;
   requestEmailVerification?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
@@ -4398,10 +4587,12 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   updateLead?: Resolver<ResolversTypes['CrmLead'], ParentType, ContextType, RequireFields<MutationUpdateLeadArgs, 'id' | 'input'>>;
   updateLegalEntity?: Resolver<ResolversTypes['LegalEntity'], ParentType, ContextType, RequireFields<MutationUpdateLegalEntityArgs, 'id' | 'input'>>;
   updateProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationUpdateProjectArgs, 'id' | 'input'>>;
+  updateProjectActivity?: Resolver<ResolversTypes['ProjectActivity'], ParentType, ContextType, RequireFields<MutationUpdateProjectActivityArgs, 'id' | 'input'>>;
   updateQuotationDraft?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationUpdateQuotationDraftArgs, 'id' | 'input'>>;
   updateSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationUpdateSequenceArgs, 'id' | 'input'>>;
   updateStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationUpdateStageArgs, 'id'>>;
   updateTaskStatus?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationUpdateTaskStatusArgs, 'id' | 'status'>>;
+  updateWbsNode?: Resolver<ResolversTypes['ProjectWbsNode'], ParentType, ContextType, RequireFields<MutationUpdateWbsNodeArgs, 'id' | 'input'>>;
   uploadDocument?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationUploadDocumentArgs, 'input'>>;
   upsertTaxProfile?: Resolver<ResolversTypes['TaxProfile'], ParentType, ContextType, RequireFields<MutationUpsertTaxProfileArgs, 'input'>>;
   verifyEmail?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationVerifyEmailArgs, 'code'>>;
@@ -4485,10 +4676,42 @@ export type ProjectResolvers<ContextType = Context, ParentType extends Resolvers
   type?: Resolver<ResolversTypes['ProjectType'], ParentType, ContextType>;
 }>;
 
+export type ProjectActivityResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectActivity'] = ResolversParentTypes['ProjectActivity']> = ResolversObject<{
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  durationDays?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+  endDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  milestone?: Resolver<Maybe<ResolversTypes['ProjectMilestone']>, ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  progressPct?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  startDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['WorkStatus'], ParentType, ContextType>;
+  wbsNode?: Resolver<Maybe<ResolversTypes['ProjectWbsNode']>, ParentType, ContextType>;
+  weight?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type ProjectActivityDependencyResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectActivityDependency'] = ResolversParentTypes['ProjectActivityDependency']> = ResolversObject<{
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lagDays?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  predecessor?: Resolver<ResolversTypes['ProjectActivity'], ParentType, ContextType>;
+  successor?: Resolver<ResolversTypes['ProjectActivity'], ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type ProjectMemberResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectMember'] = ResolversParentTypes['ProjectMember']> = ResolversObject<{
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   role?: Resolver<ResolversTypes['Role'], ParentType, ContextType>;
   user?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
+}>;
+
+export type ProjectMilestoneResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectMilestone'] = ResolversParentTypes['ProjectMilestone']> = ResolversObject<{
+  activityCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  completedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  dueDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  weight?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 }>;
 
 export type ProjectProfitabilityResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectProfitability'] = ResolversParentTypes['ProjectProfitability']> = ResolversObject<{
@@ -4502,6 +4725,15 @@ export type ProjectProfitabilityResolvers<ContextType = Context, ParentType exte
 export type ProjectRefResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectRef'] = ResolversParentTypes['ProjectRef']> = ResolversObject<{
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type ProjectWbsNodeResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectWbsNode'] = ResolversParentTypes['ProjectWbsNode']> = ResolversObject<{
+  children?: Resolver<Array<ResolversTypes['ProjectWbsNode']>, ParentType, ContextType>;
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  parent?: Resolver<Maybe<ResolversTypes['ProjectWbsNode']>, ParentType, ContextType>;
 }>;
 
 export type QueryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
@@ -4562,7 +4794,10 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   notifications?: Resolver<ResolversTypes['NotificationPage'], ParentType, ContextType, Partial<QueryNotificationsArgs>>;
   platformOverview?: Resolver<ResolversTypes['PlatformOverview'], ParentType, ContextType>;
   project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType, RequireFields<QueryProjectArgs, 'id'>>;
+  projectActivities?: Resolver<Array<ResolversTypes['ProjectActivity']>, ParentType, ContextType, RequireFields<QueryProjectActivitiesArgs, 'projectId'>>;
+  projectMilestones?: Resolver<Array<ResolversTypes['ProjectMilestone']>, ParentType, ContextType, RequireFields<QueryProjectMilestonesArgs, 'projectId'>>;
   projectProfitability?: Resolver<ResolversTypes['ProjectProfitability'], ParentType, ContextType, RequireFields<QueryProjectProfitabilityArgs, 'projectId'>>;
+  projectWbs?: Resolver<Array<ResolversTypes['ProjectWbsNode']>, ParentType, ContextType, RequireFields<QueryProjectWbsArgs, 'projectId'>>;
   projects?: Resolver<Array<ResolversTypes['Project']>, ParentType, ContextType, Partial<QueryProjectsArgs>>;
   receipts?: Resolver<Array<ResolversTypes['Receipt']>, ParentType, ContextType, Partial<QueryReceiptsArgs>>;
   report?: Resolver<Maybe<ResolversTypes['ProgressReport']>, ParentType, ContextType, RequireFields<QueryReportArgs, 'id'>>;
@@ -4880,9 +5115,13 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   PlatformOverview?: PlatformOverviewResolvers<ContextType>;
   ProgressReport?: ProgressReportResolvers<ContextType>;
   Project?: ProjectResolvers<ContextType>;
+  ProjectActivity?: ProjectActivityResolvers<ContextType>;
+  ProjectActivityDependency?: ProjectActivityDependencyResolvers<ContextType>;
   ProjectMember?: ProjectMemberResolvers<ContextType>;
+  ProjectMilestone?: ProjectMilestoneResolvers<ContextType>;
   ProjectProfitability?: ProjectProfitabilityResolvers<ContextType>;
   ProjectRef?: ProjectRefResolvers<ContextType>;
+  ProjectWbsNode?: ProjectWbsNodeResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
   QueueReport?: QueueReportResolvers<ContextType>;
   Receipt?: ReceiptResolvers<ContextType>;

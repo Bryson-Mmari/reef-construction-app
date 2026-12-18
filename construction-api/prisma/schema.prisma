@@ -159,6 +159,10 @@ model Company {
   contractVariations ContractVariation[]
   contractCertificates ContractCertificate[]
   contractCertificateLines ContractCertificateLine[]
+  projectMilestones     ProjectMilestone[]
+  projectWbsNodes       ProjectWbsNode[]
+  projectActivities     ProjectActivity[]
+  projectActivityDependencies ProjectActivityDependency[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -411,6 +415,89 @@ model CrmActivity {
 
   @@index([companyId, entityType, entityId])
   @@map("crm_activity")
+}
+
+// ---------- Project schedule ----------
+
+model ProjectMilestone {
+  id          String    @id @default(uuid())
+  companyId   String
+  projectId   String
+  name        String
+  dueDate     DateTime? @db.Date
+  completedAt DateTime?
+  weight      Int       @default(1)
+  createdAt   DateTime  @default(now())
+
+  company Company          @relation(fields: [companyId], references: [id])
+  project Project          @relation(fields: [projectId], references: [id])
+  activities ProjectActivity[]
+
+  @@index([companyId, projectId])
+  @@map("project_milestone")
+}
+
+model ProjectWbsNode {
+  id        String   @id @default(uuid())
+  companyId String
+  projectId String
+  parentId  String?
+  code      String
+  name      String
+  createdAt DateTime @default(now())
+
+  company    Company           @relation(fields: [companyId], references: [id])
+  project    Project           @relation(fields: [projectId], references: [id])
+  parent     ProjectWbsNode?   @relation("WbsTree", fields: [parentId], references: [id])
+  children   ProjectWbsNode[]  @relation("WbsTree")
+  activities ProjectActivity[]
+
+  @@unique([projectId, code])
+  @@index([companyId, projectId])
+  @@map("project_wbs_node")
+}
+
+model ProjectActivity {
+  id           String     @id @default(uuid())
+  companyId    String
+  projectId    String
+  wbsNodeId    String?
+  milestoneId  String?
+  name         String
+  startDate    DateTime?  @db.Date
+  endDate      DateTime?  @db.Date
+  durationDays Int?
+  progressPct  Int        @default(0)
+  status       WorkStatus @default(NOT_STARTED)
+  weight       Int        @default(1)
+  createdAt    DateTime   @default(now())
+
+  company     Company    @relation(fields: [companyId], references: [id])
+  project     Project    @relation(fields: [projectId], references: [id])
+  wbsNode     ProjectWbsNode? @relation(fields: [wbsNodeId], references: [id])
+  milestone   ProjectMilestone? @relation(fields: [milestoneId], references: [id])
+  predecessors ProjectActivityDependency[] @relation("Successor")
+  successors   ProjectActivityDependency[] @relation("Predecessor")
+
+  @@index([companyId, projectId])
+  @@map("project_activity")
+}
+
+model ProjectActivityDependency {
+  id            String @id @default(uuid())
+  companyId     String
+  predecessorId String
+  successorId   String
+  type          String @default("FS")
+  lagDays       Int    @default(0)
+
+  company     Company         @relation(fields: [companyId], references: [id])
+  predecessor ProjectActivity @relation("Predecessor", fields: [predecessorId], references: [id])
+  successor   ProjectActivity @relation("Successor", fields: [successorId], references: [id])
+
+  @@unique([predecessorId, successorId])
+  @@index([companyId])
+  @@map("project_activity_dependency")
 }
 
 // ---------- Contracts ----------
@@ -1583,6 +1670,9 @@ model Project {
   customerInvoices CustomerInvoice[]
   supplierInvoices SupplierInvoice[]
   contracts        Contract[]
+  milestones       ProjectMilestone[]
+  wbsNodes         ProjectWbsNode[]
+  activities       ProjectActivity[]
 
   @@index([companyId])
   @@index([clientId])
