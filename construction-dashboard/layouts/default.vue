@@ -18,6 +18,7 @@ import {
   BriefcaseIcon,
   DocumentDuplicateIcon,
   ClipboardDocumentListIcon,
+  CubeIcon,
   BellIcon,
   ArrowRightOnRectangleIcon,
   Bars3Icon,
@@ -46,6 +47,7 @@ const links = computed(() => {
     { to: '/crm', label: 'CRM', icon: BriefcaseIcon, show: auth.canManage },
     { to: '/crm/quotations', label: 'Quotations', icon: DocumentDuplicateIcon, show: auth.canManage },
     { to: '/contracts', label: 'Contracts', icon: ClipboardDocumentListIcon, show: auth.canManage },
+    { to: '/inventory', label: 'Inventory', icon: CubeIcon, show: auth.isStaff },
     {
       to: '/reviews',
       label: 'Review queue',

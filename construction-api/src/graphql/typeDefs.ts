@@ -2437,4 +2437,167 @@ export const typeDefs = `#graphql
     closeCostCommitment(id: ID!): CostCommitment!
     setCostForecast(input: CostForecastInput!): CostForecast!
   }
+
+  # ---------- Inventory ----------
+
+  enum WarehouseType {
+    CENTRAL
+    PROJECT
+    SITE
+  }
+
+  enum StockMovementType {
+    OPENING
+    RECEIPT
+    ISSUE
+    TRANSFER_OUT
+    TRANSFER_IN
+    RETURN
+    ADJUSTMENT
+    CONSUMPTION
+  }
+
+  type MaterialCategory {
+    id: ID!
+    code: String!
+    name: String!
+    parent: MaterialCategory
+  }
+
+  type Warehouse {
+    id: ID!
+    code: String!
+    name: String!
+    type: WarehouseType!
+    isActive: Boolean!
+    createdAt: String!
+    project: Project
+    branch: Branch
+  }
+
+  type StockItem {
+    id: ID!
+    sku: String!
+    name: String!
+    description: String
+    baseUom: String!
+    valuationMethod: String!
+    reorderLevel: String
+    isStocked: Boolean!
+    isActive: Boolean!
+    createdAt: String!
+    category: MaterialCategory
+  }
+
+  type StockBalance {
+    id: ID!
+    quantity: String!
+    value: String!
+    averageCost: String!
+    warehouse: Warehouse!
+    item: StockItem!
+  }
+
+  type StockMovement {
+    id: ID!
+    type: StockMovementType!
+    quantity: String!
+    unitCost: String!
+    value: String!
+    occurredAt: String!
+    reference: String
+    note: String
+    reversalOfId: ID
+    transferGroupId: ID
+    createdAt: String!
+    warehouse: Warehouse!
+    item: StockItem!
+    project: Project
+    boqItem: BoqItem
+  }
+
+  input MaterialCategoryInput {
+    code: String!
+    name: String!
+    parentId: ID
+  }
+
+  input WarehouseInput {
+    code: String!
+    name: String!
+    type: WarehouseType
+    branchId: ID
+    projectId: ID
+  }
+
+  input StockItemInput {
+    sku: String!
+    name: String!
+    description: String
+    categoryId: ID
+    baseUom: String
+    reorderLevel: String
+    isStocked: Boolean
+  }
+
+  input ReceiveStockInput {
+    warehouseId: ID!
+    itemId: ID!
+    quantity: String!
+    unitCost: String!
+    projectId: ID
+    boqItemId: ID
+    costCodeId: ID
+    reference: String
+    note: String
+    occurredAt: String
+  }
+
+  input IssueStockInput {
+    warehouseId: ID!
+    itemId: ID!
+    quantity: String!
+    projectId: ID
+    boqItemId: ID
+    costCodeId: ID
+    reference: String
+    note: String
+    occurredAt: String
+  }
+
+  input TransferStockInput {
+    fromWarehouseId: ID!
+    toWarehouseId: ID!
+    itemId: ID!
+    quantity: String!
+    reference: String
+    note: String
+  }
+
+  input AdjustStockInput {
+    warehouseId: ID!
+    itemId: ID!
+    quantityDelta: String!
+    unitCost: String
+    reason: String!
+  }
+
+  extend type Query {
+    materialCategories: [MaterialCategory!]!
+    warehouses: [Warehouse!]!
+    stockItems: [StockItem!]!
+    stockBalances(warehouseId: ID, itemId: ID, skip: Int, take: Int): [StockBalance!]!
+    stockMovements(warehouseId: ID, itemId: ID, skip: Int, take: Int): [StockMovement!]!
+  }
+
+  extend type Mutation {
+    createMaterialCategory(input: MaterialCategoryInput!): MaterialCategory!
+    createWarehouse(input: WarehouseInput!): Warehouse!
+    createStockItem(input: StockItemInput!): StockItem!
+    receiveStock(input: ReceiveStockInput!): StockMovement!
+    issueStock(input: IssueStockInput!): StockMovement!
+    transferStock(input: TransferStockInput!): [StockMovement!]!
+    adjustStock(input: AdjustStockInput!): StockMovement!
+    reverseStockMovement(id: ID!, reason: String!): StockMovement!
+  }
 `;

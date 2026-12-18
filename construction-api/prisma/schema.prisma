@@ -169,6 +169,11 @@ model Company {
   costCodes                     CostCode[]
   costCommitments               CostCommitment[]
   costForecasts                 CostForecast[]
+  materialCategories            MaterialCategory[]
+  warehouses                    Warehouse[]
+  stockItems                    StockItem[]
+  stockBalances                 StockBalance[]
+  stockMovements                StockMovement[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -278,6 +283,7 @@ model Branch {
   costCenters CostCenter[]
   projects    Project[]
   crmLeads    CrmLead[]
+  warehouses  Warehouse[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -423,6 +429,140 @@ model CrmActivity {
   @@map("crm_activity")
 }
 
+// ---------- Inventory ----------
+
+enum WarehouseType {
+  CENTRAL
+  PROJECT
+  SITE
+}
+
+enum StockMovementType {
+  OPENING
+  RECEIPT
+  ISSUE
+  TRANSFER_OUT
+  TRANSFER_IN
+  RETURN
+  ADJUSTMENT
+  CONSUMPTION
+}
+
+model MaterialCategory {
+  id        String   @id @default(uuid())
+  companyId String
+  parentId  String?
+  code      String
+  name      String
+  createdAt DateTime @default(now())
+
+  company  Company           @relation(fields: [companyId], references: [id])
+  parent   MaterialCategory? @relation("MaterialTree", fields: [parentId], references: [id])
+  children MaterialCategory[] @relation("MaterialTree")
+  items    StockItem[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("inv_material_category")
+}
+
+model Warehouse {
+  id        String        @id @default(uuid())
+  companyId String
+  branchId  String?
+  projectId String?
+  code      String
+  name      String
+  type      WarehouseType @default(CENTRAL)
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+
+  company   Company         @relation(fields: [companyId], references: [id])
+  branch    Branch?         @relation(fields: [branchId], references: [id])
+  project   Project?        @relation(fields: [projectId], references: [id])
+  balances  StockBalance[]
+  movements StockMovement[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("inv_warehouse")
+}
+
+model StockItem {
+  id              String   @id @default(uuid())
+  companyId       String
+  categoryId      String?
+  sku             String
+  name            String
+  description     String?
+  baseUom         String   @default("unit")
+  valuationMethod String   @default("WEIGHTED_AVERAGE")
+  reorderLevel    Decimal? @db.Decimal(20, 6)
+  isStocked       Boolean  @default(true)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  company   Company           @relation(fields: [companyId], references: [id])
+  category  MaterialCategory? @relation(fields: [categoryId], references: [id])
+  balances  StockBalance[]
+  movements StockMovement[]
+
+  @@unique([companyId, sku])
+  @@index([companyId])
+  @@map("inv_item")
+}
+
+model StockBalance {
+  id          String  @id @default(uuid())
+  companyId   String
+  warehouseId String
+  itemId      String
+  quantity    Decimal @default(0) @db.Decimal(20, 6)
+  value       Decimal @default(0) @db.Decimal(19, 4)
+  averageCost Decimal @default(0) @db.Decimal(19, 4)
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  item      StockItem @relation(fields: [itemId], references: [id])
+
+  @@unique([warehouseId, itemId])
+  @@map("inv_stock_balance")
+}
+
+model StockMovement {
+  id              String            @id @default(uuid())
+  companyId       String
+  warehouseId     String
+  itemId          String
+  type            StockMovementType
+  quantity        Decimal           @db.Decimal(20, 6) // signed
+  unitCost        Decimal           @db.Decimal(19, 4)
+  value           Decimal           @db.Decimal(19, 4) // signed
+  occurredAt      DateTime          @default(now())
+  sourceType      String?
+  sourceId        String?
+  projectId       String?
+  boqItemId       String?
+  costCodeId      String?
+  reference       String?
+  note            String?
+  transferGroupId String?
+  reversalOfId    String?
+  createdById     String
+  createdAt       DateTime          @default(now())
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  item      StockItem @relation(fields: [itemId], references: [id])
+  project   Project?  @relation(fields: [projectId], references: [id])
+  boqItem   BoqItem?  @relation(fields: [boqItemId], references: [id])
+  costCode  CostCode? @relation(fields: [costCodeId], references: [id])
+
+  @@index([companyId, itemId, warehouseId, occurredAt])
+  @@index([sourceType, sourceId])
+  @@map("inv_stock_movement")
+}
+
 // ---------- Cost control ----------
 
 model CostCode {
@@ -437,6 +577,7 @@ model CostCode {
   company     Company          @relation(fields: [companyId], references: [id])
   parent      CostCode?        @relation("CostCodeTree", fields: [parentId], references: [id])
   children    CostCode[]       @relation("CostCodeTree")
+  stockMovements StockMovement[]
   budgetLines BudgetLine[]
   commitments CostCommitment[]
 
@@ -551,6 +692,7 @@ model BoqItem {
   company Company     @relation(fields: [companyId], references: [id])
   boq     Boq         @relation(fields: [boqId], references: [id])
   section BoqSection? @relation(fields: [sectionId], references: [id])
+  stockMovements StockMovement[]
 
   @@unique([boqId, code])
   @@index([companyId, boqId])
@@ -1816,6 +1958,8 @@ model Project {
   boqs             Boq[]
   costCommitments  CostCommitment[]
   costForecasts    CostForecast[]
+  warehouses       Warehouse[]
+  stockMovements   StockMovement[]
 
   @@index([companyId])
   @@index([clientId])
