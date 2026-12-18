@@ -178,6 +178,8 @@ model Company {
   requisitionLines              PurchaseRequisitionLine[]
   purchaseOrders                PurchaseOrder[]
   purchaseOrderLines            PurchaseOrderLine[]
+  goodsReceivedNotes            GoodsReceivedNote[]
+  goodsReceivedNoteLines        GoodsReceivedNoteLine[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -239,6 +241,7 @@ model User {
   requisitionsRequested   PurchaseRequisition[] @relation("RequisitionRequester")
   requisitionsApproved    PurchaseRequisition[] @relation("RequisitionApprover")
   purchaseOrdersApproved  PurchaseOrder[]    @relation("PurchaseOrderApprover")
+  grnsReceived            GoodsReceivedNote[] @relation("GrnReceiver")
   debitNotesCreated       DebitNote[]        @relation("DebitNoteCreator")
   supplierPaymentsCreated SupplierPayment[]  @relation("SupplierPaymentCreator")
 
@@ -530,6 +533,7 @@ model PurchaseOrder {
   requisition PurchaseRequisition? @relation(fields: [requisitionId], references: [id])
   approvedBy  User?                @relation("PurchaseOrderApprover", fields: [approvedById], references: [id])
   lines       PurchaseOrderLine[]
+  grns        GoodsReceivedNote[]
 
   @@unique([companyId, number])
   @@index([companyId, status])
@@ -556,9 +560,53 @@ model PurchaseOrderLine {
   item          StockItem?    @relation(fields: [itemId], references: [id])
   boqItem       BoqItem?      @relation(fields: [boqItemId], references: [id])
   costCode      CostCode?     @relation(fields: [costCodeId], references: [id])
+  grnLines      GoodsReceivedNoteLine[]
 
   @@index([purchaseOrderId])
   @@map("proc_po_line")
+}
+
+// ---------- Goods received ----------
+
+model GoodsReceivedNote {
+  id              String   @id @default(uuid())
+  companyId       String
+  purchaseOrderId String
+  warehouseId     String
+  number          String
+  receivedAt      DateTime @default(now())
+  receivedById    String
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  company       Company          @relation(fields: [companyId], references: [id])
+  purchaseOrder PurchaseOrder    @relation(fields: [purchaseOrderId], references: [id])
+  warehouse     Warehouse        @relation(fields: [warehouseId], references: [id])
+  receivedBy    User             @relation("GrnReceiver", fields: [receivedById], references: [id])
+  lines         GoodsReceivedNoteLine[]
+
+  @@unique([companyId, number])
+  @@index([companyId, purchaseOrderId])
+  @@map("proc_grn")
+}
+
+model GoodsReceivedNoteLine {
+  id              String  @id @default(uuid())
+  companyId       String
+  grnId           String
+  poLineId        String
+  itemId          String
+  quantity        Decimal @db.Decimal(20, 6)
+  unitCost        Decimal @db.Decimal(19, 4)
+  stockMovementId String? @unique
+
+  company       Company            @relation(fields: [companyId], references: [id])
+  grn           GoodsReceivedNote  @relation(fields: [grnId], references: [id])
+  poLine        PurchaseOrderLine  @relation(fields: [poLineId], references: [id])
+  stockMovement StockMovement?     @relation(fields: [stockMovementId], references: [id])
+
+  @@index([grnId])
+  @@map("proc_grn_line")
 }
 
 // ---------- Inventory ----------
@@ -614,6 +662,7 @@ model Warehouse {
   project   Project?        @relation(fields: [projectId], references: [id])
   balances  StockBalance[]
   movements StockMovement[]
+  grns      GoodsReceivedNote[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -691,6 +740,7 @@ model StockMovement {
   project   Project?  @relation(fields: [projectId], references: [id])
   boqItem   BoqItem?  @relation(fields: [boqItemId], references: [id])
   costCode  CostCode? @relation(fields: [costCodeId], references: [id])
+  grnLine   GoodsReceivedNoteLine?
 
   @@index([companyId, itemId, warehouseId, occurredAt])
   @@index([sourceType, sourceId])

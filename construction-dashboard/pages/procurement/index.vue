@@ -11,6 +11,7 @@ const canApprove = computed(() => ['OWNER', 'ENGINEER'].includes(auth.role ?? ''
 const LOAD = `query {
   projects(take: 100) { id name }
   clients(take: 100) { id name }
+  warehouses { id name }
   requisitions(take: 100) {
     id number status neededBy notes rejectReason createdAt
     project { name } requestedBy { firstName lastName }
@@ -20,7 +21,7 @@ const LOAD = `query {
     id number status orderDate expectedAt notes createdAt
     supplier { name } project { name }
     requisition { number }
-    lines { id description quantity unitPrice amount }
+    lines { id description quantity unitPrice amount receivedQty item { id name } }
   }
 }`;
 
@@ -127,6 +128,59 @@ const decidePo = (id: string, approve: boolean) => {
     approve ? 'Purchase order approved.' : 'Purchase order rejected.'
   );
 };
+// ---------- Receive a purchase order ----------
+const grn = reactive({
+  open: false,
+  poId: '',
+  poNumber: '',
+  warehouseId: '',
+  lines: [] as { poLineId: string; label: string; remaining: string; quantity: string }[],
+  busy: false,
+  error: '',
+});
+
+const askReceive = (o: any) => {
+  Object.assign(grn, {
+    open: true,
+    poId: o.id,
+    poNumber: o.number,
+    warehouseId: '',
+    busy: false,
+    error: '',
+    lines: o.lines
+      .filter((l: any) => Number(l.receivedQty) < Number(l.quantity))
+      .map((l: any) => ({
+        poLineId: l.id,
+        label: `${l.description} (${Number(l.quantity) - Number(l.receivedQty)} left)`,
+        remaining: String(Number(l.quantity) - Number(l.receivedQty)),
+        quantity: '',
+      })),
+  });
+};
+
+const saveReceive = async () => {
+  grn.error = '';
+  const lines = grn.lines
+    .filter((l) => Number(l.quantity) > 0)
+    .map((l) => ({ poLineId: l.poLineId, quantity: l.quantity }));
+  if (!grn.warehouseId) return (grn.error = 'Choose the warehouse.');
+  if (lines.length === 0) return (grn.error = 'Enter at least one quantity.');
+  grn.busy = true;
+  try {
+    await request(
+      `mutation($input: GoodsReceivedInput!) { receivePurchaseOrder(input: $input) { id } }`,
+      { input: { purchaseOrderId: grn.poId, warehouseId: grn.warehouseId, lines } }
+    );
+    grn.open = false;
+    await load();
+    notice.value = 'Goods received into stock.';
+  } catch (e: any) {
+    grn.error = e?.response?.errors?.[0]?.message || e.message;
+  } finally {
+    grn.busy = false;
+  }
+};
+
 const cancelPo = (id: string) => {
   const reason = prompt('Why cancel it?');
   if (!reason) return;
@@ -240,6 +294,7 @@ const cancelPo = (id: string) => {
                 </td>
                 <td class="py-2 text-right">
                   <div class="flex justify-end gap-1">
+                    <button v-if="canWrite && ['APPROVED', 'PARTIALLY_RECEIVED'].includes(o.status)" class="btn-ghost" @click="askReceive(o)">Receive</button>
                     <button v-if="canWrite && o.status === 'DRAFT'" class="btn-ghost" @click="submitPo(o.id)">Submit</button>
                     <button v-if="canWrite && ['DRAFT', 'PENDING_APPROVAL'].includes(o.status)" class="btn-ghost" @click="cancelPo(o.id)">Cancel</button>
                     <template v-if="canApprove && o.status === 'PENDING_APPROVAL'">
@@ -285,5 +340,33 @@ const cancelPo = (id: string) => {
         </form>
       </template>
     </template>
+
+    <FormDialog
+      :open="grn.open"
+      :title="`Receive ${grn.poNumber}`"
+      submit-label="Receive into stock"
+      :busy="grn.busy"
+      :error="grn.error"
+      @submit="saveReceive"
+      @close="grn.open = false"
+    >
+      <div>
+        <label class="label">Warehouse</label>
+        <select v-model="grn.warehouseId" class="input">
+          <option value="">Choose</option>
+          <option v-for="w in data?.warehouses ?? []" :key="w.id" :value="w.id">{{ w.name }}</option>
+        </select>
+      </div>
+      <div v-for="l in grn.lines" :key="l.poLineId" class="grid items-end gap-2 sm:grid-cols-[1fr_140px]">
+        <div>
+          <label class="label">{{ l.label }}</label>
+          <p class="text-xs text-gray-500">At most {{ l.remaining }}</p>
+        </div>
+        <div>
+          <label class="label">Quantity</label>
+          <input v-model="l.quantity" class="input" inputmode="decimal" />
+        </div>
+      </div>
+    </FormDialog>
   </div>
 </template>

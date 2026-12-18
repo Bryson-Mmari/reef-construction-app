@@ -2744,4 +2744,54 @@ export const typeDefs = `#graphql
     decidePurchaseOrder(input: ProcurementDecisionInput!): PurchaseOrder!
     cancelPurchaseOrder(input: CancelPurchaseOrderInput!): PurchaseOrder!
   }
+
+  # ---------- Goods received ----------
+
+  type GoodsReceivedNoteLine {
+    id: ID!
+    quantity: String!
+    unitCost: String!
+    item: StockItem!
+    poLine: PurchaseOrderLine!
+    stockMovement: StockMovement
+  }
+
+  type GoodsReceivedNote {
+    id: ID!
+    number: String!
+    receivedAt: String!
+    notes: String
+    createdAt: String!
+    purchaseOrder: PurchaseOrder!
+    warehouse: Warehouse!
+    receivedBy: User!
+    lines: [GoodsReceivedNoteLine!]!
+  }
+
+  input GrnLineInput {
+    poLineId: ID!
+    quantity: String!
+    unitCost: String
+  }
+
+  input GoodsReceivedInput {
+    purchaseOrderId: ID!
+    warehouseId: ID!
+    receivedAt: String
+    notes: String
+    lines: [GrnLineInput!]!
+  }
+
+  extend type Query {
+    goodsReceivedNotes(
+      purchaseOrderId: ID
+      skip: Int
+      take: Int
+    ): [GoodsReceivedNote!]!
+    goodsReceivedNote(id: ID!): GoodsReceivedNote
+  }
+
+  extend type Mutation {
+    receivePurchaseOrder(input: GoodsReceivedInput!): GoodsReceivedNote!
+  }
 `;

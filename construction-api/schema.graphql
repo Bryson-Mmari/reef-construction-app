@@ -205,6 +205,8 @@ type Query {
   requisition(id: ID!): PurchaseRequisition
   purchaseOrders(status: PurchaseOrderStatus, skip: Int, take: Int): [PurchaseOrder!]!
   purchaseOrder(id: ID!): PurchaseOrder
+  goodsReceivedNotes(purchaseOrderId: ID, skip: Int, take: Int): [GoodsReceivedNote!]!
+  goodsReceivedNote(id: ID!): GoodsReceivedNote
 }
 
 type User {
@@ -825,6 +827,7 @@ type Mutation {
   submitPurchaseOrder(id: ID!): PurchaseOrder!
   decidePurchaseOrder(input: ProcurementDecisionInput!): PurchaseOrder!
   cancelPurchaseOrder(input: CancelPurchaseOrderInput!): PurchaseOrder!
+  receivePurchaseOrder(input: GoodsReceivedInput!): GoodsReceivedNote!
 }
 
 type LegalEntity {
@@ -2579,4 +2582,39 @@ input ProcurementDecisionInput {
 input CancelPurchaseOrderInput {
   id: ID!
   reason: String!
+}
+
+type GoodsReceivedNoteLine {
+  id: ID!
+  quantity: String!
+  unitCost: String!
+  item: StockItem!
+  poLine: PurchaseOrderLine!
+  stockMovement: StockMovement
+}
+
+type GoodsReceivedNote {
+  id: ID!
+  number: String!
+  receivedAt: String!
+  notes: String
+  createdAt: String!
+  purchaseOrder: PurchaseOrder!
+  warehouse: Warehouse!
+  receivedBy: User!
+  lines: [GoodsReceivedNoteLine!]!
+}
+
+input GrnLineInput {
+  poLineId: ID!
+  quantity: String!
+  unitCost: String
+}
+
+input GoodsReceivedInput {
+  purchaseOrderId: ID!
+  warehouseId: ID!
+  receivedAt: String
+  notes: String
+  lines: [GrnLineInput!]!
 }

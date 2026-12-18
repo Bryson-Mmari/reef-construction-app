@@ -1158,6 +1158,43 @@ export type FiscalYearInput = {
   startDate: Scalars['String']['input'];
 };
 
+export type GoodsReceivedInput = {
+  lines: Array<GrnLineInput>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  purchaseOrderId: Scalars['ID']['input'];
+  receivedAt?: InputMaybe<Scalars['String']['input']>;
+  warehouseId: Scalars['ID']['input'];
+};
+
+export type GoodsReceivedNote = {
+  __typename?: 'GoodsReceivedNote';
+  createdAt: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  lines: Array<GoodsReceivedNoteLine>;
+  notes?: Maybe<Scalars['String']['output']>;
+  number: Scalars['String']['output'];
+  purchaseOrder: PurchaseOrder;
+  receivedAt: Scalars['String']['output'];
+  receivedBy: User;
+  warehouse: Warehouse;
+};
+
+export type GoodsReceivedNoteLine = {
+  __typename?: 'GoodsReceivedNoteLine';
+  id: Scalars['ID']['output'];
+  item: StockItem;
+  poLine: PurchaseOrderLine;
+  quantity: Scalars['String']['output'];
+  stockMovement?: Maybe<StockMovement>;
+  unitCost: Scalars['String']['output'];
+};
+
+export type GrnLineInput = {
+  poLineId: Scalars['ID']['input'];
+  quantity: Scalars['String']['input'];
+  unitCost?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type IamPermission = {
   __typename?: 'IamPermission';
   action: Scalars['String']['output'];
@@ -1541,6 +1578,7 @@ export type Mutation = {
   postOpeningBalance: JournalEntry;
   postSupplierInvoice: SupplierInvoice;
   publishTaxRulePack: TaxRulePack;
+  receivePurchaseOrder: GoodsReceivedNote;
   receiveStock: StockMovement;
   recordReceipt: Receipt;
   refreshSession: AuthPayload;
@@ -2084,6 +2122,11 @@ export type MutationPostSupplierInvoiceArgs = {
 
 export type MutationPublishTaxRulePackArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationReceivePurchaseOrderArgs = {
+  input: GoodsReceivedInput;
 };
 
 
@@ -2856,6 +2899,8 @@ export type Query = {
   exchangeRates: Array<ExchangeRate>;
   expenses: Array<Expense>;
   fiscalYears: Array<FiscalYear>;
+  goodsReceivedNote?: Maybe<GoodsReceivedNote>;
+  goodsReceivedNotes: Array<GoodsReceivedNote>;
   health: Scalars['String']['output'];
   iamRoles: Array<IamRole>;
   incomeStatement: IncomeStatement;
@@ -3153,6 +3198,18 @@ export type QueryExchangeRatesArgs = {
 
 export type QueryExpensesArgs = {
   projectId: Scalars['ID']['input'];
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryGoodsReceivedNoteArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryGoodsReceivedNotesArgs = {
+  purchaseOrderId?: InputMaybe<Scalars['ID']['input']>;
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -4205,6 +4262,10 @@ export type ResolversTypes = ResolversObject<{
   FiscalYear: ResolverTypeWrapper<FiscalYear>;
   FiscalYearInput: FiscalYearInput;
   Float: ResolverTypeWrapper<Scalars['Float']['output']>;
+  GoodsReceivedInput: GoodsReceivedInput;
+  GoodsReceivedNote: ResolverTypeWrapper<GoodsReceivedNote>;
+  GoodsReceivedNoteLine: ResolverTypeWrapper<GoodsReceivedNoteLine>;
+  GrnLineInput: GrnLineInput;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   IamPermission: ResolverTypeWrapper<IamPermission>;
   IamPermissionInput: IamPermissionInput;
@@ -4445,6 +4506,10 @@ export type ResolversParentTypes = ResolversObject<{
   FiscalYear: FiscalYear;
   FiscalYearInput: FiscalYearInput;
   Float: Scalars['Float']['output'];
+  GoodsReceivedInput: GoodsReceivedInput;
+  GoodsReceivedNote: GoodsReceivedNote;
+  GoodsReceivedNoteLine: GoodsReceivedNoteLine;
+  GrnLineInput: GrnLineInput;
   ID: Scalars['ID']['output'];
   IamPermission: IamPermission;
   IamPermissionInput: IamPermissionInput;
@@ -5184,6 +5249,27 @@ export type FiscalYearResolvers<ContextType = Context, ParentType extends Resolv
   startDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
+export type GoodsReceivedNoteResolvers<ContextType = Context, ParentType extends ResolversParentTypes['GoodsReceivedNote'] = ResolversParentTypes['GoodsReceivedNote']> = ResolversObject<{
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['GoodsReceivedNoteLine']>, ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  purchaseOrder?: Resolver<ResolversTypes['PurchaseOrder'], ParentType, ContextType>;
+  receivedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  receivedBy?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
+  warehouse?: Resolver<ResolversTypes['Warehouse'], ParentType, ContextType>;
+}>;
+
+export type GoodsReceivedNoteLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['GoodsReceivedNoteLine'] = ResolversParentTypes['GoodsReceivedNoteLine']> = ResolversObject<{
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  item?: Resolver<ResolversTypes['StockItem'], ParentType, ContextType>;
+  poLine?: Resolver<ResolversTypes['PurchaseOrderLine'], ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  stockMovement?: Resolver<Maybe<ResolversTypes['StockMovement']>, ParentType, ContextType>;
+  unitCost?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type IamPermissionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['IamPermission'] = ResolversParentTypes['IamPermission']> = ResolversObject<{
   action?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
@@ -5397,6 +5483,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   postOpeningBalance?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationPostOpeningBalanceArgs, 'input'>>;
   postSupplierInvoice?: Resolver<ResolversTypes['SupplierInvoice'], ParentType, ContextType, RequireFields<MutationPostSupplierInvoiceArgs, 'id'>>;
   publishTaxRulePack?: Resolver<ResolversTypes['TaxRulePack'], ParentType, ContextType, RequireFields<MutationPublishTaxRulePackArgs, 'id'>>;
+  receivePurchaseOrder?: Resolver<ResolversTypes['GoodsReceivedNote'], ParentType, ContextType, RequireFields<MutationReceivePurchaseOrderArgs, 'input'>>;
   receiveStock?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationReceiveStockArgs, 'input'>>;
   recordReceipt?: Resolver<ResolversTypes['Receipt'], ParentType, ContextType, RequireFields<MutationRecordReceiptArgs, 'input'>>;
   refreshSession?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRefreshSessionArgs, 'device'>>;
@@ -5706,6 +5793,8 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   exchangeRates?: Resolver<Array<ResolversTypes['ExchangeRate']>, ParentType, ContextType, Partial<QueryExchangeRatesArgs>>;
   expenses?: Resolver<Array<ResolversTypes['Expense']>, ParentType, ContextType, RequireFields<QueryExpensesArgs, 'projectId'>>;
   fiscalYears?: Resolver<Array<ResolversTypes['FiscalYear']>, ParentType, ContextType>;
+  goodsReceivedNote?: Resolver<Maybe<ResolversTypes['GoodsReceivedNote']>, ParentType, ContextType, RequireFields<QueryGoodsReceivedNoteArgs, 'id'>>;
+  goodsReceivedNotes?: Resolver<Array<ResolversTypes['GoodsReceivedNote']>, ParentType, ContextType, Partial<QueryGoodsReceivedNotesArgs>>;
   health?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   iamRoles?: Resolver<Array<ResolversTypes['IamRole']>, ParentType, ContextType, Partial<QueryIamRolesArgs>>;
   incomeStatement?: Resolver<ResolversTypes['IncomeStatement'], ParentType, ContextType, Partial<QueryIncomeStatementArgs>>;
@@ -6094,6 +6183,8 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   ExchangeRate?: ExchangeRateResolvers<ContextType>;
   Expense?: ExpenseResolvers<ContextType>;
   FiscalYear?: FiscalYearResolvers<ContextType>;
+  GoodsReceivedNote?: GoodsReceivedNoteResolvers<ContextType>;
+  GoodsReceivedNoteLine?: GoodsReceivedNoteLineResolvers<ContextType>;
   IamPermission?: IamPermissionResolvers<ContextType>;
   IamRole?: IamRoleResolvers<ContextType>;
   IamRoleAssignment?: IamRoleAssignmentResolvers<ContextType>;
