@@ -150,10 +150,46 @@ const createSupplier = () =>
   });
 
 // ---------- Post / receive / pay ----------
-const postCustomer = (id: string) =>
-  run(() => request(`mutation($id: ID!) { postCustomerInvoice(id: $id) { id } }`, { id }), 'Invoice posted.');
-const postSupplier = (id: string) =>
-  run(() => request(`mutation($id: ID!) { postSupplierInvoice(id: $id) { id } }`, { id }), 'Bill posted.');
+// A document that needs approval cannot post yet; offer to start it.
+const approvalFor = ref<{ kind: string; id: string; amount: string } | null>(null);
+
+const postDocument = async (kind: 'CustomerInvoice' | 'SupplierInvoice', i: any) => {
+  approvalFor.value = null;
+  error.value = '';
+  notice.value = '';
+  const field = kind === 'CustomerInvoice' ? 'postCustomerInvoice' : 'postSupplierInvoice';
+  try {
+    await request(`mutation($id: ID!) { ${field}(id: $id) { id } }`, { id: i.id });
+    await load();
+    notice.value = kind === 'CustomerInvoice' ? 'Invoice posted.' : 'Bill posted.';
+  } catch (e: any) {
+    const first = e?.response?.errors?.[0];
+    if (first?.extensions?.code === 'APPROVAL_REQUIRED') {
+      approvalFor.value = { kind, id: i.id, amount: i.total };
+    }
+    error.value = first?.message || e.message;
+  }
+};
+
+const startApproval = async () => {
+  if (!approvalFor.value) return;
+  try {
+    await request(
+      `mutation($input: SubmitApprovalInput!) { submitForApproval(input: $input) { id } }`,
+      {
+        input: {
+          entityType: approvalFor.value.kind,
+          entityId: approvalFor.value.id,
+          amount: approvalFor.value.amount,
+        },
+      }
+    );
+    approvalFor.value = null;
+    notice.value = 'Sent for approval. The Approvals page shows its progress.';
+  } catch (e: any) {
+    error.value = e?.response?.errors?.[0]?.message || e.message;
+  }
+};
 
 const dlg = reactive({
   open: false,
@@ -219,7 +255,12 @@ const saveMoney = async () => {
     </div>
 
     <p v-if="notice" class="rounded-lg bg-green-50 p-3 text-sm text-success">{{ notice }}</p>
-    <p v-if="error" class="rounded-lg bg-red-50 p-3 text-sm text-danger">{{ error }}</p>
+    <p v-if="error" class="rounded-lg bg-red-50 p-3 text-sm text-danger">
+      {{ error }}
+      <button v-if="approvalFor" class="ml-2 font-semibold underline" @click="startApproval">
+        Send for approval
+      </button>
+    </p>
     <p v-if="loading" class="text-sm text-gray-500">Loading...</p>
 
     <template v-else-if="data">
@@ -252,7 +293,7 @@ const saveMoney = async () => {
                 <td class="py-2 text-right">{{ money(i.total) }}</td>
                 <td class="py-2 text-right">{{ money(i.paidAmount) }}</td>
                 <td class="py-2 text-right">
-                  <button v-if="canWrite && i.status === 'DRAFT'" class="btn-ghost" @click="postCustomer(i.id)">Post</button>
+                  <button v-if="canWrite && i.status === 'DRAFT'" class="btn-ghost" @click="postDocument('CustomerInvoice', i)">Post</button>
                   <button v-if="canWrite && ['POSTED', 'PARTIALLY_PAID'].includes(i.status)" class="btn-ghost" @click="ask('receipt', i)">Receive</button>
                 </td>
               </tr>
@@ -337,7 +378,7 @@ const saveMoney = async () => {
                 <td class="py-2 text-right">{{ money(i.total) }}</td>
                 <td class="py-2 text-right">{{ money(i.paidAmount) }}</td>
                 <td class="py-2 text-right">
-                  <button v-if="canWrite && i.status === 'DRAFT'" class="btn-ghost" @click="postSupplier(i.id)">Post</button>
+                  <button v-if="canWrite && i.status === 'DRAFT'" class="btn-ghost" @click="postDocument('SupplierInvoice', i)">Post</button>
                   <button v-if="canWrite && ['POSTED', 'PARTIALLY_PAID'].includes(i.status)" class="btn-ghost" @click="ask('payment', i)">Pay</button>
                 </td>
               </tr>

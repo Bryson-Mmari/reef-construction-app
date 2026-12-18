@@ -2373,7 +2373,7 @@ export type SubmitApprovalInput = {
   entityId: Scalars['ID']['input'];
   entityType: Scalars['String']['input'];
   payload?: InputMaybe<Scalars['String']['input']>;
-  workflowCode: Scalars['String']['input'];
+  workflowCode?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type SuperAuthPayload = {

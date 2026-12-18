@@ -10,6 +10,7 @@ import { nextNumber } from '../../lib/sequences.js';
 import { ensureChart } from '../../lib/accounts.js';
 import { recordActivity } from '../../lib/activity.js';
 import { page } from '../../lib/pagination.js';
+import { assertApprovedIfGated } from '../../lib/approvalGate.js';
 
 const READERS = ['OWNER', 'ENGINEER', 'ACCOUNTANT'];
 const WRITERS = ['OWNER', 'ACCOUNTANT'];
@@ -288,6 +289,7 @@ export const invoiceResolvers = {
       });
       if (!invoice) throw new GraphQLError('Invoice not found');
       if (invoice.status !== 'DRAFT') throw new GraphQLError('This invoice was already posted');
+      await assertApprovedIfGated(ctx, 'CustomerInvoice', invoice.id);
 
       return withTx(ctx, async (tx) => {
         const acc = await controlAccounts(tx, user.companyId);
@@ -519,6 +521,7 @@ export const invoiceResolvers = {
       });
       if (!invoice) throw new GraphQLError('Supplier invoice not found');
       if (invoice.status !== 'DRAFT') throw new GraphQLError('This invoice was already posted');
+      await assertApprovedIfGated(ctx, 'SupplierInvoice', invoice.id);
 
       return withTx(ctx, async (tx) => {
         const acc = await controlAccounts(tx, user.companyId);

@@ -10,6 +10,7 @@ import { nextNumber } from '../../lib/sequences.js';
 import { ensureChart } from '../../lib/accounts.js';
 import { recordActivity } from '../../lib/activity.js';
 import { page } from '../../lib/pagination.js';
+import { assertApprovedIfGated } from '../../lib/approvalGate.js';
 
 const WRITERS = ['OWNER', 'ACCOUNTANT'];
 const READERS = ['OWNER', 'ENGINEER', 'ACCOUNTANT'];
@@ -130,6 +131,7 @@ export const noteResolvers = {
       });
       if (!note) throw new GraphQLError('Credit note not found');
       if (note.status !== 'DRAFT') throw new GraphQLError('This note was already posted');
+      await assertApprovedIfGated(ctx, 'CreditNote', note.id);
 
       return withTx(ctx, async (tx) => {
         const acc = await noteAccounts(tx, user.companyId);
@@ -224,6 +226,7 @@ export const noteResolvers = {
       });
       if (!note) throw new GraphQLError('Debit note not found');
       if (note.status !== 'DRAFT') throw new GraphQLError('This note was already posted');
+      await assertApprovedIfGated(ctx, 'DebitNote', note.id);
 
       return withTx(ctx, async (tx) => {
         const acc = await noteAccounts(tx, user.companyId);

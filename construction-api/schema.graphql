@@ -939,7 +939,7 @@ input ApprovalWorkflowInput {
 }
 
 input SubmitApprovalInput {
-  workflowCode: String!
+  workflowCode: String
   entityType: String!
   entityId: ID!
   amount: String

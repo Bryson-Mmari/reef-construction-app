@@ -888,7 +888,7 @@ export const typeDefs = `#graphql
   }
 
   input SubmitApprovalInput {
-    workflowCode: String!
+    workflowCode: String
     entityType: String!
     entityId: ID!
     amount: String

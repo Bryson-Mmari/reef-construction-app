@@ -34,7 +34,7 @@ const workflowInput = z.object({
 });
 
 const submitInput = z.object({
-  workflowCode: z.string().min(2).max(50),
+  workflowCode: z.string().min(2).max(50).optional().nullable(),
   entityType: z.string().min(2).max(100),
   entityId: z.string().uuid(),
   amount: moneyString.optional().nullable(),
@@ -285,8 +285,15 @@ export const approvalResolvers = {
       const { user } = requireUser(ctx);
       const data = parseInput(submitInput, input);
 
+      // A document may name its workflow, or the active one for its type.
       const workflow = await ctx.prisma.approvalWorkflow.findFirst({
-        where: { companyId: user.companyId, code: data.workflowCode, isActive: true },
+        where: {
+          companyId: user.companyId,
+          isActive: true,
+          ...(data.workflowCode
+            ? { code: data.workflowCode }
+            : { entityType: data.entityType }),
+        },
         include: { steps: { orderBy: { position: 'asc' } } },
         orderBy: { version: 'desc' },
       });
