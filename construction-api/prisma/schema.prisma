@@ -166,6 +166,9 @@ model Company {
   boqs                          Boq[]
   boqSections                   BoqSection[]
   boqItems                      BoqItem[]
+  costCodes                     CostCode[]
+  costCommitments               CostCommitment[]
+  costForecasts                 CostForecast[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -418,6 +421,65 @@ model CrmActivity {
 
   @@index([companyId, entityType, entityId])
   @@map("crm_activity")
+}
+
+// ---------- Cost control ----------
+
+model CostCode {
+  id        String   @id @default(uuid())
+  companyId String
+  parentId  String?
+  code      String
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  company     Company          @relation(fields: [companyId], references: [id])
+  parent      CostCode?        @relation("CostCodeTree", fields: [parentId], references: [id])
+  children    CostCode[]       @relation("CostCodeTree")
+  budgetLines BudgetLine[]
+  commitments CostCommitment[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("cost_code")
+}
+
+model CostCommitment {
+  id          String   @id @default(uuid())
+  companyId   String
+  projectId   String
+  costCodeId  String?
+  sourceType  String   @default("MANUAL")
+  sourceId    String?
+  description String
+  amount      Decimal  @db.Decimal(19, 4)
+  currency    String   @default("TZS")
+  status      String   @default("OPEN") // OPEN or CLOSED
+  createdAt   DateTime @default(now())
+
+  company  Company   @relation(fields: [companyId], references: [id])
+  project  Project   @relation(fields: [projectId], references: [id])
+  costCode CostCode? @relation(fields: [costCodeId], references: [id])
+
+  @@index([companyId, projectId, status])
+  @@map("cost_commitment")
+}
+
+model CostForecast {
+  id             String   @id @default(uuid())
+  companyId      String
+  projectId      String
+  costToComplete Decimal  @db.Decimal(19, 4)
+  note           String?
+  updatedById    String
+  createdAt      DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([companyId, projectId, createdAt])
+  @@map("cost_forecast")
 }
 
 // ---------- Bills of quantities ----------
@@ -1752,6 +1814,8 @@ model Project {
   wbsNodes         ProjectWbsNode[]
   activities       ProjectActivity[]
   boqs             Boq[]
+  costCommitments  CostCommitment[]
+  costForecasts    CostForecast[]
 
   @@index([companyId])
   @@index([clientId])
@@ -1802,7 +1866,8 @@ model BudgetLine {
   id            String   @id @default(uuid())
   companyId     String
   projectId     String
-  stageId       String? // optional: budget for one stage
+  stageId       String?
+  costCodeId    String?
   category      String // materials, labour, equipment, permits
   description   String?
   plannedAmount Decimal  @db.Decimal(15, 2)
@@ -1810,6 +1875,7 @@ model BudgetLine {
 
   project  Project        @relation(fields: [projectId], references: [id])
   stage    Stage?         @relation(fields: [stageId], references: [id])
+  costCode CostCode?      @relation(fields: [costCodeId], references: [id])
   expenses Expense[]
   changes  BudgetChange[]
 

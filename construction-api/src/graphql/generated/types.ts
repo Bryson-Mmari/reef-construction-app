@@ -406,6 +406,7 @@ export type BudgetChange = {
 export type BudgetLine = {
   __typename?: 'BudgetLine';
   category: Scalars['String']['output'];
+  costCodeId?: Maybe<Scalars['ID']['output']>;
   description?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   plannedAmount: Scalars['String']['output'];
@@ -416,6 +417,7 @@ export type BudgetLine = {
 
 export type BudgetLineInput = {
   category: Scalars['String']['input'];
+  costCodeId?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   plannedAmount: Scalars['String']['input'];
   projectId: Scalars['ID']['input'];
@@ -663,6 +665,85 @@ export type CostCenterUpdateInput = {
   departmentId?: InputMaybe<Scalars['ID']['input']>;
   isActive?: InputMaybe<Scalars['Boolean']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CostCode = {
+  __typename?: 'CostCode';
+  code: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  isActive: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  parent?: Maybe<CostCode>;
+};
+
+export type CostCodeInput = {
+  code: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  parentId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type CostCodeUpdateInput = {
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  parentId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type CostCommitment = {
+  __typename?: 'CostCommitment';
+  amount: Scalars['String']['output'];
+  costCode?: Maybe<CostCode>;
+  createdAt: Scalars['String']['output'];
+  currency: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  sourceType: Scalars['String']['output'];
+  status: Scalars['String']['output'];
+};
+
+export type CostCommitmentInput = {
+  amount: Scalars['String']['input'];
+  costCodeId?: InputMaybe<Scalars['ID']['input']>;
+  currency?: InputMaybe<Scalars['String']['input']>;
+  description: Scalars['String']['input'];
+  projectId: Scalars['ID']['input'];
+  sourceId?: InputMaybe<Scalars['String']['input']>;
+  sourceType?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CostForecast = {
+  __typename?: 'CostForecast';
+  costToComplete: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  note?: Maybe<Scalars['String']['output']>;
+  updatedBy?: Maybe<User>;
+};
+
+export type CostForecastInput = {
+  costToComplete: Scalars['String']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
+  projectId: Scalars['ID']['input'];
+};
+
+export type CostReport = {
+  __typename?: 'CostReport';
+  actual: Scalars['String']['output'];
+  budget: Scalars['String']['output'];
+  committed: Scalars['String']['output'];
+  eac: Scalars['String']['output'];
+  expenseActual: Scalars['String']['output'];
+  forecast: Scalars['String']['output'];
+  ledgerActual: Scalars['String']['output'];
+  rows: Array<CostReportRow>;
+  utilizationPct: Scalars['String']['output'];
+  variance: Scalars['String']['output'];
+};
+
+export type CostReportRow = {
+  __typename?: 'CostReportRow';
+  budget: Scalars['String']['output'];
+  committed: Scalars['String']['output'];
+  costCode?: Maybe<CostCode>;
 };
 
 export type CreateCreditNoteInput = {
@@ -1332,6 +1413,7 @@ export type Mutation = {
   addBoqItem: BoqItem;
   addBoqSection: BoqSection;
   addContractVariation: ContractVariation;
+  addCostCommitment: CostCommitment;
   addCrmActivity: CrmActivity;
   addExchangeRate: ExchangeRate;
   addExpense: Expense;
@@ -1350,6 +1432,7 @@ export type Mutation = {
   changeBudgetLine: BudgetLine;
   changeDocumentStatus: Document;
   changeProjectPhase: Project;
+  closeCostCommitment: CostCommitment;
   completeCrmActivity: CrmActivity;
   completeProjectMilestone: ProjectMilestone;
   convertLead: CrmOpportunity;
@@ -1363,6 +1446,7 @@ export type Mutation = {
   createClient: Client;
   createContract: Contract;
   createCostCenter: CostCenter;
+  createCostCode: CostCode;
   createCreditNote: CreditNote;
   createCurrency: Currency;
   createCustomerInvoice: CustomerInvoice;
@@ -1429,6 +1513,7 @@ export type Mutation = {
   setBaseCurrency: Currency;
   setCompanyActive: Company;
   setCompanyWideAccess: User;
+  setCostForecast: CostForecast;
   setNotificationSetting: NotificationSetting;
   setOpportunityStage: CrmOpportunity;
   setPeriodStatus: AccountingPeriod;
@@ -1451,6 +1536,7 @@ export type Mutation = {
   updateClient: Client;
   updateContract: Contract;
   updateCostCenter: CostCenter;
+  updateCostCode: CostCode;
   updateCurrency: Currency;
   updateDepartment: Department;
   updateLead: CrmLead;
@@ -1500,6 +1586,11 @@ export type MutationAddBoqSectionArgs = {
 
 export type MutationAddContractVariationArgs = {
   input: ContractVariationInput;
+};
+
+
+export type MutationAddCostCommitmentArgs = {
+  input: CostCommitmentInput;
 };
 
 
@@ -1601,6 +1692,11 @@ export type MutationChangeProjectPhaseArgs = {
 };
 
 
+export type MutationCloseCostCommitmentArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationCompleteCrmActivityArgs = {
   id: Scalars['ID']['input'];
 };
@@ -1664,6 +1760,11 @@ export type MutationCreateContractArgs = {
 
 export type MutationCreateCostCenterArgs = {
   input: CostCenterInput;
+};
+
+
+export type MutationCreateCostCodeArgs = {
+  input: CostCodeInput;
 };
 
 
@@ -1998,6 +2099,11 @@ export type MutationSetCompanyWideAccessArgs = {
 };
 
 
+export type MutationSetCostForecastArgs = {
+  input: CostForecastInput;
+};
+
+
 export type MutationSetNotificationSettingArgs = {
   push: Scalars['Boolean']['input'];
   type: NotificationType;
@@ -2113,6 +2219,12 @@ export type MutationUpdateContractArgs = {
 export type MutationUpdateCostCenterArgs = {
   id: Scalars['ID']['input'];
   input: CostCenterUpdateInput;
+};
+
+
+export type MutationUpdateCostCodeArgs = {
+  id: Scalars['ID']['input'];
+  input: CostCodeUpdateInput;
 };
 
 
@@ -2498,6 +2610,9 @@ export type Query = {
   contractCertificates: Array<ContractCertificate>;
   contracts: Array<Contract>;
   costCenters: Array<CostCenter>;
+  costCodes: Array<CostCode>;
+  costCommitments: Array<CostCommitment>;
+  costForecasts: Array<CostForecast>;
   creditNotes: Array<CreditNote>;
   crmActivities: Array<CrmActivity>;
   crmLead?: Maybe<CrmLead>;
@@ -2530,6 +2645,7 @@ export type Query = {
   platformOverview: PlatformOverview;
   project?: Maybe<Project>;
   projectActivities: Array<ProjectActivity>;
+  projectCostReport: CostReport;
   projectMilestones: Array<ProjectMilestone>;
   projectProfitability: ProjectProfitability;
   projectWbs: Array<ProjectWbsNode>;
@@ -2705,6 +2821,16 @@ export type QueryCostCentersArgs = {
 };
 
 
+export type QueryCostCommitmentsArgs = {
+  projectId: Scalars['ID']['input'];
+};
+
+
+export type QueryCostForecastsArgs = {
+  projectId: Scalars['ID']['input'];
+};
+
+
 export type QueryCreditNotesArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
@@ -2853,6 +2979,11 @@ export type QueryProjectArgs = {
 
 
 export type QueryProjectActivitiesArgs = {
+  projectId: Scalars['ID']['input'];
+};
+
+
+export type QueryProjectCostReportArgs = {
   projectId: Scalars['ID']['input'];
 };
 
@@ -3608,6 +3739,15 @@ export type ResolversTypes = ResolversObject<{
   CostCenter: ResolverTypeWrapper<CostCenter>;
   CostCenterInput: CostCenterInput;
   CostCenterUpdateInput: CostCenterUpdateInput;
+  CostCode: ResolverTypeWrapper<CostCode>;
+  CostCodeInput: CostCodeInput;
+  CostCodeUpdateInput: CostCodeUpdateInput;
+  CostCommitment: ResolverTypeWrapper<CostCommitment>;
+  CostCommitmentInput: CostCommitmentInput;
+  CostForecast: ResolverTypeWrapper<CostForecast>;
+  CostForecastInput: CostForecastInput;
+  CostReport: ResolverTypeWrapper<CostReport>;
+  CostReportRow: ResolverTypeWrapper<CostReportRow>;
   CreateCreditNoteInput: CreateCreditNoteInput;
   CreateDebitNoteInput: CreateDebitNoteInput;
   CreateInvitationInput: CreateInvitationInput;
@@ -3818,6 +3958,15 @@ export type ResolversParentTypes = ResolversObject<{
   CostCenter: CostCenter;
   CostCenterInput: CostCenterInput;
   CostCenterUpdateInput: CostCenterUpdateInput;
+  CostCode: CostCode;
+  CostCodeInput: CostCodeInput;
+  CostCodeUpdateInput: CostCodeUpdateInput;
+  CostCommitment: CostCommitment;
+  CostCommitmentInput: CostCommitmentInput;
+  CostForecast: CostForecast;
+  CostForecastInput: CostForecastInput;
+  CostReport: CostReport;
+  CostReportRow: CostReportRow;
   CreateCreditNoteInput: CreateCreditNoteInput;
   CreateDebitNoteInput: CreateDebitNoteInput;
   CreateInvitationInput: CreateInvitationInput;
@@ -4163,6 +4312,7 @@ export type BudgetChangeResolvers<ContextType = Context, ParentType extends Reso
 
 export type BudgetLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BudgetLine'] = ResolversParentTypes['BudgetLine']> = ResolversObject<{
   category?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  costCodeId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
   description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   plannedAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -4305,6 +4455,52 @@ export type CostCenterResolvers<ContextType = Context, ParentType extends Resolv
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   isActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type CostCodeResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CostCode'] = ResolversParentTypes['CostCode']> = ResolversObject<{
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  isActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  parent?: Resolver<Maybe<ResolversTypes['CostCode']>, ParentType, ContextType>;
+}>;
+
+export type CostCommitmentResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CostCommitment'] = ResolversParentTypes['CostCommitment']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  costCode?: Resolver<Maybe<ResolversTypes['CostCode']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  currency?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  sourceType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type CostForecastResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CostForecast'] = ResolversParentTypes['CostForecast']> = ResolversObject<{
+  costToComplete?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  updatedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+}>;
+
+export type CostReportResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CostReport'] = ResolversParentTypes['CostReport']> = ResolversObject<{
+  actual?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  budget?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  committed?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  eac?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  expenseActual?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  forecast?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  ledgerActual?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  rows?: Resolver<Array<ResolversTypes['CostReportRow']>, ParentType, ContextType>;
+  utilizationPct?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  variance?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type CostReportRowResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CostReportRow'] = ResolversParentTypes['CostReportRow']> = ResolversObject<{
+  budget?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  committed?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  costCode?: Resolver<Maybe<ResolversTypes['CostCode']>, ParentType, ContextType>;
 }>;
 
 export type CreditNoteResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CreditNote'] = ResolversParentTypes['CreditNote']> = ResolversObject<{
@@ -4641,6 +4837,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   addBoqItem?: Resolver<ResolversTypes['BoqItem'], ParentType, ContextType, RequireFields<MutationAddBoqItemArgs, 'input'>>;
   addBoqSection?: Resolver<ResolversTypes['BoqSection'], ParentType, ContextType, RequireFields<MutationAddBoqSectionArgs, 'input'>>;
   addContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationAddContractVariationArgs, 'input'>>;
+  addCostCommitment?: Resolver<ResolversTypes['CostCommitment'], ParentType, ContextType, RequireFields<MutationAddCostCommitmentArgs, 'input'>>;
   addCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationAddCrmActivityArgs, 'input'>>;
   addExchangeRate?: Resolver<ResolversTypes['ExchangeRate'], ParentType, ContextType, RequireFields<MutationAddExchangeRateArgs, 'input'>>;
   addExpense?: Resolver<ResolversTypes['Expense'], ParentType, ContextType, RequireFields<MutationAddExpenseArgs, 'input'>>;
@@ -4659,6 +4856,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   changeBudgetLine?: Resolver<ResolversTypes['BudgetLine'], ParentType, ContextType, RequireFields<MutationChangeBudgetLineArgs, 'id' | 'newAmount' | 'reason'>>;
   changeDocumentStatus?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationChangeDocumentStatusArgs, 'id' | 'status'>>;
   changeProjectPhase?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationChangeProjectPhaseArgs, 'id' | 'phase'>>;
+  closeCostCommitment?: Resolver<ResolversTypes['CostCommitment'], ParentType, ContextType, RequireFields<MutationCloseCostCommitmentArgs, 'id'>>;
   completeCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationCompleteCrmActivityArgs, 'id'>>;
   completeProjectMilestone?: Resolver<ResolversTypes['ProjectMilestone'], ParentType, ContextType, RequireFields<MutationCompleteProjectMilestoneArgs, 'done' | 'id'>>;
   convertLead?: Resolver<ResolversTypes['CrmOpportunity'], ParentType, ContextType, RequireFields<MutationConvertLeadArgs, 'id'>>;
@@ -4672,6 +4870,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createClient?: Resolver<ResolversTypes['Client'], ParentType, ContextType, RequireFields<MutationCreateClientArgs, 'input'>>;
   createContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationCreateContractArgs, 'input'>>;
   createCostCenter?: Resolver<ResolversTypes['CostCenter'], ParentType, ContextType, RequireFields<MutationCreateCostCenterArgs, 'input'>>;
+  createCostCode?: Resolver<ResolversTypes['CostCode'], ParentType, ContextType, RequireFields<MutationCreateCostCodeArgs, 'input'>>;
   createCreditNote?: Resolver<ResolversTypes['CreditNote'], ParentType, ContextType, RequireFields<MutationCreateCreditNoteArgs, 'input'>>;
   createCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationCreateCurrencyArgs, 'input'>>;
   createCustomerInvoice?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationCreateCustomerInvoiceArgs, 'input'>>;
@@ -4738,6 +4937,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   setBaseCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationSetBaseCurrencyArgs, 'id'>>;
   setCompanyActive?: Resolver<ResolversTypes['Company'], ParentType, ContextType, RequireFields<MutationSetCompanyActiveArgs, 'active' | 'companyId' | 'reason' | 'sessionId'>>;
   setCompanyWideAccess?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationSetCompanyWideAccessArgs, 'enabled' | 'userId'>>;
+  setCostForecast?: Resolver<ResolversTypes['CostForecast'], ParentType, ContextType, RequireFields<MutationSetCostForecastArgs, 'input'>>;
   setNotificationSetting?: Resolver<ResolversTypes['NotificationSetting'], ParentType, ContextType, RequireFields<MutationSetNotificationSettingArgs, 'push' | 'type'>>;
   setOpportunityStage?: Resolver<ResolversTypes['CrmOpportunity'], ParentType, ContextType, RequireFields<MutationSetOpportunityStageArgs, 'input'>>;
   setPeriodStatus?: Resolver<ResolversTypes['AccountingPeriod'], ParentType, ContextType, RequireFields<MutationSetPeriodStatusArgs, 'id' | 'status'>>;
@@ -4760,6 +4960,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   updateClient?: Resolver<ResolversTypes['Client'], ParentType, ContextType, RequireFields<MutationUpdateClientArgs, 'id' | 'input'>>;
   updateContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationUpdateContractArgs, 'id' | 'input'>>;
   updateCostCenter?: Resolver<ResolversTypes['CostCenter'], ParentType, ContextType, RequireFields<MutationUpdateCostCenterArgs, 'id' | 'input'>>;
+  updateCostCode?: Resolver<ResolversTypes['CostCode'], ParentType, ContextType, RequireFields<MutationUpdateCostCodeArgs, 'id' | 'input'>>;
   updateCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationUpdateCurrencyArgs, 'id' | 'input'>>;
   updateDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationUpdateDepartmentArgs, 'id' | 'input'>>;
   updateLead?: Resolver<ResolversTypes['CrmLead'], ParentType, ContextType, RequireFields<MutationUpdateLeadArgs, 'id' | 'input'>>;
@@ -4943,6 +5144,9 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   contractCertificates?: Resolver<Array<ResolversTypes['ContractCertificate']>, ParentType, ContextType, Partial<QueryContractCertificatesArgs>>;
   contracts?: Resolver<Array<ResolversTypes['Contract']>, ParentType, ContextType, Partial<QueryContractsArgs>>;
   costCenters?: Resolver<Array<ResolversTypes['CostCenter']>, ParentType, ContextType, Partial<QueryCostCentersArgs>>;
+  costCodes?: Resolver<Array<ResolversTypes['CostCode']>, ParentType, ContextType>;
+  costCommitments?: Resolver<Array<ResolversTypes['CostCommitment']>, ParentType, ContextType, RequireFields<QueryCostCommitmentsArgs, 'projectId'>>;
+  costForecasts?: Resolver<Array<ResolversTypes['CostForecast']>, ParentType, ContextType, RequireFields<QueryCostForecastsArgs, 'projectId'>>;
   creditNotes?: Resolver<Array<ResolversTypes['CreditNote']>, ParentType, ContextType, Partial<QueryCreditNotesArgs>>;
   crmActivities?: Resolver<Array<ResolversTypes['CrmActivity']>, ParentType, ContextType, RequireFields<QueryCrmActivitiesArgs, 'entityId' | 'entityType'>>;
   crmLead?: Resolver<Maybe<ResolversTypes['CrmLead']>, ParentType, ContextType, RequireFields<QueryCrmLeadArgs, 'id'>>;
@@ -4975,6 +5179,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   platformOverview?: Resolver<ResolversTypes['PlatformOverview'], ParentType, ContextType>;
   project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType, RequireFields<QueryProjectArgs, 'id'>>;
   projectActivities?: Resolver<Array<ResolversTypes['ProjectActivity']>, ParentType, ContextType, RequireFields<QueryProjectActivitiesArgs, 'projectId'>>;
+  projectCostReport?: Resolver<ResolversTypes['CostReport'], ParentType, ContextType, RequireFields<QueryProjectCostReportArgs, 'projectId'>>;
   projectMilestones?: Resolver<Array<ResolversTypes['ProjectMilestone']>, ParentType, ContextType, RequireFields<QueryProjectMilestonesArgs, 'projectId'>>;
   projectProfitability?: Resolver<ResolversTypes['ProjectProfitability'], ParentType, ContextType, RequireFields<QueryProjectProfitabilityArgs, 'projectId'>>;
   projectWbs?: Resolver<Array<ResolversTypes['ProjectWbsNode']>, ParentType, ContextType, RequireFields<QueryProjectWbsArgs, 'projectId'>>;
@@ -5263,6 +5468,11 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   ContractCertificateLine?: ContractCertificateLineResolvers<ContextType>;
   ContractVariation?: ContractVariationResolvers<ContextType>;
   CostCenter?: CostCenterResolvers<ContextType>;
+  CostCode?: CostCodeResolvers<ContextType>;
+  CostCommitment?: CostCommitmentResolvers<ContextType>;
+  CostForecast?: CostForecastResolvers<ContextType>;
+  CostReport?: CostReportResolvers<ContextType>;
+  CostReportRow?: CostReportRowResolvers<ContextType>;
   CreditNote?: CreditNoteResolvers<ContextType>;
   CrmActivity?: CrmActivityResolvers<ContextType>;
   CrmLead?: CrmLeadResolvers<ContextType>;

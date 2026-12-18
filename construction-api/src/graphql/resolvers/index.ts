@@ -30,6 +30,7 @@ import { quotationResolvers } from './quotations.js';
 import { contractResolvers } from './contracts.js';
 import { scheduleResolvers } from './schedule.js';
 import { boqResolvers } from './boq.js';
+import { costControlResolvers } from './costControl.js';
 
 export const resolvers = {
   Query: {
@@ -60,6 +61,7 @@ export const resolvers = {
     ...contractResolvers.Query,
     ...scheduleResolvers.Query,
     ...boqResolvers.Query,
+    ...costControlResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -93,6 +95,7 @@ export const resolvers = {
     ...contractResolvers.Mutation,
     ...scheduleResolvers.Mutation,
     ...boqResolvers.Mutation,
+    ...costControlResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,
@@ -143,4 +146,7 @@ export const resolvers = {
   Boq: boqResolvers.Boq,
   BoqSection: boqResolvers.BoqSection,
   BoqItem: boqResolvers.BoqItem,
+  CostCode: costControlResolvers.CostCode,
+  CostCommitment: costControlResolvers.CostCommitment,
+  CostForecast: costControlResolvers.CostForecast,
 };

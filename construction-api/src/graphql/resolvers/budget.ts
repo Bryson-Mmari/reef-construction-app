@@ -12,6 +12,7 @@ import { parseInput, moneyString } from '../../lib/validate.js';
 const budgetLineInput = z.object({
   projectId: z.string().uuid(),
   stageId: z.string().uuid().optional().nullable(),
+  costCodeId: z.string().uuid().optional().nullable(),
   category: z.string().min(2).max(100),
   description: z.string().max(500).optional().nullable(),
   plannedAmount: moneyString,
@@ -56,6 +57,7 @@ export const budgetResolvers = {
           category: l.category,
           description: l.description,
           stageId: l.stageId,
+          costCodeId: l.costCodeId,
           plannedAmount: l.plannedAmount.toString(),
           spentAmount: spent.toString(),
           remaining: l.plannedAmount.sub(spent).toString(),
@@ -148,6 +150,12 @@ export const budgetResolvers = {
         });
         if (!stage) throw new GraphQLError('Stage not found in this project');
       }
+      if (data.costCodeId) {
+        const costCode = await ctx.prisma.costCode.findFirst({
+          where: { id: data.costCodeId, companyId: project.companyId },
+        });
+        if (!costCode) throw new GraphQLError('Cost code not found');
+      }
 
       // Lock the project row so two lines cannot pass the budget check together.
       return withTx(ctx, async (tx) => {
@@ -168,6 +176,7 @@ export const budgetResolvers = {
             companyId: user.companyId,
             projectId: project.id,
             stageId: data.stageId ?? null,
+            costCodeId: data.costCodeId ?? null,
             category: data.category,
             description: data.description ?? null,
             plannedAmount: amount,

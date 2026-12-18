@@ -207,6 +207,7 @@ export const typeDefs = `#graphql
     spentAmount: String!
     remaining: String!
     stageId: ID
+    costCodeId: ID
   }
 
   type BudgetChange {
@@ -534,6 +535,7 @@ export const typeDefs = `#graphql
   input BudgetLineInput {
     projectId: ID!
     stageId: ID
+    costCodeId: ID
     category: String!
     description: String
     plannedAmount: String!
@@ -2343,5 +2345,96 @@ export const typeDefs = `#graphql
     updateBoqItem(id: ID!, input: BoqItemUpdateInput!): BoqItem!
     deleteBoqItem(id: ID!): Boolean!
     approveBoq(id: ID!): Boq!
+  }
+
+  # ---------- Cost control ----------
+
+  type CostCode {
+    id: ID!
+    code: String!
+    name: String!
+    isActive: Boolean!
+    parent: CostCode
+  }
+
+  type CostCommitment {
+    id: ID!
+    description: String!
+    amount: String!
+    currency: String!
+    status: String!
+    sourceType: String!
+    createdAt: String!
+    costCode: CostCode
+  }
+
+  type CostForecast {
+    id: ID!
+    costToComplete: String!
+    note: String
+    createdAt: String!
+    updatedBy: User
+  }
+
+  type CostReportRow {
+    costCode: CostCode
+    budget: String!
+    committed: String!
+  }
+
+  type CostReport {
+    budget: String!
+    committed: String!
+    actual: String!
+    ledgerActual: String!
+    expenseActual: String!
+    forecast: String!
+    eac: String!
+    variance: String!
+    utilizationPct: String!
+    rows: [CostReportRow!]!
+  }
+
+  input CostCodeInput {
+    code: String!
+    name: String!
+    parentId: ID
+  }
+
+  input CostCodeUpdateInput {
+    name: String
+    parentId: ID
+    isActive: Boolean
+  }
+
+  input CostCommitmentInput {
+    projectId: ID!
+    costCodeId: ID
+    description: String!
+    amount: String!
+    currency: String
+    sourceType: String
+    sourceId: String
+  }
+
+  input CostForecastInput {
+    projectId: ID!
+    costToComplete: String!
+    note: String
+  }
+
+  extend type Query {
+    costCodes: [CostCode!]!
+    costCommitments(projectId: ID!): [CostCommitment!]!
+    costForecasts(projectId: ID!): [CostForecast!]!
+    projectCostReport(projectId: ID!): CostReport!
+  }
+
+  extend type Mutation {
+    createCostCode(input: CostCodeInput!): CostCode!
+    updateCostCode(id: ID!, input: CostCodeUpdateInput!): CostCode!
+    addCostCommitment(input: CostCommitmentInput!): CostCommitment!
+    closeCostCommitment(id: ID!): CostCommitment!
+    setCostForecast(input: CostForecastInput!): CostForecast!
   }
 `;
