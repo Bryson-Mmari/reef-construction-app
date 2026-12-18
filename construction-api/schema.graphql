@@ -184,6 +184,9 @@ type Query {
   crmActivities(entityType: String!, entityId: ID!): [CrmActivity!]!
   crmQuotations(clientId: ID, status: QuotationStatus, skip: Int, take: Int): [CrmQuotation!]!
   crmQuotation(id: ID!): CrmQuotation
+  contracts(status: ContractStatus, skip: Int, take: Int): [Contract!]!
+  contract(id: ID!): Contract
+  contractCertificates(contractId: ID, skip: Int, take: Int): [ContractCertificate!]!
 }
 
 type User {
@@ -759,6 +762,15 @@ type Mutation {
   sendQuotation(id: ID!): CrmQuotation!
   acceptQuotation(id: ID!): CrmQuotation!
   rejectQuotation(input: RejectQuotationInput!): CrmQuotation!
+  createContract(input: ContractInput!): Contract!
+  updateContract(id: ID!, input: ContractUpdateInput!): Contract!
+  activateContract(id: ID!): Contract!
+  addContractVariation(input: ContractVariationInput!): ContractVariation!
+  approveContractVariation(id: ID!, approve: Boolean!): ContractVariation!
+  createCertificate(input: CertificateInput!): ContractCertificate!
+  submitCertificate(id: ID!): ContractCertificate!
+  approveCertificate(id: ID!): ContractCertificate!
+  invoiceCertificate(id: ID!): CustomerInvoice!
 }
 
 type LegalEntity {
@@ -1887,4 +1899,129 @@ input QuotationDraftInput {
 input RejectQuotationInput {
   id: ID!
   reason: String!
+}
+
+enum ContractType {
+  LUMPSUM
+  UNIT_RATE
+  COST_PLUS
+  OTHER
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  TERMINATED
+}
+
+enum VariationStatus {
+  DRAFT
+  APPROVED
+  REJECTED
+}
+
+enum CertificateStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  INVOICED
+}
+
+type ContractVariation {
+  id: ID!
+  number: String!
+  description: String!
+  amount: String!
+  status: VariationStatus!
+  approvedAt: String
+  createdAt: String!
+}
+
+type ContractCertificateLine {
+  id: ID!
+  description: String!
+  quantity: String
+  rate: String
+  amount: String!
+}
+
+type ContractCertificate {
+  id: ID!
+  number: String!
+  periodStart: String!
+  periodEnd: String!
+  grossAmount: String!
+  retentionAmount: String!
+  advanceRecovery: String!
+  netAmount: String!
+  status: CertificateStatus!
+  approvedAt: String
+  invoiceId: ID
+  createdAt: String!
+  lines: [ContractCertificateLine!]!
+}
+
+type Contract {
+  id: ID!
+  number: String!
+  title: String!
+  type: ContractType!
+  status: ContractStatus!
+  value: String!
+  currencyId: ID
+  retentionPct: String!
+  advanceAmount: String!
+  startDate: String
+  endDate: String
+  signedAt: String
+  createdAt: String!
+  client: Client!
+  project: Project
+  variations: [ContractVariation!]!
+  certificates: [ContractCertificate!]!
+}
+
+input ContractInput {
+  projectId: ID
+  clientId: ID!
+  title: String!
+  type: ContractType
+  currencyId: ID
+  value: String!
+  retentionPct: String
+  advanceAmount: String
+  startDate: String
+  endDate: String
+}
+
+input ContractUpdateInput {
+  title: String
+  type: ContractType
+  value: String
+  retentionPct: String
+  advanceAmount: String
+  startDate: String
+  endDate: String
+}
+
+input ContractVariationInput {
+  contractId: ID!
+  description: String!
+  amount: String!
+}
+
+input CertificateLineInput {
+  description: String!
+  quantity: String
+  rate: String
+  amount: String!
+}
+
+input CertificateInput {
+  contractId: ID!
+  periodStart: String!
+  periodEnd: String!
+  advanceRecovery: String
+  lines: [CertificateLineInput!]!
 }

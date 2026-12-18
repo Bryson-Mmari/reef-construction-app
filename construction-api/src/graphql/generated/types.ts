@@ -374,6 +374,28 @@ export type CashFlowStatement = {
   to: Scalars['String']['output'];
 };
 
+export type CertificateInput = {
+  advanceRecovery?: InputMaybe<Scalars['String']['input']>;
+  contractId: Scalars['ID']['input'];
+  lines: Array<CertificateLineInput>;
+  periodEnd: Scalars['String']['input'];
+  periodStart: Scalars['String']['input'];
+};
+
+export type CertificateLineInput = {
+  amount: Scalars['String']['input'];
+  description: Scalars['String']['input'];
+  quantity?: InputMaybe<Scalars['String']['input']>;
+  rate?: InputMaybe<Scalars['String']['input']>;
+};
+
+export enum CertificateStatus {
+  Approved = 'APPROVED',
+  Draft = 'DRAFT',
+  Invoiced = 'INVOICED',
+  Submitted = 'SUBMITTED'
+}
+
 export type Client = {
   __typename?: 'Client';
   address?: Maybe<Scalars['String']['output']>;
@@ -434,6 +456,107 @@ export type CompanySummary = {
   name: Scalars['String']['output'];
   projectCount: Scalars['Int']['output'];
   userCount: Scalars['Int']['output'];
+};
+
+export type Contract = {
+  __typename?: 'Contract';
+  advanceAmount: Scalars['String']['output'];
+  certificates: Array<ContractCertificate>;
+  client: Client;
+  createdAt: Scalars['String']['output'];
+  currencyId?: Maybe<Scalars['ID']['output']>;
+  endDate?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  number: Scalars['String']['output'];
+  project?: Maybe<Project>;
+  retentionPct: Scalars['String']['output'];
+  signedAt?: Maybe<Scalars['String']['output']>;
+  startDate?: Maybe<Scalars['String']['output']>;
+  status: ContractStatus;
+  title: Scalars['String']['output'];
+  type: ContractType;
+  value: Scalars['String']['output'];
+  variations: Array<ContractVariation>;
+};
+
+export type ContractCertificate = {
+  __typename?: 'ContractCertificate';
+  advanceRecovery: Scalars['String']['output'];
+  approvedAt?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  grossAmount: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  invoiceId?: Maybe<Scalars['ID']['output']>;
+  lines: Array<ContractCertificateLine>;
+  netAmount: Scalars['String']['output'];
+  number: Scalars['String']['output'];
+  periodEnd: Scalars['String']['output'];
+  periodStart: Scalars['String']['output'];
+  retentionAmount: Scalars['String']['output'];
+  status: CertificateStatus;
+};
+
+export type ContractCertificateLine = {
+  __typename?: 'ContractCertificateLine';
+  amount: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  quantity?: Maybe<Scalars['String']['output']>;
+  rate?: Maybe<Scalars['String']['output']>;
+};
+
+export type ContractInput = {
+  advanceAmount?: InputMaybe<Scalars['String']['input']>;
+  clientId: Scalars['ID']['input'];
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  endDate?: InputMaybe<Scalars['String']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  retentionPct?: InputMaybe<Scalars['String']['input']>;
+  startDate?: InputMaybe<Scalars['String']['input']>;
+  title: Scalars['String']['input'];
+  type?: InputMaybe<ContractType>;
+  value: Scalars['String']['input'];
+};
+
+export enum ContractStatus {
+  Active = 'ACTIVE',
+  Completed = 'COMPLETED',
+  Draft = 'DRAFT',
+  Terminated = 'TERMINATED'
+}
+
+export enum ContractType {
+  CostPlus = 'COST_PLUS',
+  Lumpsum = 'LUMPSUM',
+  Other = 'OTHER',
+  UnitRate = 'UNIT_RATE'
+}
+
+export type ContractUpdateInput = {
+  advanceAmount?: InputMaybe<Scalars['String']['input']>;
+  endDate?: InputMaybe<Scalars['String']['input']>;
+  retentionPct?: InputMaybe<Scalars['String']['input']>;
+  startDate?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  type?: InputMaybe<ContractType>;
+  value?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type ContractVariation = {
+  __typename?: 'ContractVariation';
+  amount: Scalars['String']['output'];
+  approvedAt?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  number: Scalars['String']['output'];
+  status: VariationStatus;
+};
+
+export type ContractVariationInput = {
+  amount: Scalars['String']['input'];
+  contractId: Scalars['ID']['input'];
+  description: Scalars['String']['input'];
 };
 
 export type CostCenter = {
@@ -1117,12 +1240,16 @@ export type Mutation = {
   __typename?: 'Mutation';
   acceptInvitation: User;
   acceptQuotation: CrmQuotation;
+  activateContract: Contract;
+  addContractVariation: ContractVariation;
   addCrmActivity: CrmActivity;
   addExchangeRate: ExchangeRate;
   addExpense: Expense;
   addProjectMember: ProjectMember;
   addTaxCodeVersion: TaxCodeVersion;
   addTaxRegistration: TaxRegistration;
+  approveCertificate: ContractCertificate;
+  approveContractVariation: ContractVariation;
   approveQuotation: CrmQuotation;
   assignRole: IamRoleAssignment;
   assignTask: Task;
@@ -1139,7 +1266,9 @@ export type Mutation = {
   createBankAccount: BankAccount;
   createBranch: Branch;
   createBudgetLine: BudgetLine;
+  createCertificate: ContractCertificate;
   createClient: Client;
+  createContract: Contract;
   createCostCenter: CostCenter;
   createCreditNote: CreditNote;
   createCurrency: Currency;
@@ -1162,6 +1291,7 @@ export type Mutation = {
   delegateApproval: ApprovalRequest;
   endSupportSession: Scalars['Boolean']['output'];
   importStatement: Scalars['ID']['output'];
+  invoiceCertificate: CustomerInvoice;
   joinWithCode: AuthPayload;
   login: AuthPayload;
   loginWithGoogle: AuthPayload;
@@ -1206,6 +1336,7 @@ export type Mutation = {
   setPeriodStatus: AccountingPeriod;
   setRolePermissions: IamRole;
   setUserActive: Scalars['Boolean']['output'];
+  submitCertificate: ContractCertificate;
   submitForApproval: ApprovalRequest;
   submitQuotation: CrmQuotation;
   submitReport: ProgressReport;
@@ -1219,6 +1350,7 @@ export type Mutation = {
   updateApprovalWorkflow: ApprovalWorkflow;
   updateBranch: Branch;
   updateClient: Client;
+  updateContract: Contract;
   updateCostCenter: CostCenter;
   updateCurrency: Currency;
   updateDepartment: Department;
@@ -1242,6 +1374,16 @@ export type MutationAcceptInvitationArgs = {
 
 export type MutationAcceptQuotationArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationActivateContractArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationAddContractVariationArgs = {
+  input: ContractVariationInput;
 };
 
 
@@ -1273,6 +1415,17 @@ export type MutationAddTaxCodeVersionArgs = {
 
 export type MutationAddTaxRegistrationArgs = {
   input: TaxRegistrationInput;
+};
+
+
+export type MutationApproveCertificateArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationApproveContractVariationArgs = {
+  approve: Scalars['Boolean']['input'];
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1362,8 +1515,18 @@ export type MutationCreateBudgetLineArgs = {
 };
 
 
+export type MutationCreateCertificateArgs = {
+  input: CertificateInput;
+};
+
+
 export type MutationCreateClientArgs = {
   input: ClientInput;
+};
+
+
+export type MutationCreateContractArgs = {
+  input: ContractInput;
 };
 
 
@@ -1474,6 +1637,11 @@ export type MutationEndSupportSessionArgs = {
 
 export type MutationImportStatementArgs = {
   input: ImportStatementInput;
+};
+
+
+export type MutationInvoiceCertificateArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -1701,6 +1869,11 @@ export type MutationSetUserActiveArgs = {
 };
 
 
+export type MutationSubmitCertificateArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationSubmitForApprovalArgs = {
   input: SubmitApprovalInput;
 };
@@ -1765,6 +1938,12 @@ export type MutationUpdateBranchArgs = {
 export type MutationUpdateClientArgs = {
   id: Scalars['ID']['input'];
   input: ClientInput;
+};
+
+
+export type MutationUpdateContractArgs = {
+  id: Scalars['ID']['input'];
+  input: ContractUpdateInput;
 };
 
 
@@ -2070,6 +2249,9 @@ export type Query = {
   companies: Array<CompanySummary>;
   companyDetail: CompanyDetail;
   companyOverview: CompanyOverview;
+  contract?: Maybe<Contract>;
+  contractCertificates: Array<ContractCertificate>;
+  contracts: Array<Contract>;
   costCenters: Array<CostCenter>;
   creditNotes: Array<CreditNote>;
   crmActivities: Array<CrmActivity>;
@@ -2237,6 +2419,25 @@ export type QueryCompaniesArgs = {
 export type QueryCompanyDetailArgs = {
   companyId: Scalars['ID']['input'];
   reason?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryContractArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryContractCertificatesArgs = {
+  contractId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryContractsArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<ContractStatus>;
+  take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -2966,6 +3167,12 @@ export type User = {
   role: Role;
 };
 
+export enum VariationStatus {
+  Approved = 'APPROVED',
+  Draft = 'DRAFT',
+  Rejected = 'REJECTED'
+}
+
 export enum WorkStatus {
   Delayed = 'DELAYED',
   Done = 'DONE',
@@ -3086,6 +3293,9 @@ export type ResolversTypes = ResolversObject<{
   CashFlowRow: ResolverTypeWrapper<CashFlowRow>;
   CashFlowSection: ResolverTypeWrapper<CashFlowSection>;
   CashFlowStatement: ResolverTypeWrapper<CashFlowStatement>;
+  CertificateInput: CertificateInput;
+  CertificateLineInput: CertificateLineInput;
+  CertificateStatus: CertificateStatus;
   Client: ResolverTypeWrapper<Client>;
   ClientInput: ClientInput;
   ClientType: ClientType;
@@ -3093,6 +3303,15 @@ export type ResolversTypes = ResolversObject<{
   CompanyDetail: ResolverTypeWrapper<CompanyDetail>;
   CompanyOverview: ResolverTypeWrapper<CompanyOverview>;
   CompanySummary: ResolverTypeWrapper<CompanySummary>;
+  Contract: ResolverTypeWrapper<Contract>;
+  ContractCertificate: ResolverTypeWrapper<ContractCertificate>;
+  ContractCertificateLine: ResolverTypeWrapper<ContractCertificateLine>;
+  ContractInput: ContractInput;
+  ContractStatus: ContractStatus;
+  ContractType: ContractType;
+  ContractUpdateInput: ContractUpdateInput;
+  ContractVariation: ResolverTypeWrapper<ContractVariation>;
+  ContractVariationInput: ContractVariationInput;
   CostCenter: ResolverTypeWrapper<CostCenter>;
   CostCenterInput: CostCenterInput;
   CostCenterUpdateInput: CostCenterUpdateInput;
@@ -3234,6 +3453,7 @@ export type ResolversTypes = ResolversObject<{
   TrialBalance: ResolverTypeWrapper<TrialBalance>;
   TrialBalanceRow: ResolverTypeWrapper<TrialBalanceRow>;
   User: ResolverTypeWrapper<User>;
+  VariationStatus: VariationStatus;
   WorkStatus: WorkStatus;
 }>;
 
@@ -3271,12 +3491,21 @@ export type ResolversParentTypes = ResolversObject<{
   CashFlowRow: CashFlowRow;
   CashFlowSection: CashFlowSection;
   CashFlowStatement: CashFlowStatement;
+  CertificateInput: CertificateInput;
+  CertificateLineInput: CertificateLineInput;
   Client: Client;
   ClientInput: ClientInput;
   Company: Company;
   CompanyDetail: CompanyDetail;
   CompanyOverview: CompanyOverview;
   CompanySummary: CompanySummary;
+  Contract: Contract;
+  ContractCertificate: ContractCertificate;
+  ContractCertificateLine: ContractCertificateLine;
+  ContractInput: ContractInput;
+  ContractUpdateInput: ContractUpdateInput;
+  ContractVariation: ContractVariation;
+  ContractVariationInput: ContractVariationInput;
   CostCenter: CostCenter;
   CostCenterInput: CostCenterInput;
   CostCenterUpdateInput: CostCenterUpdateInput;
@@ -3659,6 +3888,60 @@ export type CompanySummaryResolvers<ContextType = Context, ParentType extends Re
   userCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 }>;
 
+export type ContractResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Contract'] = ResolversParentTypes['Contract']> = ResolversObject<{
+  advanceAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  certificates?: Resolver<Array<ResolversTypes['ContractCertificate']>, ParentType, ContextType>;
+  client?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  currencyId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  endDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+  retentionPct?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  signedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  startDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['ContractStatus'], ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['ContractType'], ParentType, ContextType>;
+  value?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  variations?: Resolver<Array<ResolversTypes['ContractVariation']>, ParentType, ContextType>;
+}>;
+
+export type ContractCertificateResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ContractCertificate'] = ResolversParentTypes['ContractCertificate']> = ResolversObject<{
+  advanceRecovery?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  grossAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  invoiceId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['ContractCertificateLine']>, ParentType, ContextType>;
+  netAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  periodEnd?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  periodStart?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  retentionAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['CertificateStatus'], ParentType, ContextType>;
+}>;
+
+export type ContractCertificateLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ContractCertificateLine'] = ResolversParentTypes['ContractCertificateLine']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  quantity?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  rate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+}>;
+
+export type ContractVariationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ContractVariation'] = ResolversParentTypes['ContractVariation']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['VariationStatus'], ParentType, ContextType>;
+}>;
+
 export type CostCenterResolvers<ContextType = Context, ParentType extends ResolversParentTypes['CostCenter'] = ResolversParentTypes['CostCenter']> = ResolversObject<{
   branch?: Resolver<Maybe<ResolversTypes['Branch']>, ParentType, ContextType>;
   code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -3998,12 +4281,16 @@ export type MfaSetupPayloadResolvers<ContextType = Context, ParentType extends R
 export type MutationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
   acceptInvitation?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationAcceptInvitationArgs, 'code'>>;
   acceptQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationAcceptQuotationArgs, 'id'>>;
+  activateContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationActivateContractArgs, 'id'>>;
+  addContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationAddContractVariationArgs, 'input'>>;
   addCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationAddCrmActivityArgs, 'input'>>;
   addExchangeRate?: Resolver<ResolversTypes['ExchangeRate'], ParentType, ContextType, RequireFields<MutationAddExchangeRateArgs, 'input'>>;
   addExpense?: Resolver<ResolversTypes['Expense'], ParentType, ContextType, RequireFields<MutationAddExpenseArgs, 'input'>>;
   addProjectMember?: Resolver<ResolversTypes['ProjectMember'], ParentType, ContextType, RequireFields<MutationAddProjectMemberArgs, 'projectId' | 'userId'>>;
   addTaxCodeVersion?: Resolver<ResolversTypes['TaxCodeVersion'], ParentType, ContextType, RequireFields<MutationAddTaxCodeVersionArgs, 'input'>>;
   addTaxRegistration?: Resolver<ResolversTypes['TaxRegistration'], ParentType, ContextType, RequireFields<MutationAddTaxRegistrationArgs, 'input'>>;
+  approveCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationApproveCertificateArgs, 'id'>>;
+  approveContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationApproveContractVariationArgs, 'approve' | 'id'>>;
   approveQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationApproveQuotationArgs, 'id'>>;
   assignRole?: Resolver<ResolversTypes['IamRoleAssignment'], ParentType, ContextType, RequireFields<MutationAssignRoleArgs, 'input'>>;
   assignTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationAssignTaskArgs, 'id'>>;
@@ -4020,7 +4307,9 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createBankAccount?: Resolver<ResolversTypes['BankAccount'], ParentType, ContextType, RequireFields<MutationCreateBankAccountArgs, 'input'>>;
   createBranch?: Resolver<ResolversTypes['Branch'], ParentType, ContextType, RequireFields<MutationCreateBranchArgs, 'input'>>;
   createBudgetLine?: Resolver<ResolversTypes['BudgetLine'], ParentType, ContextType, RequireFields<MutationCreateBudgetLineArgs, 'input'>>;
+  createCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationCreateCertificateArgs, 'input'>>;
   createClient?: Resolver<ResolversTypes['Client'], ParentType, ContextType, RequireFields<MutationCreateClientArgs, 'input'>>;
+  createContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationCreateContractArgs, 'input'>>;
   createCostCenter?: Resolver<ResolversTypes['CostCenter'], ParentType, ContextType, RequireFields<MutationCreateCostCenterArgs, 'input'>>;
   createCreditNote?: Resolver<ResolversTypes['CreditNote'], ParentType, ContextType, RequireFields<MutationCreateCreditNoteArgs, 'input'>>;
   createCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationCreateCurrencyArgs, 'input'>>;
@@ -4043,6 +4332,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   delegateApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDelegateApprovalArgs, 'input'>>;
   endSupportSession?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationEndSupportSessionArgs, 'sessionId'>>;
   importStatement?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationImportStatementArgs, 'input'>>;
+  invoiceCertificate?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationInvoiceCertificateArgs, 'id'>>;
   joinWithCode?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationJoinWithCodeArgs, 'input'>>;
   login?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'device' | 'password' | 'phone'>>;
   loginWithGoogle?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationLoginWithGoogleArgs, 'device' | 'idToken'>>;
@@ -4087,6 +4377,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   setPeriodStatus?: Resolver<ResolversTypes['AccountingPeriod'], ParentType, ContextType, RequireFields<MutationSetPeriodStatusArgs, 'id' | 'status'>>;
   setRolePermissions?: Resolver<ResolversTypes['IamRole'], ParentType, ContextType, RequireFields<MutationSetRolePermissionsArgs, 'input'>>;
   setUserActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationSetUserActiveArgs, 'active' | 'userId'>>;
+  submitCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationSubmitCertificateArgs, 'id'>>;
   submitForApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationSubmitForApprovalArgs, 'input'>>;
   submitQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationSubmitQuotationArgs, 'id'>>;
   submitReport?: Resolver<ResolversTypes['ProgressReport'], ParentType, ContextType, RequireFields<MutationSubmitReportArgs, 'input'>>;
@@ -4100,6 +4391,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   updateApprovalWorkflow?: Resolver<ResolversTypes['ApprovalWorkflow'], ParentType, ContextType, RequireFields<MutationUpdateApprovalWorkflowArgs, 'id' | 'input'>>;
   updateBranch?: Resolver<ResolversTypes['Branch'], ParentType, ContextType, RequireFields<MutationUpdateBranchArgs, 'id' | 'input'>>;
   updateClient?: Resolver<ResolversTypes['Client'], ParentType, ContextType, RequireFields<MutationUpdateClientArgs, 'id' | 'input'>>;
+  updateContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationUpdateContractArgs, 'id' | 'input'>>;
   updateCostCenter?: Resolver<ResolversTypes['CostCenter'], ParentType, ContextType, RequireFields<MutationUpdateCostCenterArgs, 'id' | 'input'>>;
   updateCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationUpdateCurrencyArgs, 'id' | 'input'>>;
   updateDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationUpdateDepartmentArgs, 'id' | 'input'>>;
@@ -4235,6 +4527,9 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   companies?: Resolver<Array<ResolversTypes['CompanySummary']>, ParentType, ContextType, Partial<QueryCompaniesArgs>>;
   companyDetail?: Resolver<ResolversTypes['CompanyDetail'], ParentType, ContextType, RequireFields<QueryCompanyDetailArgs, 'companyId'>>;
   companyOverview?: Resolver<ResolversTypes['CompanyOverview'], ParentType, ContextType>;
+  contract?: Resolver<Maybe<ResolversTypes['Contract']>, ParentType, ContextType, RequireFields<QueryContractArgs, 'id'>>;
+  contractCertificates?: Resolver<Array<ResolversTypes['ContractCertificate']>, ParentType, ContextType, Partial<QueryContractCertificatesArgs>>;
+  contracts?: Resolver<Array<ResolversTypes['Contract']>, ParentType, ContextType, Partial<QueryContractsArgs>>;
   costCenters?: Resolver<Array<ResolversTypes['CostCenter']>, ParentType, ContextType, Partial<QueryCostCentersArgs>>;
   creditNotes?: Resolver<Array<ResolversTypes['CreditNote']>, ParentType, ContextType, Partial<QueryCreditNotesArgs>>;
   crmActivities?: Resolver<Array<ResolversTypes['CrmActivity']>, ParentType, ContextType, RequireFields<QueryCrmActivitiesArgs, 'entityId' | 'entityType'>>;
@@ -4545,6 +4840,10 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   CompanyDetail?: CompanyDetailResolvers<ContextType>;
   CompanyOverview?: CompanyOverviewResolvers<ContextType>;
   CompanySummary?: CompanySummaryResolvers<ContextType>;
+  Contract?: ContractResolvers<ContextType>;
+  ContractCertificate?: ContractCertificateResolvers<ContextType>;
+  ContractCertificateLine?: ContractCertificateLineResolvers<ContextType>;
+  ContractVariation?: ContractVariationResolvers<ContextType>;
   CostCenter?: CostCenterResolvers<ContextType>;
   CreditNote?: CreditNoteResolvers<ContextType>;
   CrmActivity?: CrmActivityResolvers<ContextType>;

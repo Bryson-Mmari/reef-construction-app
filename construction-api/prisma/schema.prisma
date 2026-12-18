@@ -155,6 +155,10 @@ model Company {
   crmOpportunities  CrmOpportunity[]
   crmActivities     CrmActivity[]
   crmQuotations     CrmQuotation[]
+  contracts         Contract[]
+  contractVariations ContractVariation[]
+  contractCertificates ContractCertificate[]
+  contractCertificateLines ContractCertificateLine[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -212,6 +216,7 @@ model User {
   opportunitiesOwned      CrmOpportunity[]   @relation("OpportunityOwner")
   activitiesOwned         CrmActivity[]      @relation("ActivityOwner")
   quotationsCreated       CrmQuotation[]     @relation("QuotationCreator")
+  contractsCreated        Contract[]         @relation("ContractCreator")
   debitNotesCreated       DebitNote[]        @relation("DebitNoteCreator")
   supplierPaymentsCreated SupplierPayment[]  @relation("SupplierPaymentCreator")
 
@@ -406,6 +411,130 @@ model CrmActivity {
 
   @@index([companyId, entityType, entityId])
   @@map("crm_activity")
+}
+
+// ---------- Contracts ----------
+
+enum ContractType {
+  LUMPSUM
+  UNIT_RATE
+  COST_PLUS
+  OTHER
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  TERMINATED
+}
+
+enum VariationStatus {
+  DRAFT
+  APPROVED
+  REJECTED
+}
+
+enum CertificateStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  INVOICED
+}
+
+model Contract {
+  id           String         @id @default(uuid())
+  companyId    String
+  projectId    String?
+  clientId     String
+  number       String
+  title        String
+  type         ContractType   @default(LUMPSUM)
+  status       ContractStatus @default(DRAFT)
+  currencyId   String?
+  value        Decimal        @db.Decimal(19, 4)
+  retentionPct Decimal        @default(0) @db.Decimal(9, 4)
+  advanceAmount Decimal       @default(0) @db.Decimal(19, 4)
+  startDate    DateTime?      @db.Date
+  endDate      DateTime?      @db.Date
+  signedAt     DateTime?
+  createdById  String
+  createdAt    DateTime       @default(now())
+
+  company      Company               @relation(fields: [companyId], references: [id])
+  client       Client                @relation(fields: [clientId], references: [id])
+  project      Project?              @relation(fields: [projectId], references: [id])
+  createdBy    User                  @relation("ContractCreator", fields: [createdById], references: [id])
+  variations   ContractVariation[]
+  certificates ContractCertificate[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@map("contract_contract")
+}
+
+model ContractVariation {
+  id           String          @id @default(uuid())
+  companyId    String
+  contractId   String
+  number       String
+  description  String
+  amount       Decimal         @db.Decimal(19, 4)
+  status       VariationStatus @default(DRAFT)
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime        @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id])
+  company  Company  @relation(fields: [companyId], references: [id])
+
+  @@unique([contractId, number])
+  @@index([companyId])
+  @@map("contract_variation")
+}
+
+model ContractCertificate {
+  id              String            @id @default(uuid())
+  companyId       String
+  contractId      String
+  projectId       String?
+  number          String
+  periodStart     DateTime          @db.Date
+  periodEnd       DateTime          @db.Date
+  grossAmount     Decimal           @db.Decimal(19, 4)
+  retentionAmount Decimal           @default(0) @db.Decimal(19, 4)
+  advanceRecovery Decimal           @default(0) @db.Decimal(19, 4)
+  netAmount       Decimal           @db.Decimal(19, 4)
+  status          CertificateStatus @default(DRAFT)
+  approvedById    String?
+  approvedAt      DateTime?
+  invoiceId       String?
+  createdById     String
+  createdAt       DateTime          @default(now())
+
+  contract Contract                @relation(fields: [contractId], references: [id])
+  company  Company                 @relation(fields: [companyId], references: [id])
+  lines    ContractCertificateLine[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@map("contract_certificate")
+}
+
+model ContractCertificateLine {
+  id            String  @id @default(uuid())
+  companyId     String
+  certificateId String
+  description   String
+  quantity      Decimal? @db.Decimal(20, 6)
+  rate          Decimal? @db.Decimal(19, 4)
+  amount        Decimal @db.Decimal(19, 4)
+
+  company     Company             @relation(fields: [companyId], references: [id])
+  certificate ContractCertificate @relation(fields: [certificateId], references: [id])
+
+  @@index([certificateId])
+  @@map("contract_certificate_line")
 }
 
 // ---------- Quotations ----------
@@ -1383,6 +1512,7 @@ model Client {
   invitations   Invitation[]
   customerInvoices CustomerInvoice[]
   supplierInvoices SupplierInvoice[]
+  contracts        Contract[]
   receipts      Receipt[]
   supplierPayments SupplierPayment[]
   creditNotes   CreditNote[]
@@ -1452,6 +1582,7 @@ model Project {
   journalLines JournalLine[]
   customerInvoices CustomerInvoice[]
   supplierInvoices SupplierInvoice[]
+  contracts        Contract[]
 
   @@index([companyId])
   @@index([clientId])
