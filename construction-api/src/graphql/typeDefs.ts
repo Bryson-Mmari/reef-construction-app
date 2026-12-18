@@ -1435,6 +1435,8 @@ export const typeDefs = `#graphql
     dueDate: String
     status: InvoiceStatus!
     subtotal: String!
+    taxCodeVersionId: ID
+    taxRate: String
     taxAmount: String!
     retentionAmount: String!
     advanceRecovery: String!
@@ -1464,6 +1466,8 @@ export const typeDefs = `#graphql
     dueDate: String
     status: InvoiceStatus!
     subtotal: String!
+    taxCodeVersionId: ID
+    taxRate: String
     taxAmount: String!
     total: String!
     paidAmount: String!
@@ -1511,6 +1515,7 @@ export const typeDefs = `#graphql
     invoiceDate: String!
     dueDate: String
     taxAmount: String
+    taxCodeVersionId: ID
     retentionAmount: String
     advanceRecovery: String
     currencyId: ID
@@ -1525,6 +1530,7 @@ export const typeDefs = `#graphql
     invoiceDate: String!
     dueDate: String
     taxAmount: String
+    taxCodeVersionId: ID
     currencyId: ID
     lines: [InvoiceLineInput!]!
   }

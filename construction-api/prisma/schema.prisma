@@ -837,6 +837,8 @@ model CustomerInvoice {
   currencyId       String?
   exchangeRate     Decimal       @default(1) @db.Decimal(19, 8)
   subtotal         Decimal       @db.Decimal(19, 4)
+  taxCodeVersionId String?
+  taxRate          Decimal?      @db.Decimal(9, 4)
   taxAmount        Decimal       @default(0) @db.Decimal(19, 4)
   retentionAmount  Decimal       @default(0) @db.Decimal(19, 4)
   advanceRecovery  Decimal       @default(0) @db.Decimal(19, 4)
@@ -916,6 +918,8 @@ model SupplierInvoice {
   currencyId       String?
   exchangeRate     Decimal       @default(1) @db.Decimal(19, 8)
   subtotal         Decimal       @db.Decimal(19, 4)
+  taxCodeVersionId String?
+  taxRate          Decimal?      @db.Decimal(9, 4)
   taxAmount        Decimal       @default(0) @db.Decimal(19, 4)
   total            Decimal       @db.Decimal(19, 4)
   paidAmount       Decimal       @default(0) @db.Decimal(19, 4)

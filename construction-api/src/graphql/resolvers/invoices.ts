@@ -27,6 +27,7 @@ const invoiceBase = {
   invoiceDate: dateString,
   dueDate: dateString.optional().nullable(),
   taxAmount: moneyString.optional().nullable(),
+  taxCodeVersionId: z.string().uuid().optional().nullable(),
   currencyId: z.string().uuid().optional().nullable(),
   lines: z.array(lineInput).min(1).max(100),
 };
@@ -110,6 +111,42 @@ const legalEntityFor = async (tx: any, companyId: string) => {
   return legal;
 };
 
+// A chosen tax code wins over a typed tax amount. The rate is copied onto the
+// invoice, so a later change of the platform rate never rewrites it.
+const resolveTax = async (
+  ctx: Context,
+  subtotal: any,
+  taxCodeVersionId: string | null | undefined,
+  typedTax: string | null | undefined,
+  date: Date
+) => {
+  if (taxCodeVersionId && typedTax) {
+    throw new GraphQLError('Choose a tax code or type the tax amount, not both');
+  }
+  if (!taxCodeVersionId) {
+    return { id: null, rate: null, tax: toDecimal(typedTax ?? '0') };
+  }
+  const version = await ctx.prisma.taxCodeVersion.findUnique({
+    where: { id: taxCodeVersionId },
+    include: { taxCode: { include: { pack: true } } },
+  });
+  if (!version) throw new GraphQLError('Tax code not found');
+  if (version.taxCode.pack.reviewStatus !== 'PUBLISHED') {
+    throw new GraphQLError('This tax code is not published');
+  }
+  if (
+    version.effectiveFrom > date ||
+    (version.effectiveTo && version.effectiveTo < date)
+  ) {
+    throw new GraphQLError('This tax code is not valid on the invoice date');
+  }
+  return {
+    id: version.id,
+    rate: version.rate,
+    tax: subtotal.mul(version.rate).div(100).toDecimalPlaces(4),
+  };
+};
+
 const baseCurrency = (tx: any, companyId: string, currencyId?: string | null) =>
   currencyId
     ? tx.currency.findFirst({ where: { id: currencyId, companyId } })
@@ -188,14 +225,20 @@ export const invoiceResolvers = {
       if (accounts !== accountIds.length) throw new GraphQLError('An account is missing or inactive');
 
       const subtotal = sumLines(data.lines);
-      const tax = toDecimal(data.taxAmount ?? '0');
+      const date = new Date(data.invoiceDate);
+      const tax = await resolveTax(
+        ctx,
+        subtotal,
+        data.taxCodeVersionId,
+        data.taxAmount,
+        date
+      );
       const retention = toDecimal(data.retentionAmount ?? '0');
       const advance = toDecimal(data.advanceRecovery ?? '0');
-      if (retention.add(advance).gt(subtotal.add(tax))) {
+      if (retention.add(advance).gt(subtotal.add(tax.tax))) {
         throw new GraphQLError('Retention and advance are more than the invoice');
       }
-      const total = subtotal.add(tax).sub(retention).sub(advance);
-      const date = new Date(data.invoiceDate);
+      const total = subtotal.add(tax.tax).sub(retention).sub(advance);
 
       return withTx(ctx, async (tx) => {
         const legal = await legalEntityFor(tx, user.companyId);
@@ -213,7 +256,9 @@ export const invoiceResolvers = {
             dueDate: data.dueDate ? new Date(data.dueDate) : null,
             currencyId: currency?.id ?? null,
             subtotal,
-            taxAmount: tax,
+            taxCodeVersionId: tax.id,
+            taxRate: tax.rate,
+            taxAmount: tax.tax,
             retentionAmount: retention,
             advanceRecovery: advance,
             total,
@@ -417,9 +462,15 @@ export const invoiceResolvers = {
       if (accounts !== accountIds.length) throw new GraphQLError('An account is missing or inactive');
 
       const subtotal = sumLines(data.lines);
-      const tax = toDecimal(data.taxAmount ?? '0');
-      const total = subtotal.add(tax);
       const date = new Date(data.invoiceDate);
+      const tax = await resolveTax(
+        ctx,
+        subtotal,
+        data.taxCodeVersionId,
+        data.taxAmount,
+        date
+      );
+      const total = subtotal.add(tax.tax);
 
       return withTx(ctx, async (tx) => {
         const legal = await legalEntityFor(tx, user.companyId);
@@ -438,7 +489,9 @@ export const invoiceResolvers = {
             dueDate: data.dueDate ? new Date(data.dueDate) : null,
             currencyId: currency?.id ?? null,
             subtotal,
-            taxAmount: tax,
+            taxCodeVersionId: tax.id,
+            taxRate: tax.rate,
+            taxAmount: tax.tax,
             total,
             createdById: user.userId,
             lines: {
@@ -606,6 +659,7 @@ export const invoiceResolvers = {
     createdAt: (i: any) => i.createdAt.toISOString(),
     subtotal: (i: any) => i.subtotal.toString(),
     taxAmount: (i: any) => i.taxAmount.toString(),
+    taxRate: (i: any) => (i.taxRate ? i.taxRate.toString() : null),
     retentionAmount: (i: any) => i.retentionAmount.toString(),
     advanceRecovery: (i: any) => i.advanceRecovery.toString(),
     total: (i: any) => i.total.toString(),
@@ -632,6 +686,7 @@ export const invoiceResolvers = {
     createdAt: (i: any) => i.createdAt.toISOString(),
     subtotal: (i: any) => i.subtotal.toString(),
     taxAmount: (i: any) => i.taxAmount.toString(),
+    taxRate: (i: any) => (i.taxRate ? i.taxRate.toString() : null),
     total: (i: any) => i.total.toString(),
     paidAmount: (i: any) => i.paidAmount.toString(),
     supplier: (i: any, _: unknown, ctx: Context) =>

@@ -38,6 +38,9 @@ const load = async () => {
   }
 };
 onMounted(load);
+onMounted(() => loadTaxCodes(cust.invoiceDate));
+watch(() => cust.invoiceDate, loadTaxCodes);
+watch(() => supp.invoiceDate, loadTaxCodes);
 
 const run = async (fn: () => Promise<unknown>, message: string) => {
   error.value = '';
@@ -51,6 +54,23 @@ const run = async (fn: () => Promise<unknown>, message: string) => {
   }
 };
 
+const taxCodes = ref<any[]>([]);
+const loadTaxCodes = async (d: string) => {
+  try {
+    taxCodes.value = (
+      await request(
+        `query($d: String!) {
+          applicableTaxCodes(jurisdiction: "TZ-MAINLAND", onDate: $d) { id code name rate }
+        }`,
+        { d }
+      )
+    ).applicableTaxCodes;
+  } catch {
+    taxCodes.value = [];
+  }
+};
+const rateOf = (id: string) => Number(taxCodes.value.find((c) => c.id === id)?.rate ?? 0);
+
 const newLine = () => ({ accountId: '', description: '', quantity: '1', unitPrice: '' });
 const lineTotal = (l: any) => (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0);
 
@@ -60,13 +80,19 @@ const cust = reactive({
   projectId: '',
   invoiceDate: new Date().toISOString().slice(0, 10),
   taxAmount: '',
+  taxCodeVersionId: '',
   retentionAmount: '',
   advanceRecovery: '',
   lines: [newLine()],
 });
 const custSubtotal = computed(() => cust.lines.reduce((s, l) => s + lineTotal(l), 0));
+const custTax = computed(() =>
+  cust.taxCodeVersionId
+    ? (custSubtotal.value * rateOf(cust.taxCodeVersionId)) / 100
+    : Number(cust.taxAmount) || 0
+);
 const custTotal = computed(
-  () => custSubtotal.value + (Number(cust.taxAmount) || 0) - (Number(cust.retentionAmount) || 0) - (Number(cust.advanceRecovery) || 0)
+  () => custSubtotal.value + custTax.value - (Number(cust.retentionAmount) || 0) - (Number(cust.advanceRecovery) || 0)
 );
 const createCustomer = () =>
   run(
@@ -78,7 +104,8 @@ const createCustomer = () =>
             clientId: cust.clientId,
             projectId: cust.projectId || null,
             invoiceDate: cust.invoiceDate,
-            taxAmount: cust.taxAmount || null,
+            taxAmount: cust.taxCodeVersionId ? null : cust.taxAmount || null,
+            taxCodeVersionId: cust.taxCodeVersionId || null,
             retentionAmount: cust.retentionAmount || null,
             advanceRecovery: cust.advanceRecovery || null,
             lines: cust.lines.map((l) => ({ ...l, quantity: String(l.quantity), unitPrice: String(l.unitPrice) })),
@@ -88,7 +115,7 @@ const createCustomer = () =>
     'Invoice saved as a draft.'
   ).then(() => {
     Object.assign(cust, {
-      clientId: '', projectId: '', taxAmount: '', retentionAmount: '', advanceRecovery: '', lines: [newLine()],
+      clientId: '', projectId: '', taxAmount: '', taxCodeVersionId: '', retentionAmount: '', advanceRecovery: '', lines: [newLine()],
     });
   });
 
@@ -99,6 +126,7 @@ const supp = reactive({
   number: '',
   invoiceDate: new Date().toISOString().slice(0, 10),
   taxAmount: '',
+  taxCodeVersionId: '',
   lines: [newLine()],
 });
 const suppSubtotal = computed(() => supp.lines.reduce((s, l) => s + lineTotal(l), 0));
@@ -113,14 +141,15 @@ const createSupplier = () =>
             projectId: supp.projectId || null,
             number: supp.number,
             invoiceDate: supp.invoiceDate,
-            taxAmount: supp.taxAmount || null,
+            taxAmount: supp.taxCodeVersionId ? null : supp.taxAmount || null,
+            taxCodeVersionId: supp.taxCodeVersionId || null,
             lines: supp.lines.map((l) => ({ ...l, quantity: String(l.quantity), unitPrice: String(l.unitPrice) })),
           },
         }
       ),
     'Bill saved as a draft.'
   ).then(() => {
-    Object.assign(supp, { supplierId: '', projectId: '', number: '', taxAmount: '', lines: [newLine()] });
+    Object.assign(supp, { supplierId: '', projectId: '', number: '', taxAmount: '', taxCodeVersionId: '', lines: [newLine()] });
   });
 
 // ---------- Post / receive / pay ----------
@@ -266,8 +295,15 @@ const saveMoney = async () => {
             <button type="button" class="btn-ghost" @click="cust.lines.push(newLine())">Add line</button>
           </div>
 
-          <div class="grid gap-3 sm:grid-cols-4">
-            <div><label class="label">Tax</label><input v-model="cust.taxAmount" class="input" inputmode="decimal" /></div>
+          <div class="grid gap-3 sm:grid-cols-5">
+            <div>
+              <label class="label">Tax code</label>
+              <select v-model="cust.taxCodeVersionId" class="input">
+                <option value="">No code (type the tax)</option>
+                <option v-for="t in taxCodes" :key="t.id" :value="t.id">{{ t.code }} {{ t.rate }}%</option>
+              </select>
+            </div>
+            <div><label class="label">Tax</label><input v-model="cust.taxAmount" class="input" inputmode="decimal" :disabled="!!cust.taxCodeVersionId" /></div>
             <div><label class="label">Retention</label><input v-model="cust.retentionAmount" class="input" inputmode="decimal" /></div>
             <div><label class="label">Advance recovery</label><input v-model="cust.advanceRecovery" class="input" inputmode="decimal" /></div>
             <div class="text-right text-sm">
@@ -326,7 +362,14 @@ const saveMoney = async () => {
             </div>
             <div><label class="label">Supplier invoice no.</label><input v-model="supp.number" class="input" required /></div>
             <div><label class="label">Invoice date</label><input v-model="supp.invoiceDate" class="input" type="date" required /></div>
-            <div><label class="label">Tax</label><input v-model="supp.taxAmount" class="input" inputmode="decimal" /></div>
+            <div>
+              <label class="label">Tax code</label>
+              <select v-model="supp.taxCodeVersionId" class="input">
+                <option value="">No code (type the tax)</option>
+                <option v-for="t in taxCodes" :key="t.id" :value="t.id">{{ t.code }} {{ t.rate }}%</option>
+              </select>
+            </div>
+            <div><label class="label">Tax</label><input v-model="supp.taxAmount" class="input" inputmode="decimal" :disabled="!!supp.taxCodeVersionId" /></div>
             <div class="text-right text-sm">
               <p class="text-xs text-gray-500">Subtotal</p>
               <p class="font-semibold">{{ money(suppSubtotal) }}</p>

@@ -255,3 +255,108 @@ describe('supplier invoices and payments', () => {
     expect(row.status).toBe('PAID');
   });
 });
+
+describe('tax snapshot', () => {
+  let versionId = '';
+  let draftPackVersionId = '';
+
+  it('computes tax from a published code', async () => {
+    const pack = await prisma.taxRulePack.create({
+      data: {
+        jurisdiction: 'TZ-MAINLAND',
+        code: 'VAT',
+        name: 'VAT test pack',
+        effectiveFrom: new Date('2026-01-01'),
+        reviewStatus: 'PUBLISHED',
+      },
+    });
+    const code = await prisma.taxCode.create({
+      data: { packId: pack.id, code: 'VAT-STD', name: 'Standard VAT', category: 'VAT_OUTPUT' },
+    });
+    const version = await prisma.taxCodeVersion.create({
+      data: { taxCodeId: code.id, rate: toDecimal('18'), effectiveFrom: new Date('2026-01-01') },
+    });
+    versionId = version.id;
+
+    const draftPack = await prisma.taxRulePack.create({
+      data: {
+        jurisdiction: 'TZ-MAINLAND',
+        code: 'VAT-DRAFT',
+        name: 'Draft pack',
+        effectiveFrom: new Date('2026-01-01'),
+      },
+    });
+    const draftCode = await prisma.taxCode.create({
+      data: { packId: draftPack.id, code: 'VAT-DRAFT', name: 'Draft VAT', category: 'VAT_OUTPUT' },
+    });
+    const draftVersion = await prisma.taxCodeVersion.create({
+      data: { taxCodeId: draftCode.id, rate: toDecimal('20'), effectiveFrom: new Date('2026-01-01') },
+    });
+    draftPackVersionId = draftVersion.id;
+
+    const res = await gql(
+      `mutation($input: CustomerInvoiceInput!) {
+        createCustomerInvoice(input: $input) { id taxAmount taxRate taxCodeVersionId }
+      }`,
+      {
+        input: {
+          clientId: ctx.client.id,
+          invoiceDate: '2027-02-10',
+          taxCodeVersionId: versionId,
+          lines: [
+            { accountId: accounts['4000'], description: 'Work', quantity: '1', unitPrice: '1000' },
+          ],
+        },
+      },
+      ctx.owner
+    );
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.createCustomerInvoice.taxAmount).toBe('180');
+    expect(res.data!.createCustomerInvoice.taxRate).toBe('18');
+    expect(res.data!.createCustomerInvoice.taxCodeVersionId).toBe(versionId);
+  });
+
+  it('keeps the snapshot when the platform rate changes later', async () => {
+    const code = await prisma.taxCode.findFirstOrThrow({ where: { code: 'VAT-STD' } });
+    await prisma.taxCodeVersion.create({
+      data: { taxCodeId: code.id, rate: toDecimal('20'), effectiveFrom: new Date('2027-06-01') },
+    });
+
+    const inv = await prisma.customerInvoice.findFirstOrThrow({
+      where: { companyId: ctx.company.id, taxCodeVersionId: versionId },
+    });
+    expect(inv.taxAmount.toString()).toBe('180');
+    expect(inv.taxRate!.toString()).toBe('18');
+  });
+
+  it('refuses both a code and a typed amount, and an unpublished pack', async () => {
+    const both = await gql(
+      `mutation($input: CustomerInvoiceInput!) { createCustomerInvoice(input: $input) { id } }`,
+      {
+        input: {
+          clientId: ctx.client.id,
+          invoiceDate: '2027-02-10',
+          taxCodeVersionId: versionId,
+          taxAmount: '50',
+          lines: [{ accountId: accounts['4000'], description: 'x', quantity: '1', unitPrice: '10' }],
+        },
+      },
+      ctx.owner
+    );
+    expect(both.errors).toBeDefined();
+
+    const unpublished = await gql(
+      `mutation($input: CustomerInvoiceInput!) { createCustomerInvoice(input: $input) { id } }`,
+      {
+        input: {
+          clientId: ctx.client.id,
+          invoiceDate: '2027-02-10',
+          taxCodeVersionId: draftPackVersionId,
+          lines: [{ accountId: accounts['4000'], description: 'x', quantity: '1', unitPrice: '10' }],
+        },
+      },
+      ctx.owner
+    );
+    expect(unpublished.errors).toBeDefined();
+  });
+});
