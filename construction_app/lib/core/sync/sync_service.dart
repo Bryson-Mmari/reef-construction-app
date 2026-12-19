@@ -64,6 +64,8 @@ class SyncService {
           await api.query(reportIncidentMutation, {'input': vars});
         } else if (entry.operation == 'RECORD_ATTENDANCE') {
           await api.query(recordAttendanceMutation, {'input': vars});
+        } else if (entry.operation == 'PERFORM_INSPECTION') {
+          await api.query(performInspectionMutation, {'input': vars});
         }
         await outbox.done(entry.id);
         sent++;

@@ -69,5 +69,9 @@
   "attendance": "Attendance",
   "hoursLabel": "Hours",
   "overtimeLabel": "Overtime hours",
-  "noEmployeeRecord": "No employee record is linked to your login."
+  "noEmployeeRecord": "No employee record is linked to your login.",
+  "inspections": "Inspections",
+  "performInspection": "Perform inspection",
+  "passLabel": "Pass",
+  "failLabel": "Fail"
 }

@@ -69,5 +69,9 @@
   "attendance": "Mahudhurio",
   "hoursLabel": "Saa",
   "overtimeLabel": "Saa za ziada",
-  "noEmployeeRecord": "Hakuna rekodi ya mfanyakazi iliyounganishwa na akaunti yako."
+  "noEmployeeRecord": "Hakuna rekodi ya mfanyakazi iliyounganishwa na akaunti yako.",
+  "inspections": "Ukaguzi",
+  "performInspection": "Fanya ukaguzi",
+  "passLabel": "Pita",
+  "failLabel": "Shindwa"
 }

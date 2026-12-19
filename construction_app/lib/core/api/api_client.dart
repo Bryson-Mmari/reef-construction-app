@@ -72,6 +72,11 @@ mutation(\$input: AttendanceInput!) {
   recordAttendance(input: \$input) { id hours }
 }''';
 
+const performInspectionMutation = '''
+mutation(\$input: PerformInspectionInput!) {
+  performInspection(input: \$input) { id status }
+}''';
+
 class ApiClient {
   ApiClient({required this.url, required this.store});
 

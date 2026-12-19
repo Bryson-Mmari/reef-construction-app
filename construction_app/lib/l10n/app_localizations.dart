@@ -514,6 +514,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No employee record is linked to your login.'**
   String get noEmployeeRecord;
+
+  /// No description provided for @inspections.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspections'**
+  String get inspections;
+
+  /// No description provided for @performInspection.
+  ///
+  /// In en, this message translates to:
+  /// **'Perform inspection'**
+  String get performInspection;
+
+  /// No description provided for @passLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get passLabel;
+
+  /// No description provided for @failLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fail'**
+  String get failLabel;
 }
 
 class _AppLocalizationsDelegate

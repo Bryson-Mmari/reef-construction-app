@@ -12,6 +12,8 @@ import '../features/reports/report_form_screen.dart';
 import '../features/reports/daily_report_form_screen.dart';
 import '../features/reports/incident_form_screen.dart';
 import '../features/attendance/attendance_screen.dart';
+import '../features/inspections/inspections_screen.dart';
+import '../features/inspections/inspection_perform_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Listenable that the router watches when the session changes.
@@ -53,6 +55,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             ProjectDetailScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(path: '/attendance', builder: (_, _) => const AttendanceScreen()),
+      GoRoute(path: '/inspections', builder: (_, _) => const InspectionsScreen()),
+      GoRoute(
+        path: '/inspection',
+        builder: (_, state) => InspectionPerformScreen(
+          inspection: (state.extra as Map<String, dynamic>?) ?? const {},
+        ),
+      ),
       GoRoute(
         path: '/incident/:projectId',
         builder: (_, state) => IncidentFormScreen(

@@ -222,4 +222,16 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get noEmployeeRecord =>
       'Hakuna rekodi ya mfanyakazi iliyounganishwa na akaunti yako.';
+
+  @override
+  String get inspections => 'Ukaguzi';
+
+  @override
+  String get performInspection => 'Fanya ukaguzi';
+
+  @override
+  String get passLabel => 'Pita';
+
+  @override
+  String get failLabel => 'Shindwa';
 }

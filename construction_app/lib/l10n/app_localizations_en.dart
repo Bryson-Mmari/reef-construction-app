@@ -221,4 +221,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noEmployeeRecord => 'No employee record is linked to your login.';
+
+  @override
+  String get inspections => 'Inspections';
+
+  @override
+  String get performInspection => 'Perform inspection';
+
+  @override
+  String get passLabel => 'Pass';
+
+  @override
+  String get failLabel => 'Fail';
 }
