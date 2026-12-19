@@ -317,6 +317,7 @@ export type BoqItem = {
   amount: Scalars['String']['output'];
   certifiedQty: Scalars['String']['output'];
   code: Scalars['String']['output'];
+  consumedQty: Scalars['String']['output'];
   costCode?: Maybe<Scalars['String']['output']>;
   description: Scalars['String']['output'];
   id: Scalars['ID']['output'];
@@ -325,6 +326,7 @@ export type BoqItem = {
   rate: Scalars['String']['output'];
   section?: Maybe<BoqSection>;
   uom: Scalars['String']['output'];
+  wastedQty: Scalars['String']['output'];
 };
 
 export type BoqItemInput = {
@@ -344,6 +346,25 @@ export type BoqItemUpdateInput = {
   quantity?: InputMaybe<Scalars['String']['input']>;
   rate?: InputMaybe<Scalars['String']['input']>;
   sectionId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type BoqMaterialVariance = {
+  __typename?: 'BoqMaterialVariance';
+  rows: Array<BoqMaterialVarianceRow>;
+  totalIssuedValue: Scalars['String']['output'];
+  totalVarianceValue: Scalars['String']['output'];
+};
+
+export type BoqMaterialVarianceRow = {
+  __typename?: 'BoqMaterialVarianceRow';
+  boqItem: BoqItem;
+  boqQty: Scalars['String']['output'];
+  consumed: Scalars['String']['output'];
+  issuedValue: Scalars['String']['output'];
+  rate: Scalars['String']['output'];
+  varianceQty: Scalars['String']['output'];
+  varianceValue: Scalars['String']['output'];
+  wasted: Scalars['String']['output'];
 };
 
 export type BoqSection = {
@@ -1310,6 +1331,7 @@ export type IssueStockInput = {
   quantity: Scalars['String']['input'];
   reference?: InputMaybe<Scalars['String']['input']>;
   warehouseId: Scalars['ID']['input'];
+  wastageQty?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type JoinWithCodeInput = {
@@ -2866,6 +2888,7 @@ export type Query = {
   bankAccounts: Array<BankAccount>;
   bankStatementLines: Array<BankStatementLine>;
   boq?: Maybe<Boq>;
+  boqMaterialVariance: BoqMaterialVariance;
   boqs: Array<Boq>;
   branches: Array<Branch>;
   budgetChanges: Array<BudgetChange>;
@@ -3021,6 +3044,11 @@ export type QueryBankStatementLinesArgs = {
 
 export type QueryBoqArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryBoqMaterialVarianceArgs = {
+  projectId: Scalars['ID']['input'];
 };
 
 
@@ -3721,6 +3749,7 @@ export type StockMovement = {
   unitCost: Scalars['String']['output'];
   value: Scalars['String']['output'];
   warehouse: Warehouse;
+  wastageQty: Scalars['String']['output'];
 };
 
 export enum StockMovementType {
@@ -4178,6 +4207,8 @@ export type ResolversTypes = ResolversObject<{
   BoqItem: ResolverTypeWrapper<BoqItem>;
   BoqItemInput: BoqItemInput;
   BoqItemUpdateInput: BoqItemUpdateInput;
+  BoqMaterialVariance: ResolverTypeWrapper<BoqMaterialVariance>;
+  BoqMaterialVarianceRow: ResolverTypeWrapper<BoqMaterialVarianceRow>;
   BoqSection: ResolverTypeWrapper<BoqSection>;
   BoqSectionInput: BoqSectionInput;
   BoqStatus: BoqStatus;
@@ -4432,6 +4463,8 @@ export type ResolversParentTypes = ResolversObject<{
   BoqItem: BoqItem;
   BoqItemInput: BoqItemInput;
   BoqItemUpdateInput: BoqItemUpdateInput;
+  BoqMaterialVariance: BoqMaterialVariance;
+  BoqMaterialVarianceRow: BoqMaterialVarianceRow;
   BoqSection: BoqSection;
   BoqSectionInput: BoqSectionInput;
   Branch: Branch;
@@ -4797,6 +4830,7 @@ export type BoqItemResolvers<ContextType = Context, ParentType extends Resolvers
   amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   certifiedQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  consumedQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   costCode?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
@@ -4805,6 +4839,24 @@ export type BoqItemResolvers<ContextType = Context, ParentType extends Resolvers
   rate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   section?: Resolver<Maybe<ResolversTypes['BoqSection']>, ParentType, ContextType>;
   uom?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  wastedQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type BoqMaterialVarianceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BoqMaterialVariance'] = ResolversParentTypes['BoqMaterialVariance']> = ResolversObject<{
+  rows?: Resolver<Array<ResolversTypes['BoqMaterialVarianceRow']>, ParentType, ContextType>;
+  totalIssuedValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  totalVarianceValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type BoqMaterialVarianceRowResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BoqMaterialVarianceRow'] = ResolversParentTypes['BoqMaterialVarianceRow']> = ResolversObject<{
+  boqItem?: Resolver<ResolversTypes['BoqItem'], ParentType, ContextType>;
+  boqQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  consumed?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  issuedValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  rate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  varianceQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  varianceValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  wasted?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type BoqSectionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['BoqSection'] = ResolversParentTypes['BoqSection']> = ResolversObject<{
@@ -5760,6 +5812,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   bankAccounts?: Resolver<Array<ResolversTypes['BankAccount']>, ParentType, ContextType>;
   bankStatementLines?: Resolver<Array<ResolversTypes['BankStatementLine']>, ParentType, ContextType, RequireFields<QueryBankStatementLinesArgs, 'accountId'>>;
   boq?: Resolver<Maybe<ResolversTypes['Boq']>, ParentType, ContextType, RequireFields<QueryBoqArgs, 'id'>>;
+  boqMaterialVariance?: Resolver<ResolversTypes['BoqMaterialVariance'], ParentType, ContextType, RequireFields<QueryBoqMaterialVarianceArgs, 'projectId'>>;
   boqs?: Resolver<Array<ResolversTypes['Boq']>, ParentType, ContextType, RequireFields<QueryBoqsArgs, 'projectId'>>;
   branches?: Resolver<Array<ResolversTypes['Branch']>, ParentType, ContextType, Partial<QueryBranchesArgs>>;
   budgetChanges?: Resolver<Array<ResolversTypes['BudgetChange']>, ParentType, ContextType, RequireFields<QueryBudgetChangesArgs, 'projectId'>>;
@@ -5949,6 +6002,7 @@ export type StockMovementResolvers<ContextType = Context, ParentType extends Res
   unitCost?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   value?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   warehouse?: Resolver<ResolversTypes['Warehouse'], ParentType, ContextType>;
+  wastageQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type SuperAuthPayloadResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SuperAuthPayload'] = ResolversParentTypes['SuperAuthPayload']> = ResolversObject<{
@@ -6143,6 +6197,8 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   BankStatementLine?: BankStatementLineResolvers<ContextType>;
   Boq?: BoqResolvers<ContextType>;
   BoqItem?: BoqItemResolvers<ContextType>;
+  BoqMaterialVariance?: BoqMaterialVarianceResolvers<ContextType>;
+  BoqMaterialVarianceRow?: BoqMaterialVarianceRowResolvers<ContextType>;
   BoqSection?: BoqSectionResolvers<ContextType>;
   Branch?: BranchResolvers<ContextType>;
   BudgetChange?: BudgetChangeResolvers<ContextType>;

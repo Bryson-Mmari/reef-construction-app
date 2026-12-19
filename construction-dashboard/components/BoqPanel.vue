@@ -7,6 +7,13 @@ const auth = useAuthStore();
 const canManage = computed(() => auth.canManage);
 
 const LOAD = `query($id: ID!) {
+  boqMaterialVariance(projectId: $id) {
+    totalVarianceValue totalIssuedValue
+    rows {
+      boqItem { code description uom }
+      boqQty consumed wasted varianceQty rate varianceValue issuedValue
+    }
+  }
   boqs(projectId: $id) {
     id version status total approvedAt createdAt
     sections { id code title parent { id } }
@@ -22,7 +29,9 @@ const selectedId = ref('');
 
 const load = async () => {
   try {
-    rows.value = (await request(LOAD, { id: props.projectId })).boqs;
+    const res: any = await request(LOAD, { id: props.projectId });
+    rows.value = res.boqs;
+    material.value = res.boqMaterialVariance;
     if (!selectedId.value && rows.value.length) selectedId.value = rows.value[0].id;
     error.value = '';
   } catch (e: any) {
@@ -34,6 +43,12 @@ const load = async () => {
 onMounted(load);
 
 const selected = computed(() => rows.value.find((b) => b.id === selectedId.value) ?? null);
+
+// The variance query is not tied to the selected BOQ version.
+const material = ref<any>(null);
+const rowsMaterial = computed(
+  () => material.value ?? { rows: [], totalIssuedValue: '0', totalVarianceValue: '0' }
+);
 const isDraft = computed(() => selected.value?.status === 'DRAFT');
 
 const run = async (fn: () => Promise<unknown>, message: string) => {
@@ -156,6 +171,35 @@ const sectionName = (id: string | null) => selected.value?.sections.find((s: any
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <div class="card overflow-x-auto">
+          <h2 class="mb-1 font-semibold">Material usage against the BOQ</h2>
+          <p class="mb-3 text-xs text-gray-500">
+            Issued value {{ money(rowsMaterial.totalIssuedValue) }} ·
+            variance {{ money(rowsMaterial.totalVarianceValue) }}
+            (positive means more consumed and wasted than the BOQ allows)
+          </p>
+          <table v-if="rowsMaterial.rows.length" class="min-w-full text-sm">
+            <thead class="text-left text-xs uppercase text-gray-500">
+              <tr><th class="py-2">Item</th><th class="py-2 text-right">BOQ qty</th><th class="py-2 text-right">Consumed</th><th class="py-2 text-right">Wasted</th><th class="py-2 text-right">Variance qty</th><th class="py-2 text-right">Rate</th><th class="py-2 text-right">Variance value</th><th class="py-2 text-right">Issued value</th></tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <tr v-for="r in rowsMaterial.rows" :key="r.boqItem.code">
+                <td class="py-2">{{ r.boqItem.code }} {{ r.boqItem.description }}</td>
+                <td class="py-2 text-right">{{ Number(r.boqQty).toLocaleString() }} {{ r.boqItem.uom }}</td>
+                <td class="py-2 text-right">{{ Number(r.consumed).toLocaleString() }}</td>
+                <td class="py-2 text-right">{{ Number(r.wasted).toLocaleString() }}</td>
+                <td class="py-2 text-right" :class="Number(r.varianceQty) > 0 ? 'text-danger' : 'text-success'">
+                  {{ Number(r.varianceQty).toLocaleString() }}
+                </td>
+                <td class="py-2 text-right">{{ money(r.rate) }}</td>
+                <td class="py-2 text-right font-medium">{{ money(r.varianceValue) }}</td>
+                <td class="py-2 text-right">{{ money(r.issuedValue) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else class="text-sm text-gray-500">No BOQ items to compare yet.</p>
         </div>
 
         <template v-if="isDraft && canManage">

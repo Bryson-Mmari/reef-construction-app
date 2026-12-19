@@ -80,10 +80,36 @@ const mv = reactive({
   warehouseId: '',
   toWarehouseId: '',
   itemId: '',
+  projectId: '',
+  boqItemId: '',
   quantity: '',
+  wastageQty: '',
   unitCost: '',
   reason: '',
 });
+
+// BOQ items of the chosen project, for material consumption tracking.
+const boqItems = ref<any[]>([]);
+watch(
+  () => mv.projectId,
+  async (id) => {
+    mv.boqItemId = '';
+    boqItems.value = [];
+    if (!id) return;
+    try {
+      const boqs: any[] = (
+        await request(
+          `query($id: ID!) { boqs(projectId: $id) { id version status items { id code description } } }`,
+          { id }
+        )
+      ).boqs;
+      const chosen = boqs.find((b) => b.status === 'APPROVED') ?? boqs[0];
+      boqItems.value = chosen?.items ?? [];
+    } catch {
+      boqItems.value = [];
+    }
+  }
+);
 const record = () =>
   run(
     () => {
@@ -96,7 +122,16 @@ const record = () =>
       if (mode.value === 'issue') {
         return request(
           `mutation($input: IssueStockInput!) { issueStock(input: $input) { id } }`,
-          { input: { warehouseId: mv.warehouseId, itemId: mv.itemId, quantity: mv.quantity } }
+          {
+            input: {
+              warehouseId: mv.warehouseId,
+              itemId: mv.itemId,
+              quantity: mv.quantity,
+              wastageQty: mv.wastageQty || null,
+              projectId: mv.projectId || null,
+              boqItemId: mv.boqItemId || null,
+            },
+          }
         );
       }
       if (mode.value === 'transfer') {
@@ -111,7 +146,9 @@ const record = () =>
       );
     },
     'Movement recorded.'
-  ).then(() => Object.assign(mv, { quantity: '', unitCost: '', reason: '' }));
+  ).then(() =>
+    Object.assign(mv, { quantity: '', wastageQty: '', unitCost: '', reason: '' })
+  );
 </script>
 
 <template>
@@ -271,6 +308,26 @@ const record = () =>
               <label class="label">{{ mode === 'adjust' ? 'Quantity change (+/-)' : 'Quantity' }}</label>
               <input v-model="mv.quantity" class="input" inputmode="decimal" required />
             </div>
+            <template v-if="mode === 'issue'">
+              <div>
+                <label class="label">Project</label>
+                <select v-model="mv.projectId" class="input">
+                  <option value="">None</option>
+                  <option v-for="p in data.projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">BOQ item</label>
+                <select v-model="mv.boqItemId" class="input" :disabled="!mv.projectId">
+                  <option value="">None</option>
+                  <option v-for="b in boqItems" :key="b.id" :value="b.id">{{ b.code }} {{ b.description }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">Wastage quantity</label>
+                <input v-model="mv.wastageQty" class="input" inputmode="decimal" />
+              </div>
+            </template>
             <div v-if="mode === 'receive' || mode === 'adjust'">
               <label class="label">Unit cost {{ mode === 'adjust' ? '(optional)' : '' }}</label>
               <input v-model="mv.unitCost" class="input" inputmode="decimal" :required="mode === 'receive'" />

@@ -2289,6 +2289,8 @@ export const typeDefs = `#graphql
     amount: String!
     measuredQty: String!
     certifiedQty: String!
+    consumedQty: String!
+    wastedQty: String!
     costCode: String
     section: BoqSection
   }
@@ -2333,9 +2335,27 @@ export const typeDefs = `#graphql
     costCode: String
   }
 
+  type BoqMaterialVarianceRow {
+    boqItem: BoqItem!
+    boqQty: String!
+    consumed: String!
+    wasted: String!
+    varianceQty: String!
+    rate: String!
+    varianceValue: String!
+    issuedValue: String!
+  }
+
+  type BoqMaterialVariance {
+    rows: [BoqMaterialVarianceRow!]!
+    totalVarianceValue: String!
+    totalIssuedValue: String!
+  }
+
   extend type Query {
     boqs(projectId: ID!): [Boq!]!
     boq(id: ID!): Boq
+    boqMaterialVariance(projectId: ID!): BoqMaterialVariance!
   }
 
   extend type Mutation {
@@ -2504,6 +2524,7 @@ export const typeDefs = `#graphql
     quantity: String!
     unitCost: String!
     value: String!
+    wastageQty: String!
     occurredAt: String!
     reference: String
     note: String
@@ -2557,6 +2578,7 @@ export const typeDefs = `#graphql
     warehouseId: ID!
     itemId: ID!
     quantity: String!
+    wastageQty: String
     projectId: ID
     boqItemId: ID
     costCodeId: ID

@@ -92,6 +92,70 @@ export const boqResolvers = {
       const { id } = parseInput(idInput, args);
       return (await loadBoq(ctx, id)).boq;
     },
+
+    // BOQ quantity vs what the site consumed (and wasted) from stock issues.
+    boqMaterialVariance: async (_: unknown, args: any, ctx: Context) => {
+      reader(ctx);
+      const { projectId } = parseInput(projectInput, args);
+      const project = await loadProject(ctx, projectId);
+
+      const approved = await ctx.prisma.boq.findFirst({
+        where: { projectId: project.id, status: 'APPROVED' },
+      });
+      const boq =
+        approved ??
+        (await ctx.prisma.boq.findFirst({
+          where: { projectId: project.id },
+          orderBy: { version: 'desc' },
+        }));
+      if (!boq) {
+        return { rows: [], totalVarianceValue: '0', totalIssuedValue: '0' };
+      }
+
+      const items = await ctx.prisma.boqItem.findMany({
+        where: { boqId: boq.id },
+        orderBy: { code: 'asc' },
+        take: 500,
+      });
+      const sums = await ctx.prisma.stockMovement.groupBy({
+        by: ['boqItemId'],
+        where: {
+          companyId: project.companyId,
+          projectId: project.id,
+          boqItemId: { not: null },
+        },
+        _sum: { value: true },
+      });
+      const issued = new Map(
+        sums.map((x) => [x.boqItemId, (x._sum.value ?? toDecimal(0)).abs()])
+      );
+
+      let totalVariance = toDecimal(0);
+      let totalIssued = toDecimal(0);
+      const rows = items.map((i) => {
+        const varianceQty = i.consumedQty.add(i.wastedQty).sub(i.quantity);
+        const varianceValue = varianceQty.mul(i.rate);
+        const issuedValue = issued.get(i.id) ?? toDecimal(0);
+        totalVariance = totalVariance.add(varianceValue);
+        totalIssued = totalIssued.add(issuedValue);
+        return {
+          boqItem: i,
+          boqQty: i.quantity.toString(),
+          consumed: i.consumedQty.toString(),
+          wasted: i.wastedQty.toString(),
+          varianceQty: varianceQty.toString(),
+          rate: i.rate.toString(),
+          varianceValue: varianceValue.toString(),
+          issuedValue: issuedValue.toString(),
+        };
+      });
+
+      return {
+        rows,
+        totalVarianceValue: totalVariance.toString(),
+        totalIssuedValue: totalIssued.toString(),
+      };
+    },
   },
 
   Mutation: {
@@ -284,6 +348,8 @@ export const boqResolvers = {
 
   BoqItem: {
     quantity: (i: any) => i.quantity.toString(),
+    consumedQty: (i: any) => i.consumedQty.toString(),
+    wastedQty: (i: any) => i.wastedQty.toString(),
     rate: (i: any) => i.rate.toString(),
     amount: (i: any) => i.amount.toString(),
     measuredQty: (i: any) => i.measuredQty.toString(),

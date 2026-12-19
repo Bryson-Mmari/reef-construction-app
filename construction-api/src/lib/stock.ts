@@ -37,6 +37,7 @@ export const writeMovement = async (
     sourceId?: string | null;
     transferGroupId?: string | null;
     reversalOfId?: string | null;
+    wastageQty?: Prisma.Decimal;
     createdById: string;
   }
 ) => {
@@ -66,6 +67,7 @@ export const writeMovement = async (
       quantity: opts.quantity,
       unitCost,
       value,
+      wastageQty: opts.wastageQty ?? new Prisma.Decimal(0),
       occurredAt: opts.occurredAt ?? new Date(),
       sourceType: opts.sourceType ?? null,
       sourceId: opts.sourceId ?? null,

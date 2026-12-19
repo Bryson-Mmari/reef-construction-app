@@ -721,6 +721,7 @@ model StockMovement {
   quantity        Decimal           @db.Decimal(20, 6) // signed
   unitCost        Decimal           @db.Decimal(19, 4)
   value           Decimal           @db.Decimal(19, 4) // signed
+  wastageQty      Decimal           @default(0) @db.Decimal(20, 6)
   occurredAt      DateTime          @default(now())
   sourceType      String?
   sourceId        String?
@@ -872,6 +873,8 @@ model BoqItem {
   amount       Decimal  @db.Decimal(19, 4)
   measuredQty  Decimal  @default(0) @db.Decimal(20, 6)
   certifiedQty Decimal  @default(0) @db.Decimal(20, 6)
+  consumedQty  Decimal  @default(0) @db.Decimal(20, 6)
+  wastedQty    Decimal  @default(0) @db.Decimal(20, 6)
   costCode     String?
   createdAt    DateTime @default(now())
 

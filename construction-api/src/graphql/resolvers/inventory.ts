@@ -58,6 +58,7 @@ const receiveInput = z.object({
 const issueInput = z.object({
   ...movementFields,
   quantity: moneyString,
+  wastageQty: moneyString.optional().nullable(),
 });
 
 const transferInput = z.object({
@@ -301,23 +302,52 @@ export const inventoryResolvers = {
       await checkItem(ctx, user.companyId, data.itemId);
       if (data.projectId) await loadProject(ctx, data.projectId);
 
-      return withTx(ctx, (tx) =>
-        writeMovement(tx, {
+      const qty = toDecimal(data.quantity);
+      const wastage = data.wastageQty ? toDecimal(data.wastageQty) : toDecimal(0);
+      if (wastage.gt(qty)) {
+        throw new GraphQLError('Wastage cannot be more than the quantity issued');
+      }
+      if (data.boqItemId) {
+        const boqItem = await ctx.prisma.boqItem.findFirst({
+          where: {
+            id: data.boqItemId,
+            companyId: user.companyId,
+            ...(data.projectId ? { boq: { projectId: data.projectId } } : {}),
+          },
+        });
+        if (!boqItem) throw new GraphQLError('BOQ item not found');
+      }
+
+      return withTx(ctx, async (tx) => {
+        const movement = await writeMovement(tx, {
           companyId: user.companyId,
           warehouseId: warehouse.id,
           itemId: data.itemId,
           type: 'ISSUE',
-          quantity: toDecimal(data.quantity).neg(),
+          quantity: qty.neg(),
           unitCost: null, // the current average cost
           projectId: data.projectId ?? warehouse.projectId ?? null,
           boqItemId: data.boqItemId ?? null,
           costCodeId: data.costCodeId ?? null,
           reference: data.reference ?? null,
           note: data.note ?? null,
+          wastageQty: wastage,
           occurredAt: data.occurredAt ? new Date(data.occurredAt) : undefined,
           createdById: user.userId,
-        })
-      );
+        });
+
+        // Wastage is part of the issue but not part of usable consumption.
+        if (data.boqItemId) {
+          await tx.boqItem.update({
+            where: { id: data.boqItemId },
+            data: {
+              consumedQty: { increment: qty.sub(wastage) },
+              wastedQty: { increment: wastage },
+            },
+          });
+        }
+        return movement;
+      });
     },
 
     transferStock: async (_: unknown, { input }: any, ctx: Context) => {
