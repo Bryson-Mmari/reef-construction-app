@@ -3230,4 +3230,84 @@ export const typeDefs = `#graphql
     scheduleMaintenance(input: EquipmentMaintenanceInput!): EquipmentMaintenance!
     completeMaintenance(input: CompleteMaintenanceInput!): EquipmentMaintenance!
   }
+
+  # ---------- Site daily reports ----------
+
+  enum DailyReportStatus {
+    DRAFT
+    SUBMITTED
+    APPROVED
+  }
+
+  type SiteDailyReportLine {
+    id: ID!
+    description: String!
+    quantity: String
+    uom: String
+    labourCount: Int!
+    equipmentHours: String
+    note: String
+    activity: ProjectActivity
+  }
+
+  type SiteDailyReport {
+    id: ID!
+    date: String!
+    weather: String
+    labourCount: Int!
+    plantCount: Int!
+    notes: String
+    status: DailyReportStatus!
+    approvedAt: String
+    createdAt: String!
+    project: Project!
+    lines: [SiteDailyReportLine!]!
+  }
+
+  input SiteDailyReportLineInput {
+    activityId: ID
+    description: String!
+    quantity: String
+    uom: String
+    labourCount: Int
+    equipmentHours: String
+    note: String
+  }
+
+  input SiteDailyReportInput {
+    projectId: ID!
+    date: String!
+    weather: String
+    labourCount: Int
+    plantCount: Int
+    notes: String
+    lines: [SiteDailyReportLineInput!]
+  }
+
+  input SiteDailyReportUpdateInput {
+    weather: String
+    labourCount: Int
+    plantCount: Int
+    notes: String
+    lines: [SiteDailyReportLineInput!]
+  }
+
+  extend type Query {
+    siteDailyReports(
+      projectId: ID!
+      from: String
+      to: String
+      status: DailyReportStatus
+      skip: Int
+      take: Int
+    ): [SiteDailyReport!]!
+    siteDailyReport(id: ID!): SiteDailyReport
+  }
+
+  extend type Mutation {
+    createSiteDailyReport(input: SiteDailyReportInput!): SiteDailyReport!
+    updateSiteDailyReport(id: ID!, input: SiteDailyReportUpdateInput!): SiteDailyReport!
+    submitSiteDailyReport(id: ID!): SiteDailyReport!
+    approveSiteDailyReport(id: ID!): SiteDailyReport!
+  }
 `;

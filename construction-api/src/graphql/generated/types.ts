@@ -1035,6 +1035,12 @@ export type CustomerInvoiceLine = {
   unitPrice: Scalars['String']['output'];
 };
 
+export enum DailyReportStatus {
+  Approved = 'APPROVED',
+  Draft = 'DRAFT',
+  Submitted = 'SUBMITTED'
+}
+
 export type DebitNote = {
   __typename?: 'DebitNote';
   amount: Scalars['String']['output'];
@@ -1710,6 +1716,7 @@ export type Mutation = {
   approveCertificate: ContractCertificate;
   approveContractVariation: ContractVariation;
   approveQuotation: CrmQuotation;
+  approveSiteDailyReport: SiteDailyReport;
   approveSubValuation: SubValuation;
   approveTimesheet: Timesheet;
   assignRole: IamRoleAssignment;
@@ -1757,6 +1764,7 @@ export type Mutation = {
   createQuotation: CrmQuotation;
   createRequisition: PurchaseRequisition;
   createSequence: Sequence;
+  createSiteDailyReport: SiteDailyReport;
   createStage: Stage;
   createStockItem: StockItem;
   createSubValuation: SubValuation;
@@ -1835,6 +1843,7 @@ export type Mutation = {
   submitQuotation: CrmQuotation;
   submitReport: ProgressReport;
   submitRequisition: PurchaseRequisition;
+  submitSiteDailyReport: SiteDailyReport;
   submitSubValuation: SubValuation;
   submitTimesheet: Timesheet;
   superLogin: SuperLoginStep;
@@ -1862,6 +1871,7 @@ export type Mutation = {
   updateProjectActivity: ProjectActivity;
   updateQuotationDraft: CrmQuotation;
   updateSequence: Sequence;
+  updateSiteDailyReport: SiteDailyReport;
   updateStage: Stage;
   updateTaskStatus: Task;
   updateWbsNode: ProjectWbsNode;
@@ -1979,6 +1989,11 @@ export type MutationApproveContractVariationArgs = {
 
 
 export type MutationApproveQuotationArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationApproveSiteDailyReportArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -2222,6 +2237,11 @@ export type MutationCreateRequisitionArgs = {
 
 export type MutationCreateSequenceArgs = {
   input: SequenceInput;
+};
+
+
+export type MutationCreateSiteDailyReportArgs = {
+  input: SiteDailyReportInput;
 };
 
 
@@ -2620,6 +2640,11 @@ export type MutationSubmitRequisitionArgs = {
 };
 
 
+export type MutationSubmitSiteDailyReportArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationSubmitSubValuationArgs = {
   id: Scalars['ID']['input'];
 };
@@ -2768,6 +2793,12 @@ export type MutationUpdateQuotationDraftArgs = {
 export type MutationUpdateSequenceArgs = {
   id: Scalars['ID']['input'];
   input: SequenceUpdateInput;
+};
+
+
+export type MutationUpdateSiteDailyReportArgs = {
+  id: Scalars['ID']['input'];
+  input: SiteDailyReportUpdateInput;
 };
 
 
@@ -3266,6 +3297,8 @@ export type Query = {
   reviewQueue: Array<QueueReport>;
   roleAssignments: Array<IamRoleAssignment>;
   sequences: Array<Sequence>;
+  siteDailyReport?: Maybe<SiteDailyReport>;
+  siteDailyReports: Array<SiteDailyReport>;
   stages: Array<Stage>;
   stockBalances: Array<StockBalance>;
   stockItems: Array<StockItem>;
@@ -3733,6 +3766,21 @@ export type QueryRoleAssignmentsArgs = {
 };
 
 
+export type QuerySiteDailyReportArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QuerySiteDailyReportsArgs = {
+  from?: InputMaybe<Scalars['String']['input']>;
+  projectId: Scalars['ID']['input'];
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<DailyReportStatus>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+  to?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QueryStagesArgs = {
   projectId: Scalars['ID']['input'];
 };
@@ -4020,6 +4068,61 @@ export type SequenceUpdateInput = {
 export type SetRolePermissionsInput = {
   permissions: Array<IamPermissionInput>;
   roleId: Scalars['ID']['input'];
+};
+
+export type SiteDailyReport = {
+  __typename?: 'SiteDailyReport';
+  approvedAt?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  date: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  labourCount: Scalars['Int']['output'];
+  lines: Array<SiteDailyReportLine>;
+  notes?: Maybe<Scalars['String']['output']>;
+  plantCount: Scalars['Int']['output'];
+  project: Project;
+  status: DailyReportStatus;
+  weather?: Maybe<Scalars['String']['output']>;
+};
+
+export type SiteDailyReportInput = {
+  date: Scalars['String']['input'];
+  labourCount?: InputMaybe<Scalars['Int']['input']>;
+  lines?: InputMaybe<Array<SiteDailyReportLineInput>>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  plantCount?: InputMaybe<Scalars['Int']['input']>;
+  projectId: Scalars['ID']['input'];
+  weather?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type SiteDailyReportLine = {
+  __typename?: 'SiteDailyReportLine';
+  activity?: Maybe<ProjectActivity>;
+  description: Scalars['String']['output'];
+  equipmentHours?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  labourCount: Scalars['Int']['output'];
+  note?: Maybe<Scalars['String']['output']>;
+  quantity?: Maybe<Scalars['String']['output']>;
+  uom?: Maybe<Scalars['String']['output']>;
+};
+
+export type SiteDailyReportLineInput = {
+  activityId?: InputMaybe<Scalars['ID']['input']>;
+  description: Scalars['String']['input'];
+  equipmentHours?: InputMaybe<Scalars['String']['input']>;
+  labourCount?: InputMaybe<Scalars['Int']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  quantity?: InputMaybe<Scalars['String']['input']>;
+  uom?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type SiteDailyReportUpdateInput = {
+  labourCount?: InputMaybe<Scalars['Int']['input']>;
+  lines?: InputMaybe<Array<SiteDailyReportLineInput>>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  plantCount?: InputMaybe<Scalars['Int']['input']>;
+  weather?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Stage = {
@@ -4813,6 +4916,7 @@ export type ResolversTypes = ResolversObject<{
   CustomerInvoice: ResolverTypeWrapper<CustomerInvoice>;
   CustomerInvoiceInput: CustomerInvoiceInput;
   CustomerInvoiceLine: ResolverTypeWrapper<CustomerInvoiceLine>;
+  DailyReportStatus: DailyReportStatus;
   DebitNote: ResolverTypeWrapper<DebitNote>;
   DecideApprovalInput: DecideApprovalInput;
   DelegateApprovalInput: DelegateApprovalInput;
@@ -4942,6 +5046,11 @@ export type ResolversTypes = ResolversObject<{
   SequenceInput: SequenceInput;
   SequenceUpdateInput: SequenceUpdateInput;
   SetRolePermissionsInput: SetRolePermissionsInput;
+  SiteDailyReport: ResolverTypeWrapper<SiteDailyReport>;
+  SiteDailyReportInput: SiteDailyReportInput;
+  SiteDailyReportLine: ResolverTypeWrapper<SiteDailyReportLine>;
+  SiteDailyReportLineInput: SiteDailyReportLineInput;
+  SiteDailyReportUpdateInput: SiteDailyReportUpdateInput;
   Stage: ResolverTypeWrapper<Stage>;
   StageInput: StageInput;
   StatementLineInput: StatementLineInput;
@@ -5204,6 +5313,11 @@ export type ResolversParentTypes = ResolversObject<{
   SequenceInput: SequenceInput;
   SequenceUpdateInput: SequenceUpdateInput;
   SetRolePermissionsInput: SetRolePermissionsInput;
+  SiteDailyReport: SiteDailyReport;
+  SiteDailyReportInput: SiteDailyReportInput;
+  SiteDailyReportLine: SiteDailyReportLine;
+  SiteDailyReportLineInput: SiteDailyReportLineInput;
+  SiteDailyReportUpdateInput: SiteDailyReportUpdateInput;
   Stage: Stage;
   StageInput: StageInput;
   StatementLineInput: StatementLineInput;
@@ -6137,6 +6251,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   approveCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationApproveCertificateArgs, 'id'>>;
   approveContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationApproveContractVariationArgs, 'approve' | 'id'>>;
   approveQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationApproveQuotationArgs, 'id'>>;
+  approveSiteDailyReport?: Resolver<ResolversTypes['SiteDailyReport'], ParentType, ContextType, RequireFields<MutationApproveSiteDailyReportArgs, 'id'>>;
   approveSubValuation?: Resolver<ResolversTypes['SubValuation'], ParentType, ContextType, RequireFields<MutationApproveSubValuationArgs, 'id'>>;
   approveTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationApproveTimesheetArgs, 'id'>>;
   assignRole?: Resolver<ResolversTypes['IamRoleAssignment'], ParentType, ContextType, RequireFields<MutationAssignRoleArgs, 'input'>>;
@@ -6184,6 +6299,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationCreateQuotationArgs, 'input'>>;
   createRequisition?: Resolver<ResolversTypes['PurchaseRequisition'], ParentType, ContextType, RequireFields<MutationCreateRequisitionArgs, 'input'>>;
   createSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationCreateSequenceArgs, 'input'>>;
+  createSiteDailyReport?: Resolver<ResolversTypes['SiteDailyReport'], ParentType, ContextType, RequireFields<MutationCreateSiteDailyReportArgs, 'input'>>;
   createStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationCreateStageArgs, 'input'>>;
   createStockItem?: Resolver<ResolversTypes['StockItem'], ParentType, ContextType, RequireFields<MutationCreateStockItemArgs, 'input'>>;
   createSubValuation?: Resolver<ResolversTypes['SubValuation'], ParentType, ContextType, RequireFields<MutationCreateSubValuationArgs, 'input'>>;
@@ -6262,6 +6378,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   submitQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationSubmitQuotationArgs, 'id'>>;
   submitReport?: Resolver<ResolversTypes['ProgressReport'], ParentType, ContextType, RequireFields<MutationSubmitReportArgs, 'input'>>;
   submitRequisition?: Resolver<ResolversTypes['PurchaseRequisition'], ParentType, ContextType, RequireFields<MutationSubmitRequisitionArgs, 'id'>>;
+  submitSiteDailyReport?: Resolver<ResolversTypes['SiteDailyReport'], ParentType, ContextType, RequireFields<MutationSubmitSiteDailyReportArgs, 'id'>>;
   submitSubValuation?: Resolver<ResolversTypes['SubValuation'], ParentType, ContextType, RequireFields<MutationSubmitSubValuationArgs, 'id'>>;
   submitTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationSubmitTimesheetArgs, 'id'>>;
   superLogin?: Resolver<ResolversTypes['SuperLoginStep'], ParentType, ContextType, RequireFields<MutationSuperLoginArgs, 'email' | 'password'>>;
@@ -6289,6 +6406,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   updateProjectActivity?: Resolver<ResolversTypes['ProjectActivity'], ParentType, ContextType, RequireFields<MutationUpdateProjectActivityArgs, 'id' | 'input'>>;
   updateQuotationDraft?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationUpdateQuotationDraftArgs, 'id' | 'input'>>;
   updateSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationUpdateSequenceArgs, 'id' | 'input'>>;
+  updateSiteDailyReport?: Resolver<ResolversTypes['SiteDailyReport'], ParentType, ContextType, RequireFields<MutationUpdateSiteDailyReportArgs, 'id' | 'input'>>;
   updateStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationUpdateStageArgs, 'id'>>;
   updateTaskStatus?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationUpdateTaskStatusArgs, 'id' | 'status'>>;
   updateWbsNode?: Resolver<ResolversTypes['ProjectWbsNode'], ParentType, ContextType, RequireFields<MutationUpdateWbsNodeArgs, 'id' | 'input'>>;
@@ -6578,6 +6696,8 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   reviewQueue?: Resolver<Array<ResolversTypes['QueueReport']>, ParentType, ContextType, Partial<QueryReviewQueueArgs>>;
   roleAssignments?: Resolver<Array<ResolversTypes['IamRoleAssignment']>, ParentType, ContextType, Partial<QueryRoleAssignmentsArgs>>;
   sequences?: Resolver<Array<ResolversTypes['Sequence']>, ParentType, ContextType>;
+  siteDailyReport?: Resolver<Maybe<ResolversTypes['SiteDailyReport']>, ParentType, ContextType, RequireFields<QuerySiteDailyReportArgs, 'id'>>;
+  siteDailyReports?: Resolver<Array<ResolversTypes['SiteDailyReport']>, ParentType, ContextType, RequireFields<QuerySiteDailyReportsArgs, 'projectId'>>;
   stages?: Resolver<Array<ResolversTypes['Stage']>, ParentType, ContextType, RequireFields<QueryStagesArgs, 'projectId'>>;
   stockBalances?: Resolver<Array<ResolversTypes['StockBalance']>, ParentType, ContextType, Partial<QueryStockBalancesArgs>>;
   stockItems?: Resolver<Array<ResolversTypes['StockItem']>, ParentType, ContextType>;
@@ -6640,6 +6760,31 @@ export type SequenceResolvers<ContextType = Context, ParentType extends Resolver
   padding?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   prefix?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   year?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type SiteDailyReportResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SiteDailyReport'] = ResolversParentTypes['SiteDailyReport']> = ResolversObject<{
+  approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  labourCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['SiteDailyReportLine']>, ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  plantCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  project?: Resolver<ResolversTypes['Project'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['DailyReportStatus'], ParentType, ContextType>;
+  weather?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+}>;
+
+export type SiteDailyReportLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SiteDailyReportLine'] = ResolversParentTypes['SiteDailyReportLine']> = ResolversObject<{
+  activity?: Resolver<Maybe<ResolversTypes['ProjectActivity']>, ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  equipmentHours?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  labourCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  quantity?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  uom?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 }>;
 
 export type StageResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Stage'] = ResolversParentTypes['Stage']> = ResolversObject<{
@@ -7071,6 +7216,8 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   Receipt?: ReceiptResolvers<ContextType>;
   RequestResetResult?: RequestResetResultResolvers<ContextType>;
   Sequence?: SequenceResolvers<ContextType>;
+  SiteDailyReport?: SiteDailyReportResolvers<ContextType>;
+  SiteDailyReportLine?: SiteDailyReportLineResolvers<ContextType>;
   Stage?: StageResolvers<ContextType>;
   StatementRow?: StatementRowResolvers<ContextType>;
   StatementSection?: StatementSectionResolvers<ContextType>;

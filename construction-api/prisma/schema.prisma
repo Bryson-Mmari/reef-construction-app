@@ -192,6 +192,8 @@ model Company {
   equipmentAllocations          EquipmentAllocation[]
   equipmentUsageLogs            EquipmentUsageLog[]
   equipmentMaintenance          EquipmentMaintenance[]
+  siteDailyReports              SiteDailyReport[]
+  siteDailyReportLines          SiteDailyReportLine[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -581,6 +583,59 @@ model PurchaseOrderLine {
 
   @@index([purchaseOrderId])
   @@map("proc_po_line")
+}
+
+// ---------- Site daily reports ----------
+
+enum DailyReportStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+}
+
+model SiteDailyReport {
+  id            String            @id @default(uuid())
+  companyId     String
+  projectId     String
+  date          DateTime          @db.Date
+  weather       String?
+  labourCount   Int               @default(0)
+  plantCount    Int               @default(0)
+  notes         String?
+  status        DailyReportStatus @default(DRAFT)
+  submittedById String?
+  approvedById  String?
+  approvedAt    DateTime?
+  createdById   String
+  createdAt     DateTime          @default(now())
+
+  company Company              @relation(fields: [companyId], references: [id])
+  project Project              @relation(fields: [projectId], references: [id])
+  lines   SiteDailyReportLine[]
+
+  @@unique([projectId, date])
+  @@index([companyId, projectId, date])
+  @@map("site_daily_report")
+}
+
+model SiteDailyReportLine {
+  id             String   @id @default(uuid())
+  companyId      String
+  reportId       String
+  activityId     String?
+  description    String
+  quantity       Decimal? @db.Decimal(20, 6)
+  uom            String?
+  labourCount    Int      @default(0)
+  equipmentHours Decimal? @db.Decimal(9, 2)
+  note           String?
+
+  company  Company        @relation(fields: [companyId], references: [id])
+  report   SiteDailyReport @relation(fields: [reportId], references: [id])
+  activity ProjectActivity? @relation(fields: [activityId], references: [id])
+
+  @@index([reportId])
+  @@map("site_daily_report_line")
 }
 
 // ---------- Equipment ----------
@@ -1281,6 +1336,7 @@ model ProjectActivity {
   milestone   ProjectMilestone? @relation(fields: [milestoneId], references: [id])
   predecessors ProjectActivityDependency[] @relation("Successor")
   successors   ProjectActivityDependency[] @relation("Predecessor")
+  dailyReportLines SiteDailyReportLine[]
 
   @@index([companyId, projectId])
   @@map("project_activity")
@@ -2499,6 +2555,7 @@ model Project {
   subcontractAgreements SubcontractAgreement[]
   equipmentAllocations  EquipmentAllocation[]
   equipmentUsageLogs    EquipmentUsageLog[]
+  dailyReports          SiteDailyReport[]
   warehouses       Warehouse[]
   stockMovements   StockMovement[]
   requisitions     PurchaseRequisition[]

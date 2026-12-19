@@ -37,6 +37,7 @@ import { goodsReceivedResolvers } from './goodsReceived.js';
 import { workforceResolvers } from './workforce.js';
 import { subcontractResolvers } from './subcontracts.js';
 import { equipmentResolvers } from './equipment.js';
+import { siteReportResolvers } from './siteReports.js';
 
 export const resolvers = {
   Query: {
@@ -74,6 +75,7 @@ export const resolvers = {
     ...workforceResolvers.Query,
     ...subcontractResolvers.Query,
     ...equipmentResolvers.Query,
+    ...siteReportResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -114,6 +116,7 @@ export const resolvers = {
     ...workforceResolvers.Mutation,
     ...subcontractResolvers.Mutation,
     ...equipmentResolvers.Mutation,
+    ...siteReportResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,
@@ -190,4 +193,6 @@ export const resolvers = {
   EquipmentAllocation: equipmentResolvers.EquipmentAllocation,
   EquipmentUsageLog: equipmentResolvers.EquipmentUsageLog,
   EquipmentMaintenance: equipmentResolvers.EquipmentMaintenance,
+  SiteDailyReport: siteReportResolvers.SiteDailyReport,
+  SiteDailyReportLine: siteReportResolvers.SiteDailyReportLine,
 };
