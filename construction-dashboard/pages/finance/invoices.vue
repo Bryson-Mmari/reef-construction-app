@@ -8,7 +8,8 @@ const auth = useAuthStore();
 const canWrite = computed(() => ['OWNER', 'ACCOUNTANT'].includes(auth.role ?? ''));
 
 const LOAD = `query {
-  clients(take: 100) { id name }
+  customers: clients(partnerType: CUSTOMER, take: 100) { id name }
+  suppliers: clients(partnerType: SUPPLIER, take: 100) { id name }
   projects(take: 100) { id name }
   accounts(take: 100) { id code name isActive type }
   customerInvoices(take: 50) {
@@ -308,7 +309,7 @@ const saveMoney = async () => {
               <label class="label">Client</label>
               <select v-model="cust.clientId" class="input" required>
                 <option value="">Choose</option>
-                <option v-for="c in data.clients" :key="c.id" :value="c.id">{{ c.name }}</option>
+                <option v-for="c in data.customers" :key="c.id" :value="c.id">{{ c.name }}</option>
               </select>
             </div>
             <div>
@@ -393,7 +394,7 @@ const saveMoney = async () => {
               <label class="label">Supplier</label>
               <select v-model="supp.supplierId" class="input" required>
                 <option value="">Choose</option>
-                <option v-for="c in data.clients" :key="c.id" :value="c.id">{{ c.name }}</option>
+                <option v-for="c in data.suppliers" :key="c.id" :value="c.id">{{ c.name }}</option>
               </select>
             </div>
             <div>

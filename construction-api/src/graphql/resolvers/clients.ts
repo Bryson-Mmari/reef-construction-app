@@ -8,6 +8,7 @@ import { page } from '../../lib/pagination.js';
 
 const clientSchema = z.object({
   type: z.enum(['PERSON', 'COMPANY']),
+  partnerType: z.enum(['CUSTOMER', 'SUPPLIER', 'SUBCONTRACTOR', 'CONSULTANT']).optional(),
   name: z.string().min(2),
   phone: z.string().optional().nullable(),
   email: z.string().email().optional().nullable(),
@@ -20,12 +21,13 @@ export const clientResolvers = {
   Query: {
     clients: async (_: unknown, args: any, ctx: Context) => {
       const { ability } = requireUser(ctx);
-      const { search } = args ?? {};
+      const { search, partnerType } = args ?? {};
       return ctx.prisma.client.findMany({
         where: {
           AND: [
             accessibleBy(ability, 'read').Client,
             search ? { name: { contains: search, mode: 'insensitive' } } : {},
+            partnerType ? { partnerType } : {},
           ],
         },
         orderBy: { name: 'asc' },

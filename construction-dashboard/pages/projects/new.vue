@@ -31,7 +31,7 @@ const form = reactive({
 const newClient = reactive({ show: false, name: '', type: 'PERSON', phone: '' });
 
 const loadClients = async () => {
-  clients.value = (await request(`query { clients(take: 100) { id name type } }`)).clients;
+  clients.value = (await request(`query { clients(partnerType: CUSTOMER, take: 100) { id name type } }`)).clients;
   const org: any = await request(
     `query { branches(take: 100) { id name } departments(take: 100) { id name branch { id } } }`
   );

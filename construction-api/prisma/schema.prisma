@@ -2056,11 +2056,19 @@ model Invitation {
   @@index([companyId])
 }
 
+enum PartnerType {
+  CUSTOMER
+  SUPPLIER
+  SUBCONTRACTOR
+  CONSULTANT
+}
+
 model Client {
-  id        String     @id @default(uuid())
-  companyId String
-  type      ClientType
-  name      String
+  id          String      @id @default(uuid())
+  companyId   String
+  type        ClientType
+  partnerType PartnerType @default(CUSTOMER)
+  name        String
   phone     String?
   email     String?
   address   String?

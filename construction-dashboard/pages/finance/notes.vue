@@ -8,7 +8,8 @@ const auth = useAuthStore();
 const canWrite = computed(() => ['OWNER', 'ACCOUNTANT'].includes(auth.role ?? ''));
 
 const LOAD = `query {
-  clients(take: 100) { id name }
+  customers: clients(partnerType: CUSTOMER, take: 100) { id name }
+  suppliers: clients(partnerType: SUPPLIER, take: 100) { id name }
   creditNotes(take: 50) { id number date amount taxAmount total reason status client { name } }
   debitNotes(take: 50) { id number date amount taxAmount total reason status supplier { name } }
 }`;
@@ -138,7 +139,7 @@ const postDebit = (id: string) =>
                 <label class="label">Client</label>
                 <select v-model="credit.partyId" class="input" required>
                   <option value="">Choose</option>
-                  <option v-for="c in data.clients" :key="c.id" :value="c.id">{{ c.name }}</option>
+                  <option v-for="c in data.customers" :key="c.id" :value="c.id">{{ c.name }}</option>
                 </select>
               </div>
               <div><label class="label">Date</label><input v-model="credit.date" class="input" type="date" required /></div>
@@ -181,7 +182,7 @@ const postDebit = (id: string) =>
                 <label class="label">Supplier</label>
                 <select v-model="debit.partyId" class="input" required>
                   <option value="">Choose</option>
-                  <option v-for="c in data.clients" :key="c.id" :value="c.id">{{ c.name }}</option>
+                  <option v-for="c in data.suppliers" :key="c.id" :value="c.id">{{ c.name }}</option>
                 </select>
               </div>
               <div><label class="label">Date</label><input v-model="debit.date" class="input" type="date" required /></div>

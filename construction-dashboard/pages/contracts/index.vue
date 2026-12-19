@@ -7,7 +7,7 @@ const auth = useAuthStore();
 const canManage = computed(() => auth.canManage);
 
 const LOAD = `query {
-  clients(take: 100) { id name }
+  clients(partnerType: CUSTOMER, take: 100) { id name }
   projects(take: 100) { id name }
   contracts(take: 100) {
     id number title status value retentionPct advanceAmount startDate endDate signedAt

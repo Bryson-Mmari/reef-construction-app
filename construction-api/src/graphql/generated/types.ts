@@ -519,6 +519,7 @@ export type Client = {
   email?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
+  partnerType: PartnerType;
   phone?: Maybe<Scalars['String']['output']>;
   projectCount: Scalars['Int']['output'];
   type: ClientType;
@@ -528,6 +529,7 @@ export type ClientInput = {
   address?: InputMaybe<Scalars['String']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
+  partnerType?: InputMaybe<PartnerType>;
   phone?: InputMaybe<Scalars['String']['input']>;
   type: ClientType;
 };
@@ -2563,6 +2565,13 @@ export type OpportunityStageInput = {
   stage: CrmOpportunityStage;
 };
 
+export enum PartnerType {
+  Consultant = 'CONSULTANT',
+  Customer = 'CUSTOMER',
+  Subcontractor = 'SUBCONTRACTOR',
+  Supplier = 'SUPPLIER'
+}
+
 export enum PaymentMethod {
   Bank = 'BANK',
   Cash = 'CASH',
@@ -3086,6 +3095,7 @@ export type QueryClientArgs = {
 
 
 export type QueryClientsArgs = {
+  partnerType?: InputMaybe<PartnerType>;
   search?: InputMaybe<Scalars['String']['input']>;
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
@@ -4338,6 +4348,7 @@ export type ResolversTypes = ResolversObject<{
   NotificationType: NotificationType;
   OpportunityInput: OpportunityInput;
   OpportunityStageInput: OpportunityStageInput;
+  PartnerType: PartnerType;
   PaymentMethod: PaymentMethod;
   PlatformOverview: ResolverTypeWrapper<PlatformOverview>;
   PostJournalEntryInput: PostJournalEntryInput;
@@ -4936,6 +4947,7 @@ export type ClientResolvers<ContextType = Context, ParentType extends ResolversP
   email?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  partnerType?: Resolver<ResolversTypes['PartnerType'], ParentType, ContextType>;
   phone?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   projectCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   type?: Resolver<ResolversTypes['ClientType'], ParentType, ContextType>;

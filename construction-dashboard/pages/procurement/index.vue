@@ -10,7 +10,7 @@ const canApprove = computed(() => ['OWNER', 'ENGINEER'].includes(auth.role ?? ''
 
 const LOAD = `query {
   projects(take: 100) { id name }
-  clients(take: 100) { id name }
+  suppliers: clients(partnerType: SUPPLIER, take: 100) { id name }
   warehouses { id name }
   requisitions(take: 100) {
     id number status neededBy notes rejectReason createdAt
@@ -315,7 +315,7 @@ const cancelPo = (id: string) => {
               <label class="label">Supplier</label>
               <select v-model="po.supplierId" class="input" required>
                 <option value="">Choose</option>
-                <option v-for="c in data.clients" :key="c.id" :value="c.id">{{ c.name }}</option>
+                <option v-for="c in data.suppliers" :key="c.id" :value="c.id">{{ c.name }}</option>
               </select>
             </div>
             <div>

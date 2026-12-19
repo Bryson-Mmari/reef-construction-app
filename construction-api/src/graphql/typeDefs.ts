@@ -28,6 +28,13 @@ export const typeDefs = `#graphql
     COMPANY
   }
 
+  enum PartnerType {
+    CUSTOMER
+    SUPPLIER
+    SUBCONTRACTOR
+    CONSULTANT
+  }
+
   enum DocumentCategory {
     BLUEPRINT
     MEASUREMENT
@@ -123,7 +130,12 @@ export const typeDefs = `#graphql
     reports(projectId: ID!, status: ReportStatus, onlyUnverified: Boolean, skip: Int, take: Int): [ProgressReport!]!
     report(id: ID!): ProgressReport
     reviewQueue(projectId: ID, onlyUnverified: Boolean, skip: Int, take: Int): [QueueReport!]!
-    clients(search: String, skip: Int, take: Int): [Client!]!
+    clients(
+      search: String
+      partnerType: PartnerType
+      skip: Int
+      take: Int
+    ): [Client!]!
     client(id: ID!): Client
     team(skip: Int, take: Int): [TeamMember!]!
     invitations(skip: Int, take: Int): [InvitationRow!]!
@@ -162,6 +174,7 @@ export const typeDefs = `#graphql
     id: ID!
     companyId: ID!
     type: ClientType!
+    partnerType: PartnerType!
     name: String!
     phone: String
     email: String
@@ -497,6 +510,7 @@ export const typeDefs = `#graphql
 
   input ClientInput {
     type: ClientType!
+    partnerType: PartnerType
     name: String!
     phone: String
     email: String

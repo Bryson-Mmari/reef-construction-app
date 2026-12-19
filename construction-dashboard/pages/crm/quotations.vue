@@ -7,7 +7,7 @@ const auth = useAuthStore();
 const canManage = computed(() => auth.canManage);
 
 const LOAD = `query {
-  clients(take: 100) { id name }
+  clients(partnerType: CUSTOMER, take: 100) { id name }
   crmQuotations(take: 100) {
     id number version status subtotal taxAmount total validUntil rejectReason createdAt
     client { name }
