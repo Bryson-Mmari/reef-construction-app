@@ -176,4 +176,22 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get locationUnavailable => 'Mahali pamezimwa; ripoti itawekwa alama.';
+
+  @override
+  String get dailyReport => 'Ripoti ya siku';
+
+  @override
+  String get weatherLabel => 'Hali ya hewa';
+
+  @override
+  String get workDescription => 'Kazi iliyofanyika';
+
+  @override
+  String get peopleLabel => 'Watu';
+
+  @override
+  String get plantHoursLabel => 'Saa za mitambo';
+
+  @override
+  String get addLine => 'Ongeza mstari';
 }

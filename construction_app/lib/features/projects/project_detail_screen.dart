@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/sync/sync_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../auth/auth_controller.dart';
 import 'project_repository.dart';
 
 class ProjectDetailScreen extends ConsumerStatefulWidget {
@@ -35,8 +36,18 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     final stages = ref.watch(cachedStagesProvider(widget.id));
     final tasks = ref.watch(cachedTasksProvider(widget.id));
 
+    final role = ref.watch(authControllerProvider).user?.role;
+    final canWrite = const ['OWNER', 'ENGINEER', 'SUPERVISOR'].contains(role);
+
     return Scaffold(
       appBar: AppBar(title: Text(project.value?.name ?? l10n.projectLabel)),
+      floatingActionButton: canWrite
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/daily-report/${widget.id}'),
+              icon: const Icon(Icons.assignment_outlined),
+              label: Text(l10n.dailyReport),
+            )
+          : null,
       body: project.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),

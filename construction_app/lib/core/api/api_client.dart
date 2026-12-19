@@ -57,6 +57,11 @@ mutation(\$input: ReportInput!) {
   submitReport(input: \$input) { id status }
 }''';
 
+const createDailyReportMutation = '''
+mutation(\$input: SiteDailyReportInput!) {
+  createSiteDailyReport(input: \$input) { id }
+}''';
+
 class ApiClient {
   ApiClient({required this.url, required this.store});
 

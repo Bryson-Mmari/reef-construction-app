@@ -424,6 +424,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Location is off; the report will be flagged.'**
   String get locationUnavailable;
+
+  /// No description provided for @dailyReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily report'**
+  String get dailyReport;
+
+  /// No description provided for @weatherLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get weatherLabel;
+
+  /// No description provided for @workDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Work done'**
+  String get workDescription;
+
+  /// No description provided for @peopleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get peopleLabel;
+
+  /// No description provided for @plantHoursLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant hours'**
+  String get plantHoursLabel;
+
+  /// No description provided for @addLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add line'**
+  String get addLine;
 }
 
 class _AppLocalizationsDelegate

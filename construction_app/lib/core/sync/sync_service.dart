@@ -58,6 +58,8 @@ class SyncService {
         final vars = jsonDecode(entry.variables) as Map<String, dynamic>;
         if (entry.operation == 'SUBMIT_REPORT') {
           await _sendReport(vars);
+        } else if (entry.operation == 'CREATE_DAILY_REPORT') {
+          await _sendDailyReport(vars);
         }
         await outbox.done(entry.id);
         sent++;
@@ -70,6 +72,18 @@ class SyncService {
       }
     }
     return sent;
+  }
+
+  Future<void> _sendDailyReport(Map<String, dynamic> vars) async {
+    await api.query(createDailyReportMutation, {
+      'input': {
+        'projectId': vars['projectId'],
+        'date': vars['date'],
+        'weather': vars['weather'],
+        'notes': vars['notes'],
+        'lines': vars['lines'],
+      },
+    });
   }
 
   Future<void> _sendReport(Map<String, dynamic> vars) async {

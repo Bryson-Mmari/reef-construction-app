@@ -176,4 +176,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get locationUnavailable =>
       'Location is off; the report will be flagged.';
+
+  @override
+  String get dailyReport => 'Daily report';
+
+  @override
+  String get weatherLabel => 'Weather';
+
+  @override
+  String get workDescription => 'Work done';
+
+  @override
+  String get peopleLabel => 'People';
+
+  @override
+  String get plantHoursLabel => 'Plant hours';
+
+  @override
+  String get addLine => 'Add line';
 }

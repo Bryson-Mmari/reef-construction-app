@@ -54,5 +54,11 @@
   "savedOffline": "Imehifadhiwa. Itatumwa ukiwa mtandaoni.",
   "waitingToSend": "Inasubiri kutumwa",
   "syncNow": "Tuma sasa",
-  "locationUnavailable": "Mahali pamezimwa; ripoti itawekwa alama."
+  "locationUnavailable": "Mahali pamezimwa; ripoti itawekwa alama.",
+  "dailyReport": "Ripoti ya siku",
+  "weatherLabel": "Hali ya hewa",
+  "workDescription": "Kazi iliyofanyika",
+  "peopleLabel": "Watu",
+  "plantHoursLabel": "Saa za mitambo",
+  "addLine": "Ongeza mstari"
 }
