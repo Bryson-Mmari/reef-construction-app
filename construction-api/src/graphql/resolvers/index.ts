@@ -36,6 +36,7 @@ import { procurementResolvers } from './procurement.js';
 import { goodsReceivedResolvers } from './goodsReceived.js';
 import { workforceResolvers } from './workforce.js';
 import { subcontractResolvers } from './subcontracts.js';
+import { equipmentResolvers } from './equipment.js';
 
 export const resolvers = {
   Query: {
@@ -72,6 +73,7 @@ export const resolvers = {
     ...goodsReceivedResolvers.Query,
     ...workforceResolvers.Query,
     ...subcontractResolvers.Query,
+    ...equipmentResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -111,6 +113,7 @@ export const resolvers = {
     ...goodsReceivedResolvers.Mutation,
     ...workforceResolvers.Mutation,
     ...subcontractResolvers.Mutation,
+    ...equipmentResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,
@@ -183,4 +186,8 @@ export const resolvers = {
   SubWorkPackage: subcontractResolvers.SubWorkPackage,
   SubValuation: subcontractResolvers.SubValuation,
   SubValuationLine: subcontractResolvers.SubValuationLine,
+  Equipment: equipmentResolvers.Equipment,
+  EquipmentAllocation: equipmentResolvers.EquipmentAllocation,
+  EquipmentUsageLog: equipmentResolvers.EquipmentUsageLog,
+  EquipmentMaintenance: equipmentResolvers.EquipmentMaintenance,
 };

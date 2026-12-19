@@ -55,6 +55,7 @@ const links = computed(() => {
     { to: '/procurement', label: 'Procurement', icon: ShoppingCartIcon, show: auth.isStaff },
     { to: '/workforce', label: 'Workforce', icon: UserGroupIcon, show: auth.isStaff },
     { to: '/subcontracts', label: 'Subcontracts', icon: WrenchScrewdriverIcon, show: auth.isStaff },
+    { to: '/equipment', label: 'Equipment', icon: TruckIcon, show: auth.isStaff },
     { to: '/suppliers', label: 'Suppliers', icon: TruckIcon, show: auth.isStaff },
     {
       to: '/reviews',

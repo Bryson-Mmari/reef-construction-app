@@ -601,6 +601,11 @@ export type CompanySummary = {
   userCount: Scalars['Int']['output'];
 };
 
+export type CompleteMaintenanceInput = {
+  cost?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+};
+
 export type Contract = {
   __typename?: 'Contract';
   advanceAmount: Scalars['String']['output'];
@@ -1200,6 +1205,99 @@ export type EmployeeUpdateInput = {
   status?: InputMaybe<EmployeeStatus>;
 };
 
+export type Equipment = {
+  __typename?: 'Equipment';
+  allocations: Array<EquipmentAllocation>;
+  category?: Maybe<Scalars['String']['output']>;
+  code: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  maintenance: Array<EquipmentMaintenance>;
+  name: Scalars['String']['output'];
+  ownership: Scalars['String']['output'];
+  purchaseCost?: Maybe<Scalars['String']['output']>;
+  purchaseDate?: Maybe<Scalars['String']['output']>;
+  registrationNo?: Maybe<Scalars['String']['output']>;
+  status: EquipmentStatus;
+  usageLogs: Array<EquipmentUsageLog>;
+};
+
+export type EquipmentAllocation = {
+  __typename?: 'EquipmentAllocation';
+  createdAt: Scalars['String']['output'];
+  fromDate: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  project: Project;
+  toDate?: Maybe<Scalars['String']['output']>;
+};
+
+export type EquipmentAllocationInput = {
+  equipmentId: Scalars['ID']['input'];
+  fromDate: Scalars['String']['input'];
+  projectId: Scalars['ID']['input'];
+  toDate?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type EquipmentInput = {
+  category?: InputMaybe<Scalars['String']['input']>;
+  code: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  ownership?: InputMaybe<Scalars['String']['input']>;
+  purchaseCost?: InputMaybe<Scalars['String']['input']>;
+  purchaseDate?: InputMaybe<Scalars['String']['input']>;
+  registrationNo?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type EquipmentMaintenance = {
+  __typename?: 'EquipmentMaintenance';
+  completedAt?: Maybe<Scalars['String']['output']>;
+  cost?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  dueAt?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  status: MaintenanceStatus;
+};
+
+export type EquipmentMaintenanceInput = {
+  description: Scalars['String']['input'];
+  dueAt?: InputMaybe<Scalars['String']['input']>;
+  equipmentId: Scalars['ID']['input'];
+};
+
+export enum EquipmentStatus {
+  Allocated = 'ALLOCATED',
+  Available = 'AVAILABLE',
+  Maintenance = 'MAINTENANCE',
+  Retired = 'RETIRED'
+}
+
+export type EquipmentUpdateInput = {
+  category?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  registrationNo?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type EquipmentUsageInput = {
+  date: Scalars['String']['input'];
+  equipmentId: Scalars['ID']['input'];
+  hours: Scalars['String']['input'];
+  km?: InputMaybe<Scalars['String']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type EquipmentUsageLog = {
+  __typename?: 'EquipmentUsageLog';
+  createdAt: Scalars['String']['output'];
+  date: Scalars['String']['output'];
+  hours: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  km?: Maybe<Scalars['String']['output']>;
+  note?: Maybe<Scalars['String']['output']>;
+  project?: Maybe<Project>;
+};
+
 export type ExchangeRate = {
   __typename?: 'ExchangeRate';
   createdAt: Scalars['String']['output'];
@@ -1526,6 +1624,12 @@ export enum LocationFlag {
   PoorAccuracy = 'POOR_ACCURACY'
 }
 
+export enum MaintenanceStatus {
+  Cancelled = 'CANCELLED',
+  Done = 'DONE',
+  Scheduled = 'SCHEDULED'
+}
+
 export type MatchStatementInput = {
   journalLineId: Scalars['ID']['input'];
   lineId: Scalars['ID']['input'];
@@ -1601,6 +1705,7 @@ export type Mutation = {
   addTaxRegistration: TaxRegistration;
   addWorkPackage: SubWorkPackage;
   adjustStock: StockMovement;
+  allocateEquipment: EquipmentAllocation;
   approveBoq: Boq;
   approveCertificate: ContractCertificate;
   approveContractVariation: ContractVariation;
@@ -1618,6 +1723,7 @@ export type Mutation = {
   changeProjectPhase: Project;
   closeCostCommitment: CostCommitment;
   completeCrmActivity: CrmActivity;
+  completeMaintenance: EquipmentMaintenance;
   completeProjectMilestone: ProjectMilestone;
   convertLead: CrmOpportunity;
   createAccount: Account;
@@ -1637,6 +1743,7 @@ export type Mutation = {
   createDebitNote: DebitNote;
   createDepartment: Department;
   createEmployee: Employee;
+  createEquipment: Equipment;
   createFiscalYear: FiscalYear;
   createIamRole: IamRole;
   createInvitation: InvitationResult;
@@ -1670,6 +1777,7 @@ export type Mutation = {
   invoiceCertificate: CustomerInvoice;
   issueStock: StockMovement;
   joinWithCode: AuthPayload;
+  logEquipmentUsage: EquipmentUsageLog;
   login: AuthPayload;
   loginWithGoogle: AuthPayload;
   logout: Scalars['Boolean']['output'];
@@ -1696,6 +1804,7 @@ export type Mutation = {
   registerCompany: AuthPayload;
   registerDevice: Scalars['Boolean']['output'];
   rejectQuotation: CrmQuotation;
+  releaseEquipment: EquipmentAllocation;
   removeActivityDependency: Scalars['Boolean']['output'];
   removeProjectMember: Scalars['Boolean']['output'];
   removeTaxRegistration: Scalars['Boolean']['output'];
@@ -1709,6 +1818,7 @@ export type Mutation = {
   revokeRole: Scalars['Boolean']['output'];
   revokeSession: Scalars['Boolean']['output'];
   saveReportAsDocument: Document;
+  scheduleMaintenance: EquipmentMaintenance;
   sendQuotation: CrmQuotation;
   setBaseCurrency: Currency;
   setCompanyActive: Company;
@@ -1745,6 +1855,7 @@ export type Mutation = {
   updateCurrency: Currency;
   updateDepartment: Department;
   updateEmployee: Employee;
+  updateEquipment: Equipment;
   updateLead: CrmLead;
   updateLegalEntity: LegalEntity;
   updateProject: Project;
@@ -1846,6 +1957,11 @@ export type MutationAdjustStockArgs = {
 };
 
 
+export type MutationAllocateEquipmentArgs = {
+  input: EquipmentAllocationInput;
+};
+
+
 export type MutationApproveBoqArgs = {
   id: Scalars['ID']['input'];
 };
@@ -1935,6 +2051,11 @@ export type MutationCloseCostCommitmentArgs = {
 
 export type MutationCompleteCrmActivityArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationCompleteMaintenanceArgs = {
+  input: CompleteMaintenanceInput;
 };
 
 
@@ -2031,6 +2152,11 @@ export type MutationCreateDepartmentArgs = {
 
 export type MutationCreateEmployeeArgs = {
   input: EmployeeInput;
+};
+
+
+export type MutationCreateEquipmentArgs = {
+  input: EquipmentInput;
 };
 
 
@@ -2199,6 +2325,11 @@ export type MutationJoinWithCodeArgs = {
 };
 
 
+export type MutationLogEquipmentUsageArgs = {
+  input: EquipmentUsageInput;
+};
+
+
 export type MutationLoginArgs = {
   device: DeviceInput;
   mfaCode?: InputMaybe<Scalars['String']['input']>;
@@ -2323,6 +2454,11 @@ export type MutationRejectQuotationArgs = {
 };
 
 
+export type MutationReleaseEquipmentArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationRemoveActivityDependencyArgs = {
   id: Scalars['ID']['input'];
 };
@@ -2389,6 +2525,11 @@ export type MutationSaveReportAsDocumentArgs = {
   from?: InputMaybe<Scalars['String']['input']>;
   projectId: Scalars['ID']['input'];
   to?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationScheduleMaintenanceArgs = {
+  input: EquipmentMaintenanceInput;
 };
 
 
@@ -2585,6 +2726,12 @@ export type MutationUpdateDepartmentArgs = {
 export type MutationUpdateEmployeeArgs = {
   id: Scalars['ID']['input'];
   input: EmployeeUpdateInput;
+};
+
+
+export type MutationUpdateEquipmentArgs = {
+  id: Scalars['ID']['input'];
+  input: EquipmentUpdateInput;
 };
 
 
@@ -3081,6 +3228,7 @@ export type Query = {
   documentVersions: Array<DocumentVersion>;
   documents: Array<Document>;
   employees: Array<Employee>;
+  equipmentList: Array<Equipment>;
   exchangeRates: Array<ExchangeRate>;
   expenses: Array<Expense>;
   fiscalYears: Array<FiscalYear>;
@@ -3401,6 +3549,14 @@ export type QueryEmployeesArgs = {
   search?: InputMaybe<Scalars['String']['input']>;
   skip?: InputMaybe<Scalars['Int']['input']>;
   status?: InputMaybe<EmployeeStatus>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryEquipmentListArgs = {
+  search?: InputMaybe<Scalars['String']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<EquipmentStatus>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -4616,6 +4772,7 @@ export type ResolversTypes = ResolversObject<{
   CompanyDetail: ResolverTypeWrapper<CompanyDetail>;
   CompanyOverview: ResolverTypeWrapper<CompanyOverview>;
   CompanySummary: ResolverTypeWrapper<CompanySummary>;
+  CompleteMaintenanceInput: CompleteMaintenanceInput;
   Contract: ResolverTypeWrapper<Contract>;
   ContractCertificate: ResolverTypeWrapper<ContractCertificate>;
   ContractCertificateLine: ResolverTypeWrapper<ContractCertificateLine>;
@@ -4673,6 +4830,16 @@ export type ResolversTypes = ResolversObject<{
   EmployeeInput: EmployeeInput;
   EmployeeStatus: EmployeeStatus;
   EmployeeUpdateInput: EmployeeUpdateInput;
+  Equipment: ResolverTypeWrapper<Equipment>;
+  EquipmentAllocation: ResolverTypeWrapper<EquipmentAllocation>;
+  EquipmentAllocationInput: EquipmentAllocationInput;
+  EquipmentInput: EquipmentInput;
+  EquipmentMaintenance: ResolverTypeWrapper<EquipmentMaintenance>;
+  EquipmentMaintenanceInput: EquipmentMaintenanceInput;
+  EquipmentStatus: EquipmentStatus;
+  EquipmentUpdateInput: EquipmentUpdateInput;
+  EquipmentUsageInput: EquipmentUsageInput;
+  EquipmentUsageLog: ResolverTypeWrapper<EquipmentUsageLog>;
   ExchangeRate: ResolverTypeWrapper<ExchangeRate>;
   ExchangeRateInput: ExchangeRateInput;
   Expense: ResolverTypeWrapper<Expense>;
@@ -4709,6 +4876,7 @@ export type ResolversTypes = ResolversObject<{
   LegalEntity: ResolverTypeWrapper<LegalEntity>;
   LegalEntityInput: LegalEntityInput;
   LocationFlag: LocationFlag;
+  MaintenanceStatus: MaintenanceStatus;
   MatchStatementInput: MatchStatementInput;
   MaterialCategory: ResolverTypeWrapper<MaterialCategory>;
   MaterialCategoryInput: MaterialCategoryInput;
@@ -4892,6 +5060,7 @@ export type ResolversParentTypes = ResolversObject<{
   CompanyDetail: CompanyDetail;
   CompanyOverview: CompanyOverview;
   CompanySummary: CompanySummary;
+  CompleteMaintenanceInput: CompleteMaintenanceInput;
   Contract: Contract;
   ContractCertificate: ContractCertificate;
   ContractCertificateLine: ContractCertificateLine;
@@ -4941,6 +5110,15 @@ export type ResolversParentTypes = ResolversObject<{
   Employee: Employee;
   EmployeeInput: EmployeeInput;
   EmployeeUpdateInput: EmployeeUpdateInput;
+  Equipment: Equipment;
+  EquipmentAllocation: EquipmentAllocation;
+  EquipmentAllocationInput: EquipmentAllocationInput;
+  EquipmentInput: EquipmentInput;
+  EquipmentMaintenance: EquipmentMaintenance;
+  EquipmentMaintenanceInput: EquipmentMaintenanceInput;
+  EquipmentUpdateInput: EquipmentUpdateInput;
+  EquipmentUsageInput: EquipmentUsageInput;
+  EquipmentUsageLog: EquipmentUsageLog;
   ExchangeRate: ExchangeRate;
   ExchangeRateInput: ExchangeRateInput;
   Expense: Expense;
@@ -5723,6 +5901,50 @@ export type EmployeeResolvers<ContextType = Context, ParentType extends Resolver
   user?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
 }>;
 
+export type EquipmentResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Equipment'] = ResolversParentTypes['Equipment']> = ResolversObject<{
+  allocations?: Resolver<Array<ResolversTypes['EquipmentAllocation']>, ParentType, ContextType>;
+  category?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  maintenance?: Resolver<Array<ResolversTypes['EquipmentMaintenance']>, ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  ownership?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  purchaseCost?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  purchaseDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  registrationNo?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['EquipmentStatus'], ParentType, ContextType>;
+  usageLogs?: Resolver<Array<ResolversTypes['EquipmentUsageLog']>, ParentType, ContextType>;
+}>;
+
+export type EquipmentAllocationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['EquipmentAllocation'] = ResolversParentTypes['EquipmentAllocation']> = ResolversObject<{
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  fromDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  project?: Resolver<ResolversTypes['Project'], ParentType, ContextType>;
+  toDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+}>;
+
+export type EquipmentMaintenanceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['EquipmentMaintenance'] = ResolversParentTypes['EquipmentMaintenance']> = ResolversObject<{
+  completedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  cost?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  dueAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['MaintenanceStatus'], ParentType, ContextType>;
+}>;
+
+export type EquipmentUsageLogResolvers<ContextType = Context, ParentType extends ResolversParentTypes['EquipmentUsageLog'] = ResolversParentTypes['EquipmentUsageLog']> = ResolversObject<{
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  hours?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  km?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+}>;
+
 export type ExchangeRateResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ExchangeRate'] = ResolversParentTypes['ExchangeRate']> = ResolversObject<{
   createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   effectiveDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -5910,6 +6132,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   addTaxRegistration?: Resolver<ResolversTypes['TaxRegistration'], ParentType, ContextType, RequireFields<MutationAddTaxRegistrationArgs, 'input'>>;
   addWorkPackage?: Resolver<ResolversTypes['SubWorkPackage'], ParentType, ContextType, RequireFields<MutationAddWorkPackageArgs, 'input'>>;
   adjustStock?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationAdjustStockArgs, 'input'>>;
+  allocateEquipment?: Resolver<ResolversTypes['EquipmentAllocation'], ParentType, ContextType, RequireFields<MutationAllocateEquipmentArgs, 'input'>>;
   approveBoq?: Resolver<ResolversTypes['Boq'], ParentType, ContextType, RequireFields<MutationApproveBoqArgs, 'id'>>;
   approveCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationApproveCertificateArgs, 'id'>>;
   approveContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationApproveContractVariationArgs, 'approve' | 'id'>>;
@@ -5927,6 +6150,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   changeProjectPhase?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationChangeProjectPhaseArgs, 'id' | 'phase'>>;
   closeCostCommitment?: Resolver<ResolversTypes['CostCommitment'], ParentType, ContextType, RequireFields<MutationCloseCostCommitmentArgs, 'id'>>;
   completeCrmActivity?: Resolver<ResolversTypes['CrmActivity'], ParentType, ContextType, RequireFields<MutationCompleteCrmActivityArgs, 'id'>>;
+  completeMaintenance?: Resolver<ResolversTypes['EquipmentMaintenance'], ParentType, ContextType, RequireFields<MutationCompleteMaintenanceArgs, 'input'>>;
   completeProjectMilestone?: Resolver<ResolversTypes['ProjectMilestone'], ParentType, ContextType, RequireFields<MutationCompleteProjectMilestoneArgs, 'done' | 'id'>>;
   convertLead?: Resolver<ResolversTypes['CrmOpportunity'], ParentType, ContextType, RequireFields<MutationConvertLeadArgs, 'id'>>;
   createAccount?: Resolver<ResolversTypes['Account'], ParentType, ContextType, RequireFields<MutationCreateAccountArgs, 'input'>>;
@@ -5946,6 +6170,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createDebitNote?: Resolver<ResolversTypes['DebitNote'], ParentType, ContextType, RequireFields<MutationCreateDebitNoteArgs, 'input'>>;
   createDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationCreateDepartmentArgs, 'input'>>;
   createEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationCreateEmployeeArgs, 'input'>>;
+  createEquipment?: Resolver<ResolversTypes['Equipment'], ParentType, ContextType, RequireFields<MutationCreateEquipmentArgs, 'input'>>;
   createFiscalYear?: Resolver<ResolversTypes['FiscalYear'], ParentType, ContextType, RequireFields<MutationCreateFiscalYearArgs, 'input'>>;
   createIamRole?: Resolver<ResolversTypes['IamRole'], ParentType, ContextType, RequireFields<MutationCreateIamRoleArgs, 'input'>>;
   createInvitation?: Resolver<ResolversTypes['InvitationResult'], ParentType, ContextType, RequireFields<MutationCreateInvitationArgs, 'input'>>;
@@ -5979,6 +6204,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   invoiceCertificate?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationInvoiceCertificateArgs, 'id'>>;
   issueStock?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationIssueStockArgs, 'input'>>;
   joinWithCode?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationJoinWithCodeArgs, 'input'>>;
+  logEquipmentUsage?: Resolver<ResolversTypes['EquipmentUsageLog'], ParentType, ContextType, RequireFields<MutationLogEquipmentUsageArgs, 'input'>>;
   login?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'device' | 'password' | 'phone'>>;
   loginWithGoogle?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationLoginWithGoogleArgs, 'device' | 'idToken'>>;
   logout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, Partial<MutationLogoutArgs>>;
@@ -6005,6 +6231,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   registerCompany?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterCompanyArgs, 'device' | 'input'>>;
   registerDevice?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRegisterDeviceArgs, 'deviceId' | 'platform' | 'token'>>;
   rejectQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationRejectQuotationArgs, 'input'>>;
+  releaseEquipment?: Resolver<ResolversTypes['EquipmentAllocation'], ParentType, ContextType, RequireFields<MutationReleaseEquipmentArgs, 'id'>>;
   removeActivityDependency?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveActivityDependencyArgs, 'id'>>;
   removeProjectMember?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveProjectMemberArgs, 'projectId' | 'userId'>>;
   removeTaxRegistration?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveTaxRegistrationArgs, 'id'>>;
@@ -6018,6 +6245,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   revokeRole?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRevokeRoleArgs, 'id'>>;
   revokeSession?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRevokeSessionArgs, 'id'>>;
   saveReportAsDocument?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationSaveReportAsDocumentArgs, 'projectId'>>;
+  scheduleMaintenance?: Resolver<ResolversTypes['EquipmentMaintenance'], ParentType, ContextType, RequireFields<MutationScheduleMaintenanceArgs, 'input'>>;
   sendQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationSendQuotationArgs, 'id'>>;
   setBaseCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationSetBaseCurrencyArgs, 'id'>>;
   setCompanyActive?: Resolver<ResolversTypes['Company'], ParentType, ContextType, RequireFields<MutationSetCompanyActiveArgs, 'active' | 'companyId' | 'reason' | 'sessionId'>>;
@@ -6054,6 +6282,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   updateCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationUpdateCurrencyArgs, 'id' | 'input'>>;
   updateDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationUpdateDepartmentArgs, 'id' | 'input'>>;
   updateEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationUpdateEmployeeArgs, 'id' | 'input'>>;
+  updateEquipment?: Resolver<ResolversTypes['Equipment'], ParentType, ContextType, RequireFields<MutationUpdateEquipmentArgs, 'id' | 'input'>>;
   updateLead?: Resolver<ResolversTypes['CrmLead'], ParentType, ContextType, RequireFields<MutationUpdateLeadArgs, 'id' | 'input'>>;
   updateLegalEntity?: Resolver<ResolversTypes['LegalEntity'], ParentType, ContextType, RequireFields<MutationUpdateLegalEntityArgs, 'id' | 'input'>>;
   updateProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationUpdateProjectArgs, 'id' | 'input'>>;
@@ -6311,6 +6540,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   documentVersions?: Resolver<Array<ResolversTypes['DocumentVersion']>, ParentType, ContextType, RequireFields<QueryDocumentVersionsArgs, 'category' | 'projectId' | 'title'>>;
   documents?: Resolver<Array<ResolversTypes['Document']>, ParentType, ContextType, RequireFields<QueryDocumentsArgs, 'projectId'>>;
   employees?: Resolver<Array<ResolversTypes['Employee']>, ParentType, ContextType, Partial<QueryEmployeesArgs>>;
+  equipmentList?: Resolver<Array<ResolversTypes['Equipment']>, ParentType, ContextType, Partial<QueryEquipmentListArgs>>;
   exchangeRates?: Resolver<Array<ResolversTypes['ExchangeRate']>, ParentType, ContextType, Partial<QueryExchangeRatesArgs>>;
   expenses?: Resolver<Array<ResolversTypes['Expense']>, ParentType, ContextType, RequireFields<QueryExpensesArgs, 'projectId'>>;
   fiscalYears?: Resolver<Array<ResolversTypes['FiscalYear']>, ParentType, ContextType>;
@@ -6797,6 +7027,10 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   Document?: DocumentResolvers<ContextType>;
   DocumentVersion?: DocumentVersionResolvers<ContextType>;
   Employee?: EmployeeResolvers<ContextType>;
+  Equipment?: EquipmentResolvers<ContextType>;
+  EquipmentAllocation?: EquipmentAllocationResolvers<ContextType>;
+  EquipmentMaintenance?: EquipmentMaintenanceResolvers<ContextType>;
+  EquipmentUsageLog?: EquipmentUsageLogResolvers<ContextType>;
   ExchangeRate?: ExchangeRateResolvers<ContextType>;
   Expense?: ExpenseResolvers<ContextType>;
   FiscalYear?: FiscalYearResolvers<ContextType>;

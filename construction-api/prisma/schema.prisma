@@ -188,6 +188,10 @@ model Company {
   subWorkPackages               SubWorkPackage[]
   subValuations                 SubValuation[]
   subValuationLines             SubValuationLine[]
+  equipment                     Equipment[]
+  equipmentAllocations          EquipmentAllocation[]
+  equipmentUsageLogs            EquipmentUsageLog[]
+  equipmentMaintenance          EquipmentMaintenance[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -577,6 +581,99 @@ model PurchaseOrderLine {
 
   @@index([purchaseOrderId])
   @@map("proc_po_line")
+}
+
+// ---------- Equipment ----------
+
+enum EquipmentStatus {
+  AVAILABLE
+  ALLOCATED
+  MAINTENANCE
+  RETIRED
+}
+
+enum MaintenanceStatus {
+  SCHEDULED
+  DONE
+  CANCELLED
+}
+
+model Equipment {
+  id             String          @id @default(uuid())
+  companyId      String
+  code           String
+  name           String
+  category       String?
+  ownership      String          @default("OWNED") // OWNED or RENTED
+  registrationNo String?
+  purchaseDate   DateTime?       @db.Date
+  purchaseCost   Decimal?        @db.Decimal(19, 4)
+  status         EquipmentStatus @default(AVAILABLE)
+  createdAt      DateTime        @default(now())
+
+  company     Company                  @relation(fields: [companyId], references: [id])
+  allocations EquipmentAllocation[]
+  usageLogs   EquipmentUsageLog[]
+  maintenance EquipmentMaintenance[]
+
+  @@unique([companyId, code])
+  @@index([companyId, status])
+  @@map("eq_equipment")
+}
+
+model EquipmentAllocation {
+  id          String    @id @default(uuid())
+  companyId   String
+  equipmentId String
+  projectId   String
+  fromDate    DateTime  @db.Date
+  toDate      DateTime? @db.Date
+  createdAt   DateTime  @default(now())
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  equipment Equipment @relation(fields: [equipmentId], references: [id])
+  project   Project   @relation(fields: [projectId], references: [id])
+
+  @@index([companyId, equipmentId])
+  @@map("eq_allocation")
+}
+
+model EquipmentUsageLog {
+  id             String   @id @default(uuid())
+  companyId      String
+  equipmentId    String
+  projectId      String?
+  date           DateTime @db.Date
+  hours          Decimal  @db.Decimal(9, 2)
+  km             Decimal? @db.Decimal(12, 2)
+  note           String?
+  recordedById   String
+  createdAt      DateTime @default(now())
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  equipment Equipment @relation(fields: [equipmentId], references: [id])
+  project   Project?  @relation(fields: [projectId], references: [id])
+
+  @@index([companyId, equipmentId, date])
+  @@map("eq_usage_log")
+}
+
+model EquipmentMaintenance {
+  id          String            @id @default(uuid())
+  companyId   String
+  equipmentId String
+  description String
+  dueAt       DateTime?
+  completedAt DateTime?
+  cost        Decimal?          @db.Decimal(19, 4)
+  status      MaintenanceStatus @default(SCHEDULED)
+  createdAt   DateTime          @default(now())
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  equipment Equipment @relation(fields: [equipmentId], references: [id])
+
+  @@index([companyId, equipmentId, status])
+  @@map("eq_maintenance")
 }
 
 // ---------- Subcontractors ----------
@@ -2400,6 +2497,8 @@ model Project {
   attendance       Attendance[]
   timesheetLines   TimesheetLine[]
   subcontractAgreements SubcontractAgreement[]
+  equipmentAllocations  EquipmentAllocation[]
+  equipmentUsageLogs    EquipmentUsageLog[]
   warehouses       Warehouse[]
   stockMovements   StockMovement[]
   requisitions     PurchaseRequisition[]

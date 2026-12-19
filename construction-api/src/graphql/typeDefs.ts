@@ -3109,4 +3109,125 @@ export const typeDefs = `#graphql
     submitSubValuation(id: ID!): SubValuation!
     approveSubValuation(id: ID!): SubValuation!
   }
+
+  # ---------- Equipment ----------
+
+  enum EquipmentStatus {
+    AVAILABLE
+    ALLOCATED
+    MAINTENANCE
+    RETIRED
+  }
+
+  enum MaintenanceStatus {
+    SCHEDULED
+    DONE
+    CANCELLED
+  }
+
+  type EquipmentAllocation {
+    id: ID!
+    fromDate: String!
+    toDate: String
+    createdAt: String!
+    project: Project!
+  }
+
+  type EquipmentUsageLog {
+    id: ID!
+    date: String!
+    hours: String!
+    km: String
+    note: String
+    createdAt: String!
+    project: Project
+  }
+
+  type EquipmentMaintenance {
+    id: ID!
+    description: String!
+    dueAt: String
+    completedAt: String
+    cost: String
+    status: MaintenanceStatus!
+    createdAt: String!
+  }
+
+  type Equipment {
+    id: ID!
+    code: String!
+    name: String!
+    category: String
+    ownership: String!
+    registrationNo: String
+    purchaseDate: String
+    purchaseCost: String
+    status: EquipmentStatus!
+    createdAt: String!
+    allocations: [EquipmentAllocation!]!
+    usageLogs: [EquipmentUsageLog!]!
+    maintenance: [EquipmentMaintenance!]!
+  }
+
+  input EquipmentInput {
+    code: String!
+    name: String!
+    category: String
+    ownership: String
+    registrationNo: String
+    purchaseDate: String
+    purchaseCost: String
+  }
+
+  input EquipmentUpdateInput {
+    name: String
+    category: String
+    registrationNo: String
+  }
+
+  input EquipmentAllocationInput {
+    equipmentId: ID!
+    projectId: ID!
+    fromDate: String!
+    toDate: String
+  }
+
+  input EquipmentUsageInput {
+    equipmentId: ID!
+    projectId: ID
+    date: String!
+    hours: String!
+    km: String
+    note: String
+  }
+
+  input EquipmentMaintenanceInput {
+    equipmentId: ID!
+    description: String!
+    dueAt: String
+  }
+
+  input CompleteMaintenanceInput {
+    id: ID!
+    cost: String
+  }
+
+  extend type Query {
+    equipmentList(
+      search: String
+      status: EquipmentStatus
+      skip: Int
+      take: Int
+    ): [Equipment!]!
+  }
+
+  extend type Mutation {
+    createEquipment(input: EquipmentInput!): Equipment!
+    updateEquipment(id: ID!, input: EquipmentUpdateInput!): Equipment!
+    allocateEquipment(input: EquipmentAllocationInput!): EquipmentAllocation!
+    releaseEquipment(id: ID!): EquipmentAllocation!
+    logEquipmentUsage(input: EquipmentUsageInput!): EquipmentUsageLog!
+    scheduleMaintenance(input: EquipmentMaintenanceInput!): EquipmentMaintenance!
+    completeMaintenance(input: CompleteMaintenanceInput!): EquipmentMaintenance!
+  }
 `;
