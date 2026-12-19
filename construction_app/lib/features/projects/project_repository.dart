@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/providers.dart';
+import '../../core/db/app_database.dart';
 
 const _listQuery = '''
 query(\$skip: Int, \$take: Int) {
@@ -62,20 +63,26 @@ final projectRepositoryProvider = Provider<ProjectRepository>(
   (ref) => ProjectRepository(ref.watch(apiClientProvider)),
 );
 
-final projectsProvider = FutureProvider<List<Map<String, dynamic>>>(
-  (ref) => ref.watch(projectRepositoryProvider).list(),
+// Screens watch the local database, not the network.
+final cachedProjectsProvider = StreamProvider<List<CachedProject>>(
+  (ref) => ref.watch(databaseProvider).watchProjects(),
 );
 
-final projectProvider =
-    FutureProvider.family<Map<String, dynamic>?, String>((ref, id) {
-  return ref.watch(projectRepositoryProvider).one(id);
+final cachedProjectProvider =
+    StreamProvider.family<CachedProject?, String>((ref, id) {
+  return ref.watch(databaseProvider).watchProject(id);
 });
 
-final projectStagesProvider =
-    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, id) {
-  return ref.watch(projectRepositoryProvider).stages(id);
+final cachedStagesProvider =
+    StreamProvider.family<List<CachedStage>, String>((ref, id) {
+  return ref.watch(databaseProvider).watchStages(id);
 });
 
-final myTasksProvider = FutureProvider<List<Map<String, dynamic>>>(
-  (ref) => ref.watch(projectRepositoryProvider).myTasks(),
+final cachedTasksProvider =
+    StreamProvider.family<List<CachedTask>, String>((ref, id) {
+  return ref.watch(databaseProvider).watchTasks(id);
+});
+
+final cachedMyTasksProvider = StreamProvider<List<CachedTask>>(
+  (ref) => ref.watch(databaseProvider).watchMyTasks(),
 );
