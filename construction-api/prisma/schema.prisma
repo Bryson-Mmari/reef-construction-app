@@ -201,6 +201,11 @@ model Company {
   qmsInspections                QmsInspection[]
   qmsNcrs                       QmsNcr[]
   correctiveActions             CorrectiveAction[]
+  hseRiskAssessments            HseRiskAssessment[]
+  hseHazards                    HseHazard[]
+  hseToolboxTalks               HseToolboxTalk[]
+  hseToolboxAttendance          HseToolboxAttendance[]
+  hseIncidents                  HseIncident[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -590,6 +595,129 @@ model PurchaseOrderLine {
 
   @@index([purchaseOrderId])
   @@map("proc_po_line")
+}
+
+// ---------- Health, safety and environment ----------
+
+enum HseRiskStatus {
+  DRAFT
+  APPROVED
+}
+
+enum HseIncidentType {
+  NEAR_MISS
+  INJURY
+  PROPERTY
+  ENVIRONMENT
+}
+
+enum HseSeverity {
+  MINOR
+  MODERATE
+  SERIOUS
+  FATAL
+}
+
+enum HseIncidentStatus {
+  OPEN
+  INVESTIGATING
+  CLOSED
+}
+
+model HseRiskAssessment {
+  id            String        @id @default(uuid())
+  companyId     String
+  projectId     String?
+  title         String
+  activity      String?
+  status        HseRiskStatus @default(DRAFT)
+  preparedById  String
+  approvedById  String?
+  approvedAt    DateTime?
+  createdAt     DateTime      @default(now())
+
+  company Company     @relation(fields: [companyId], references: [id])
+  project Project?    @relation(fields: [projectId], references: [id])
+  hazards HseHazard[]
+
+  @@index([companyId, projectId])
+  @@map("hse_risk_assessment")
+}
+
+model HseHazard {
+  id            String  @id @default(uuid())
+  companyId     String
+  assessmentId  String
+  description   String
+  likelihood    Int
+  severity      Int
+  controls      String?
+  residualScore Int?
+
+  company    Company           @relation(fields: [companyId], references: [id])
+  assessment HseRiskAssessment @relation(fields: [assessmentId], references: [id])
+
+  @@index([assessmentId])
+  @@map("hse_hazard")
+}
+
+model HseToolboxTalk {
+  id          String   @id @default(uuid())
+  companyId   String
+  projectId   String
+  date        DateTime @db.Date
+  topic       String
+  presenterId String
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  company    Company                 @relation(fields: [companyId], references: [id])
+  project    Project                 @relation(fields: [projectId], references: [id])
+  attendance HseToolboxAttendance[]
+
+  @@index([companyId, projectId, date])
+  @@map("hse_toolbox_talk")
+}
+
+model HseToolboxAttendance {
+  id         String   @id @default(uuid())
+  companyId  String
+  talkId     String
+  employeeId String?
+  name       String?
+  signedAt   DateTime @default(now())
+
+  company  Company          @relation(fields: [companyId], references: [id])
+  talk     HseToolboxTalk  @relation(fields: [talkId], references: [id])
+  employee Employee?       @relation(fields: [employeeId], references: [id])
+
+  @@index([talkId])
+  @@map("hse_toolbox_attendance")
+}
+
+model HseIncident {
+  id                 String            @id @default(uuid())
+  companyId          String
+  projectId          String
+  number             String
+  type               HseIncidentType
+  severity           HseSeverity
+  occurredAt         DateTime
+  reportedById       String
+  description        String
+  status             HseIncidentStatus @default(OPEN)
+  regulatoryNotified Boolean           @default(false)
+  investigatedById   String?
+  closedAt           DateTime?
+  closeNote          String?
+  createdAt          DateTime          @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, projectId, status])
+  @@map("hse_incident")
 }
 
 // ---------- Quality and corrective actions ----------
@@ -1070,6 +1198,7 @@ model Employee {
   attendance Attendance[]
   timesheets Timesheet[]
   payslips   Payslip[]
+  toolboxAttendance HseToolboxAttendance[]
 
   @@unique([companyId, employeeNo])
   @@index([companyId, status])
@@ -2753,6 +2882,9 @@ model Project {
   dailyReports          SiteDailyReport[]
   inspections           QmsInspection[]
   ncrs                  QmsNcr[]
+  hseRisks              HseRiskAssessment[]
+  hseToolboxTalks       HseToolboxTalk[]
+  hseIncidents          HseIncident[]
   warehouses       Warehouse[]
   stockMovements   StockMovement[]
   requisitions     PurchaseRequisition[]

@@ -25,6 +25,7 @@ import {
   WrenchScrewdriverIcon,
   CurrencyDollarIcon,
   CheckBadgeIcon,
+  ShieldExclamationIcon,
   BellIcon,
   ArrowRightOnRectangleIcon,
   Bars3Icon,
@@ -59,6 +60,7 @@ const links = computed(() => {
     { to: '/payroll', label: 'Payroll', icon: CurrencyDollarIcon, show: auth.isStaff },
     { to: '/subcontracts', label: 'Subcontracts', icon: WrenchScrewdriverIcon, show: auth.isStaff },
     { to: '/quality', label: 'Quality', icon: CheckBadgeIcon, show: auth.isStaff },
+    { to: '/hse', label: 'Safety (HSE)', icon: ShieldExclamationIcon, show: auth.isStaff },
     { to: '/equipment', label: 'Equipment', icon: TruckIcon, show: auth.isStaff },
     { to: '/suppliers', label: 'Suppliers', icon: TruckIcon, show: auth.isStaff },
     {

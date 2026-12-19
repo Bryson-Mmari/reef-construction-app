@@ -3541,4 +3541,145 @@ export const typeDefs = `#graphql
     addCorrectiveAction(input: CorrectiveActionInput!): CorrectiveAction!
     completeCorrectiveAction(input: CompleteActionInput!): CorrectiveAction!
   }
+
+  # ---------- Health, safety and environment ----------
+
+  enum HseRiskStatus {
+    DRAFT
+    APPROVED
+  }
+
+  enum HseIncidentType {
+    NEAR_MISS
+    INJURY
+    PROPERTY
+    ENVIRONMENT
+  }
+
+  enum HseSeverity {
+    MINOR
+    MODERATE
+    SERIOUS
+    FATAL
+  }
+
+  enum HseIncidentStatus {
+    OPEN
+    INVESTIGATING
+    CLOSED
+  }
+
+  type HseHazard {
+    id: ID!
+    description: String!
+    likelihood: Int!
+    severity: Int!
+    controls: String
+    residualScore: Int
+  }
+
+  type HseRiskAssessment {
+    id: ID!
+    title: String!
+    activity: String
+    status: HseRiskStatus!
+    approvedAt: String
+    createdAt: String!
+    project: Project
+    hazards: [HseHazard!]!
+  }
+
+  type HseToolboxAttendance {
+    id: ID!
+    name: String
+    signedAt: String!
+    employee: Employee
+  }
+
+  type HseToolboxTalk {
+    id: ID!
+    date: String!
+    topic: String!
+    notes: String
+    createdAt: String!
+    project: Project!
+    attendance: [HseToolboxAttendance!]!
+  }
+
+  type HseIncident {
+    id: ID!
+    number: String!
+    type: HseIncidentType!
+    severity: HseSeverity!
+    occurredAt: String!
+    description: String!
+    status: HseIncidentStatus!
+    regulatoryNotified: Boolean!
+    closedAt: String
+    closeNote: String
+    createdAt: String!
+    project: Project!
+    actions: [CorrectiveAction!]!
+  }
+
+  input HseHazardInput {
+    description: String!
+    likelihood: Int!
+    severity: Int!
+    controls: String
+  }
+
+  input HseRiskInput {
+    projectId: ID
+    title: String!
+    activity: String
+    hazards: [HseHazardInput!]!
+  }
+
+  input HseAttendeeInput {
+    employeeId: ID
+    name: String
+  }
+
+  input HseToolboxInput {
+    projectId: ID!
+    date: String!
+    topic: String!
+    notes: String
+    attendees: [HseAttendeeInput!]!
+  }
+
+  input HseIncidentInput {
+    projectId: ID!
+    type: HseIncidentType!
+    severity: HseSeverity!
+    occurredAt: String!
+    description: String!
+    regulatoryNotified: Boolean
+  }
+
+  input CloseIncidentInput {
+    id: ID!
+    note: String!
+  }
+
+  extend type Query {
+    hseRisks(projectId: ID, skip: Int, take: Int): [HseRiskAssessment!]!
+    hseToolboxTalks(projectId: ID, skip: Int, take: Int): [HseToolboxTalk!]!
+    hseIncidents(
+      projectId: ID
+      status: HseIncidentStatus
+      skip: Int
+      take: Int
+    ): [HseIncident!]!
+  }
+
+  extend type Mutation {
+    createRiskAssessment(input: HseRiskInput!): HseRiskAssessment!
+    approveRiskAssessment(id: ID!): HseRiskAssessment!
+    recordToolboxTalk(input: HseToolboxInput!): HseToolboxTalk!
+    reportIncident(input: HseIncidentInput!): HseIncident!
+    investigateIncident(id: ID!): HseIncident!
+    closeIncident(input: CloseIncidentInput!): HseIncident!
+  }
 `;

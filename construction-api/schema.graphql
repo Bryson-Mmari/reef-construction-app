@@ -232,6 +232,9 @@ type Query {
   qualityInspections(projectId: ID, status: InspectionStatus, skip: Int, take: Int): [QmsInspection!]!
   qualityNcrs(projectId: ID, status: NcrStatus, skip: Int, take: Int): [QmsNcr!]!
   correctiveActions(sourceType: String, sourceId: ID, status: ActionStatus, skip: Int, take: Int): [CorrectiveAction!]!
+  hseRisks(projectId: ID, skip: Int, take: Int): [HseRiskAssessment!]!
+  hseToolboxTalks(projectId: ID, skip: Int, take: Int): [HseToolboxTalk!]!
+  hseIncidents(projectId: ID, status: HseIncidentStatus, skip: Int, take: Int): [HseIncident!]!
 }
 
 type User {
@@ -889,6 +892,12 @@ type Mutation {
   closeNcr(input: CloseNcrInput!): QmsNcr!
   addCorrectiveAction(input: CorrectiveActionInput!): CorrectiveAction!
   completeCorrectiveAction(input: CompleteActionInput!): CorrectiveAction!
+  createRiskAssessment(input: HseRiskInput!): HseRiskAssessment!
+  approveRiskAssessment(id: ID!): HseRiskAssessment!
+  recordToolboxTalk(input: HseToolboxInput!): HseToolboxTalk!
+  reportIncident(input: HseIncidentInput!): HseIncident!
+  investigateIncident(id: ID!): HseIncident!
+  closeIncident(input: CloseIncidentInput!): HseIncident!
 }
 
 type LegalEntity {
@@ -3276,4 +3285,123 @@ input CorrectiveActionInput {
 input CompleteActionInput {
   id: ID!
   note: String
+}
+
+enum HseRiskStatus {
+  DRAFT
+  APPROVED
+}
+
+enum HseIncidentType {
+  NEAR_MISS
+  INJURY
+  PROPERTY
+  ENVIRONMENT
+}
+
+enum HseSeverity {
+  MINOR
+  MODERATE
+  SERIOUS
+  FATAL
+}
+
+enum HseIncidentStatus {
+  OPEN
+  INVESTIGATING
+  CLOSED
+}
+
+type HseHazard {
+  id: ID!
+  description: String!
+  likelihood: Int!
+  severity: Int!
+  controls: String
+  residualScore: Int
+}
+
+type HseRiskAssessment {
+  id: ID!
+  title: String!
+  activity: String
+  status: HseRiskStatus!
+  approvedAt: String
+  createdAt: String!
+  project: Project
+  hazards: [HseHazard!]!
+}
+
+type HseToolboxAttendance {
+  id: ID!
+  name: String
+  signedAt: String!
+  employee: Employee
+}
+
+type HseToolboxTalk {
+  id: ID!
+  date: String!
+  topic: String!
+  notes: String
+  createdAt: String!
+  project: Project!
+  attendance: [HseToolboxAttendance!]!
+}
+
+type HseIncident {
+  id: ID!
+  number: String!
+  type: HseIncidentType!
+  severity: HseSeverity!
+  occurredAt: String!
+  description: String!
+  status: HseIncidentStatus!
+  regulatoryNotified: Boolean!
+  closedAt: String
+  closeNote: String
+  createdAt: String!
+  project: Project!
+  actions: [CorrectiveAction!]!
+}
+
+input HseHazardInput {
+  description: String!
+  likelihood: Int!
+  severity: Int!
+  controls: String
+}
+
+input HseRiskInput {
+  projectId: ID
+  title: String!
+  activity: String
+  hazards: [HseHazardInput!]!
+}
+
+input HseAttendeeInput {
+  employeeId: ID
+  name: String
+}
+
+input HseToolboxInput {
+  projectId: ID!
+  date: String!
+  topic: String!
+  notes: String
+  attendees: [HseAttendeeInput!]!
+}
+
+input HseIncidentInput {
+  projectId: ID!
+  type: HseIncidentType!
+  severity: HseSeverity!
+  occurredAt: String!
+  description: String!
+  regulatoryNotified: Boolean
+}
+
+input CloseIncidentInput {
+  id: ID!
+  note: String!
 }

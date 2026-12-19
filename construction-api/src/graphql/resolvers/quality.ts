@@ -63,7 +63,7 @@ const closeNcrInput = z.object({
 });
 
 const actionInput = z.object({
-  sourceType: z.enum(['NCR', 'INSPECTION']),
+  sourceType: z.enum(['NCR', 'INSPECTION', 'INCIDENT']),
   sourceId: z.string().uuid(),
   description: z.string().min(3).max(1000),
   ownerId: z.string().uuid().optional().nullable(),
@@ -327,11 +327,16 @@ export const qualityResolvers = {
           where: { id: data.sourceId, companyId: user.companyId },
         });
         if (!ncr) throw new GraphQLError('NCR not found');
-      } else {
+      } else if (data.sourceType === 'INSPECTION') {
         const inspection = await ctx.prisma.qmsInspection.findFirst({
           where: { id: data.sourceId, companyId: user.companyId },
         });
         if (!inspection) throw new GraphQLError('Inspection not found');
+      } else {
+        const incident = await ctx.prisma.hseIncident.findFirst({
+          where: { id: data.sourceId, companyId: user.companyId },
+        });
+        if (!incident) throw new GraphQLError('Incident not found');
       }
       if (data.ownerId) {
         const person = await ctx.prisma.user.findFirst({
