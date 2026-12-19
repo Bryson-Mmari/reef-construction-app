@@ -122,4 +122,31 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get role => 'Wadhifa';
+
+  @override
+  String get noProjects => 'Hakuna miradi bado';
+
+  @override
+  String get noTasks => 'Hakuna kazi bado';
+
+  @override
+  String get clientLabel => 'Mteja';
+
+  @override
+  String get projectLabel => 'Mradi';
+
+  @override
+  String get descriptionLabel => 'Maelezo';
+
+  @override
+  String get stagesLabel => 'Hatua';
+
+  @override
+  String get progressLabel => 'Maendeleo';
+
+  @override
+  String get taskLabel => 'Kazi';
+
+  @override
+  String get phaseLabel => 'Awamu';
 }

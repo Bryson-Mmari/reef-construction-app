@@ -36,5 +36,14 @@
   "enableBiometrics": "Enable fingerprint or face",
   "disableBiometrics": "Turn off fingerprint or face",
   "company": "Company",
-  "role": "Role"
+  "role": "Role",
+  "noProjects": "No projects yet",
+  "noTasks": "No tasks yet",
+  "clientLabel": "Client",
+  "projectLabel": "Project",
+  "descriptionLabel": "Description",
+  "stagesLabel": "Stages",
+  "progressLabel": "Progress",
+  "taskLabel": "Task",
+  "phaseLabel": "Phase"
 }

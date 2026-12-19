@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:graphql/client.dart';
 import 'package:gql_http_link/gql_http_link.dart' as http_link;
 import '../device.dart';
@@ -78,7 +79,10 @@ class ApiClient {
       final errors = result.exception?.graphqlErrors ?? const [];
       final first = errors.isNotEmpty ? errors.first : null;
       throw ApiException(
-        first?.message ?? 'Could not reach the server. Check your connection.',
+        first?.message ??
+            (kDebugMode
+                ? 'Could not reach $url. Check your connection.'
+                : 'Could not reach the server. Check your connection.'),
         code: first?.extensions?['code'] as String?,
       );
     }

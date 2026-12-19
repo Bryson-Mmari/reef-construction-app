@@ -36,5 +36,14 @@
   "enableBiometrics": "Washa alama ya kidole au uso",
   "disableBiometrics": "Zima alama ya kidole au uso",
   "company": "Kampuni",
-  "role": "Wadhifa"
+  "role": "Wadhifa",
+  "noProjects": "Hakuna miradi bado",
+  "noTasks": "Hakuna kazi bado",
+  "clientLabel": "Mteja",
+  "projectLabel": "Mradi",
+  "descriptionLabel": "Maelezo",
+  "stagesLabel": "Hatua",
+  "progressLabel": "Maendeleo",
+  "taskLabel": "Kazi",
+  "phaseLabel": "Awamu"
 }

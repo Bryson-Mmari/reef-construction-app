@@ -7,6 +7,7 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/auth/unlock_screen.dart';
 import '../features/home/home_shell.dart';
+import '../features/projects/project_detail_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Listenable that the router watches when the session changes.
@@ -42,6 +43,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/unlock', builder: (_, _) => const UnlockScreen()),
       GoRoute(path: '/', builder: (_, _) => const HomeShell()),
+      GoRoute(
+        path: '/project/:id',
+        builder: (_, state) =>
+            ProjectDetailScreen(id: state.pathParameters['id']!),
+      ),
     ],
   );
 });

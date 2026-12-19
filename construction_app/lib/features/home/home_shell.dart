@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
+import '../projects/projects_screen.dart';
+import '../tasks/tasks_screen.dart';
 import 'profile_screen.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
@@ -17,8 +19,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final tabs = [
-      _Tab(l10n.tabProjects, Icons.folder_outlined, const _ComingSoon()),
-      _Tab(l10n.tabTasks, Icons.checklist, const _ComingSoon()),
+      _Tab(l10n.tabProjects, Icons.folder_outlined, const ProjectsScreen()),
+      _Tab(l10n.tabTasks, Icons.checklist, const TasksScreen()),
       _Tab(l10n.tabAlerts, Icons.notifications_outlined, const _ComingSoon()),
       _Tab(l10n.tabMe, Icons.person_outline, const ProfileScreen()),
     ];

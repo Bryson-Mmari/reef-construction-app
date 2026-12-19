@@ -121,4 +121,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get role => 'Role';
+
+  @override
+  String get noProjects => 'No projects yet';
+
+  @override
+  String get noTasks => 'No tasks yet';
+
+  @override
+  String get clientLabel => 'Client';
+
+  @override
+  String get projectLabel => 'Project';
+
+  @override
+  String get descriptionLabel => 'Description';
+
+  @override
+  String get stagesLabel => 'Stages';
+
+  @override
+  String get progressLabel => 'Progress';
+
+  @override
+  String get taskLabel => 'Task';
+
+  @override
+  String get phaseLabel => 'Phase';
 }
