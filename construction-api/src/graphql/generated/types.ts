@@ -1587,6 +1587,7 @@ export type Mutation = {
   acceptInvitation: User;
   acceptQuotation: CrmQuotation;
   activateContract: Contract;
+  activateSubcontract: SubcontractAgreement;
   addActivityDependency: ProjectActivityDependency;
   addBoqItem: BoqItem;
   addBoqSection: BoqSection;
@@ -1598,11 +1599,13 @@ export type Mutation = {
   addProjectMember: ProjectMember;
   addTaxCodeVersion: TaxCodeVersion;
   addTaxRegistration: TaxRegistration;
+  addWorkPackage: SubWorkPackage;
   adjustStock: StockMovement;
   approveBoq: Boq;
   approveCertificate: ContractCertificate;
   approveContractVariation: ContractVariation;
   approveQuotation: CrmQuotation;
+  approveSubValuation: SubValuation;
   approveTimesheet: Timesheet;
   assignRole: IamRoleAssignment;
   assignTask: Task;
@@ -1649,6 +1652,8 @@ export type Mutation = {
   createSequence: Sequence;
   createStage: Stage;
   createStockItem: StockItem;
+  createSubValuation: SubValuation;
+  createSubcontract: SubcontractAgreement;
   createSupplierInvoice: SupplierInvoice;
   createTask: Task;
   createTaxRulePack: TaxRulePack;
@@ -1720,6 +1725,7 @@ export type Mutation = {
   submitQuotation: CrmQuotation;
   submitReport: ProgressReport;
   submitRequisition: PurchaseRequisition;
+  submitSubValuation: SubValuation;
   submitTimesheet: Timesheet;
   superLogin: SuperLoginStep;
   superLogout: Scalars['Boolean']['output'];
@@ -1765,6 +1771,11 @@ export type MutationAcceptQuotationArgs = {
 
 
 export type MutationActivateContractArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationActivateSubcontractArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -1825,6 +1836,11 @@ export type MutationAddTaxRegistrationArgs = {
 };
 
 
+export type MutationAddWorkPackageArgs = {
+  input: WorkPackageInput;
+};
+
+
 export type MutationAdjustStockArgs = {
   input: AdjustStockInput;
 };
@@ -1847,6 +1863,11 @@ export type MutationApproveContractVariationArgs = {
 
 
 export type MutationApproveQuotationArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationApproveSubValuationArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -2085,6 +2106,16 @@ export type MutationCreateStageArgs = {
 
 export type MutationCreateStockItemArgs = {
   input: StockItemInput;
+};
+
+
+export type MutationCreateSubValuationArgs = {
+  input: SubValuationInput;
+};
+
+
+export type MutationCreateSubcontractArgs = {
+  input: SubcontractInput;
 };
 
 
@@ -2444,6 +2475,11 @@ export type MutationSubmitReportArgs = {
 
 
 export type MutationSubmitRequisitionArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationSubmitSubValuationArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -3086,6 +3122,9 @@ export type Query = {
   stockBalances: Array<StockBalance>;
   stockItems: Array<StockItem>;
   stockMovements: Array<StockMovement>;
+  subValuations: Array<SubValuation>;
+  subcontract?: Maybe<SubcontractAgreement>;
+  subcontracts: Array<SubcontractAgreement>;
   supplierInvoiceMatch: SupplierInvoiceMatch;
   supplierInvoices: Array<SupplierInvoice>;
   supplierPayments: Array<SupplierPayment>;
@@ -3559,6 +3598,25 @@ export type QueryStockMovementsArgs = {
 };
 
 
+export type QuerySubValuationsArgs = {
+  agreementId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QuerySubcontractArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QuerySubcontractsArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<SubcontractStatus>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QuerySupplierInvoiceMatchArgs = {
   id: Scalars['ID']['input'];
 };
@@ -3923,6 +3981,93 @@ export enum StockMovementType {
   TransferOut = 'TRANSFER_OUT'
 }
 
+export type SubValuation = {
+  __typename?: 'SubValuation';
+  advanceRecovery: Scalars['String']['output'];
+  approvedAt?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  grossAmount: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  journalEntryId?: Maybe<Scalars['ID']['output']>;
+  lines: Array<SubValuationLine>;
+  netAmount: Scalars['String']['output'];
+  number: Scalars['String']['output'];
+  periodEnd: Scalars['String']['output'];
+  periodStart: Scalars['String']['output'];
+  retentionAmount: Scalars['String']['output'];
+  status: ValuationStatus;
+};
+
+export type SubValuationInput = {
+  advanceRecovery?: InputMaybe<Scalars['String']['input']>;
+  agreementId: Scalars['ID']['input'];
+  lines: Array<SubValuationLineInput>;
+  periodEnd: Scalars['String']['input'];
+  periodStart: Scalars['String']['input'];
+};
+
+export type SubValuationLine = {
+  __typename?: 'SubValuationLine';
+  amount: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  package: SubWorkPackage;
+  quantity: Scalars['String']['output'];
+  rate: Scalars['String']['output'];
+};
+
+export type SubValuationLineInput = {
+  packageId: Scalars['ID']['input'];
+  quantity: Scalars['String']['input'];
+};
+
+export type SubWorkPackage = {
+  __typename?: 'SubWorkPackage';
+  amount: Scalars['String']['output'];
+  code: Scalars['String']['output'];
+  description: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  quantity: Scalars['String']['output'];
+  rate: Scalars['String']['output'];
+  uom: Scalars['String']['output'];
+};
+
+export type SubcontractAgreement = {
+  __typename?: 'SubcontractAgreement';
+  advanceAmount: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  endDate?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  number: Scalars['String']['output'];
+  packages: Array<SubWorkPackage>;
+  project: Project;
+  retentionPct: Scalars['String']['output'];
+  signedAt?: Maybe<Scalars['String']['output']>;
+  startDate?: Maybe<Scalars['String']['output']>;
+  status: SubcontractStatus;
+  subcontractor: Client;
+  title: Scalars['String']['output'];
+  valuations: Array<SubValuation>;
+  value: Scalars['String']['output'];
+};
+
+export type SubcontractInput = {
+  advanceAmount?: InputMaybe<Scalars['String']['input']>;
+  endDate?: InputMaybe<Scalars['String']['input']>;
+  projectId: Scalars['ID']['input'];
+  retentionPct?: InputMaybe<Scalars['String']['input']>;
+  startDate?: InputMaybe<Scalars['String']['input']>;
+  subcontractorId: Scalars['ID']['input'];
+  title: Scalars['String']['input'];
+  value: Scalars['String']['input'];
+};
+
+export enum SubcontractStatus {
+  Active = 'ACTIVE',
+  Completed = 'COMPLETED',
+  Draft = 'DRAFT',
+  Terminated = 'TERMINATED'
+}
+
 export type SubmitApprovalInput = {
   amount?: InputMaybe<Scalars['String']['input']>;
   currency?: InputMaybe<Scalars['String']['input']>;
@@ -4268,6 +4413,12 @@ export type User = {
   role: Role;
 };
 
+export enum ValuationStatus {
+  Approved = 'APPROVED',
+  Draft = 'DRAFT',
+  Submitted = 'SUBMITTED'
+}
+
 export enum VariationStatus {
   Approved = 'APPROVED',
   Draft = 'DRAFT',
@@ -4310,6 +4461,15 @@ export type WbsNodeInput = {
 export type WbsNodeUpdateInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   parentId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type WorkPackageInput = {
+  agreementId: Scalars['ID']['input'];
+  code: Scalars['String']['input'];
+  description: Scalars['String']['input'];
+  quantity: Scalars['String']['input'];
+  rate: Scalars['String']['input'];
+  uom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export enum WorkStatus {
@@ -4626,6 +4786,14 @@ export type ResolversTypes = ResolversObject<{
   StockMovement: ResolverTypeWrapper<StockMovement>;
   StockMovementType: StockMovementType;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
+  SubValuation: ResolverTypeWrapper<SubValuation>;
+  SubValuationInput: SubValuationInput;
+  SubValuationLine: ResolverTypeWrapper<SubValuationLine>;
+  SubValuationLineInput: SubValuationLineInput;
+  SubWorkPackage: ResolverTypeWrapper<SubWorkPackage>;
+  SubcontractAgreement: ResolverTypeWrapper<SubcontractAgreement>;
+  SubcontractInput: SubcontractInput;
+  SubcontractStatus: SubcontractStatus;
   SubmitApprovalInput: SubmitApprovalInput;
   SuperAuthPayload: ResolverTypeWrapper<SuperAuthPayload>;
   SuperLoginStep: ResolverTypeWrapper<SuperLoginStep>;
@@ -4658,12 +4826,14 @@ export type ResolversTypes = ResolversObject<{
   TrialBalance: ResolverTypeWrapper<TrialBalance>;
   TrialBalanceRow: ResolverTypeWrapper<TrialBalanceRow>;
   User: ResolverTypeWrapper<User>;
+  ValuationStatus: ValuationStatus;
   VariationStatus: VariationStatus;
   Warehouse: ResolverTypeWrapper<Warehouse>;
   WarehouseInput: WarehouseInput;
   WarehouseType: WarehouseType;
   WbsNodeInput: WbsNodeInput;
   WbsNodeUpdateInput: WbsNodeUpdateInput;
+  WorkPackageInput: WorkPackageInput;
   WorkStatus: WorkStatus;
 }>;
 
@@ -4866,6 +5036,13 @@ export type ResolversParentTypes = ResolversObject<{
   StockItemInput: StockItemInput;
   StockMovement: StockMovement;
   String: Scalars['String']['output'];
+  SubValuation: SubValuation;
+  SubValuationInput: SubValuationInput;
+  SubValuationLine: SubValuationLine;
+  SubValuationLineInput: SubValuationLineInput;
+  SubWorkPackage: SubWorkPackage;
+  SubcontractAgreement: SubcontractAgreement;
+  SubcontractInput: SubcontractInput;
   SubmitApprovalInput: SubmitApprovalInput;
   SuperAuthPayload: SuperAuthPayload;
   SuperLoginStep: SuperLoginStep;
@@ -4899,6 +5076,7 @@ export type ResolversParentTypes = ResolversObject<{
   WarehouseInput: WarehouseInput;
   WbsNodeInput: WbsNodeInput;
   WbsNodeUpdateInput: WbsNodeUpdateInput;
+  WorkPackageInput: WorkPackageInput;
 }>;
 
 export type AccountResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Account'] = ResolversParentTypes['Account']> = ResolversObject<{
@@ -5718,6 +5896,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   acceptInvitation?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationAcceptInvitationArgs, 'code'>>;
   acceptQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationAcceptQuotationArgs, 'id'>>;
   activateContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationActivateContractArgs, 'id'>>;
+  activateSubcontract?: Resolver<ResolversTypes['SubcontractAgreement'], ParentType, ContextType, RequireFields<MutationActivateSubcontractArgs, 'id'>>;
   addActivityDependency?: Resolver<ResolversTypes['ProjectActivityDependency'], ParentType, ContextType, RequireFields<MutationAddActivityDependencyArgs, 'input'>>;
   addBoqItem?: Resolver<ResolversTypes['BoqItem'], ParentType, ContextType, RequireFields<MutationAddBoqItemArgs, 'input'>>;
   addBoqSection?: Resolver<ResolversTypes['BoqSection'], ParentType, ContextType, RequireFields<MutationAddBoqSectionArgs, 'input'>>;
@@ -5729,11 +5908,13 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   addProjectMember?: Resolver<ResolversTypes['ProjectMember'], ParentType, ContextType, RequireFields<MutationAddProjectMemberArgs, 'projectId' | 'userId'>>;
   addTaxCodeVersion?: Resolver<ResolversTypes['TaxCodeVersion'], ParentType, ContextType, RequireFields<MutationAddTaxCodeVersionArgs, 'input'>>;
   addTaxRegistration?: Resolver<ResolversTypes['TaxRegistration'], ParentType, ContextType, RequireFields<MutationAddTaxRegistrationArgs, 'input'>>;
+  addWorkPackage?: Resolver<ResolversTypes['SubWorkPackage'], ParentType, ContextType, RequireFields<MutationAddWorkPackageArgs, 'input'>>;
   adjustStock?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationAdjustStockArgs, 'input'>>;
   approveBoq?: Resolver<ResolversTypes['Boq'], ParentType, ContextType, RequireFields<MutationApproveBoqArgs, 'id'>>;
   approveCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationApproveCertificateArgs, 'id'>>;
   approveContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationApproveContractVariationArgs, 'approve' | 'id'>>;
   approveQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationApproveQuotationArgs, 'id'>>;
+  approveSubValuation?: Resolver<ResolversTypes['SubValuation'], ParentType, ContextType, RequireFields<MutationApproveSubValuationArgs, 'id'>>;
   approveTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationApproveTimesheetArgs, 'id'>>;
   assignRole?: Resolver<ResolversTypes['IamRoleAssignment'], ParentType, ContextType, RequireFields<MutationAssignRoleArgs, 'input'>>;
   assignTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationAssignTaskArgs, 'id'>>;
@@ -5780,6 +5961,8 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createSequence?: Resolver<ResolversTypes['Sequence'], ParentType, ContextType, RequireFields<MutationCreateSequenceArgs, 'input'>>;
   createStage?: Resolver<ResolversTypes['Stage'], ParentType, ContextType, RequireFields<MutationCreateStageArgs, 'input'>>;
   createStockItem?: Resolver<ResolversTypes['StockItem'], ParentType, ContextType, RequireFields<MutationCreateStockItemArgs, 'input'>>;
+  createSubValuation?: Resolver<ResolversTypes['SubValuation'], ParentType, ContextType, RequireFields<MutationCreateSubValuationArgs, 'input'>>;
+  createSubcontract?: Resolver<ResolversTypes['SubcontractAgreement'], ParentType, ContextType, RequireFields<MutationCreateSubcontractArgs, 'input'>>;
   createSupplierInvoice?: Resolver<ResolversTypes['SupplierInvoice'], ParentType, ContextType, RequireFields<MutationCreateSupplierInvoiceArgs, 'input'>>;
   createTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationCreateTaskArgs, 'input'>>;
   createTaxRulePack?: Resolver<ResolversTypes['TaxRulePack'], ParentType, ContextType, RequireFields<MutationCreateTaxRulePackArgs, 'input'>>;
@@ -5851,6 +6034,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   submitQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationSubmitQuotationArgs, 'id'>>;
   submitReport?: Resolver<ResolversTypes['ProgressReport'], ParentType, ContextType, RequireFields<MutationSubmitReportArgs, 'input'>>;
   submitRequisition?: Resolver<ResolversTypes['PurchaseRequisition'], ParentType, ContextType, RequireFields<MutationSubmitRequisitionArgs, 'id'>>;
+  submitSubValuation?: Resolver<ResolversTypes['SubValuation'], ParentType, ContextType, RequireFields<MutationSubmitSubValuationArgs, 'id'>>;
   submitTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationSubmitTimesheetArgs, 'id'>>;
   superLogin?: Resolver<ResolversTypes['SuperLoginStep'], ParentType, ContextType, RequireFields<MutationSuperLoginArgs, 'email' | 'password'>>;
   superLogout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
@@ -6168,6 +6352,9 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   stockBalances?: Resolver<Array<ResolversTypes['StockBalance']>, ParentType, ContextType, Partial<QueryStockBalancesArgs>>;
   stockItems?: Resolver<Array<ResolversTypes['StockItem']>, ParentType, ContextType>;
   stockMovements?: Resolver<Array<ResolversTypes['StockMovement']>, ParentType, ContextType, Partial<QueryStockMovementsArgs>>;
+  subValuations?: Resolver<Array<ResolversTypes['SubValuation']>, ParentType, ContextType, Partial<QuerySubValuationsArgs>>;
+  subcontract?: Resolver<Maybe<ResolversTypes['SubcontractAgreement']>, ParentType, ContextType, RequireFields<QuerySubcontractArgs, 'id'>>;
+  subcontracts?: Resolver<Array<ResolversTypes['SubcontractAgreement']>, ParentType, ContextType, Partial<QuerySubcontractsArgs>>;
   supplierInvoiceMatch?: Resolver<ResolversTypes['SupplierInvoiceMatch'], ParentType, ContextType, RequireFields<QuerySupplierInvoiceMatchArgs, 'id'>>;
   supplierInvoices?: Resolver<Array<ResolversTypes['SupplierInvoice']>, ParentType, ContextType, Partial<QuerySupplierInvoicesArgs>>;
   supplierPayments?: Resolver<Array<ResolversTypes['SupplierPayment']>, ParentType, ContextType, Partial<QuerySupplierPaymentsArgs>>;
@@ -6289,6 +6476,58 @@ export type StockMovementResolvers<ContextType = Context, ParentType extends Res
   value?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   warehouse?: Resolver<ResolversTypes['Warehouse'], ParentType, ContextType>;
   wastageQty?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type SubValuationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SubValuation'] = ResolversParentTypes['SubValuation']> = ResolversObject<{
+  advanceRecovery?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  grossAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  journalEntryId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['SubValuationLine']>, ParentType, ContextType>;
+  netAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  periodEnd?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  periodStart?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  retentionAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['ValuationStatus'], ParentType, ContextType>;
+}>;
+
+export type SubValuationLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SubValuationLine'] = ResolversParentTypes['SubValuationLine']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  package?: Resolver<ResolversTypes['SubWorkPackage'], ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  rate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type SubWorkPackageResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SubWorkPackage'] = ResolversParentTypes['SubWorkPackage']> = ResolversObject<{
+  amount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  rate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  uom?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type SubcontractAgreementResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SubcontractAgreement'] = ResolversParentTypes['SubcontractAgreement']> = ResolversObject<{
+  advanceAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  endDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  packages?: Resolver<Array<ResolversTypes['SubWorkPackage']>, ParentType, ContextType>;
+  project?: Resolver<ResolversTypes['Project'], ParentType, ContextType>;
+  retentionPct?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  signedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  startDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['SubcontractStatus'], ParentType, ContextType>;
+  subcontractor?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  valuations?: Resolver<Array<ResolversTypes['SubValuation']>, ParentType, ContextType>;
+  value?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type SuperAuthPayloadResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SuperAuthPayload'] = ResolversParentTypes['SuperAuthPayload']> = ResolversObject<{
@@ -6604,6 +6843,10 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   StockBalance?: StockBalanceResolvers<ContextType>;
   StockItem?: StockItemResolvers<ContextType>;
   StockMovement?: StockMovementResolvers<ContextType>;
+  SubValuation?: SubValuationResolvers<ContextType>;
+  SubValuationLine?: SubValuationLineResolvers<ContextType>;
+  SubWorkPackage?: SubWorkPackageResolvers<ContextType>;
+  SubcontractAgreement?: SubcontractAgreementResolvers<ContextType>;
   SuperAuthPayload?: SuperAuthPayloadResolvers<ContextType>;
   SuperLoginStep?: SuperLoginStepResolvers<ContextType>;
   SupplierInvoice?: SupplierInvoiceResolvers<ContextType>;

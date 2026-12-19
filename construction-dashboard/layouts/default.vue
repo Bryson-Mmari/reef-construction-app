@@ -22,6 +22,7 @@ import {
   ShoppingCartIcon,
   TruckIcon,
   UserGroupIcon,
+  WrenchScrewdriverIcon,
   BellIcon,
   ArrowRightOnRectangleIcon,
   Bars3Icon,
@@ -53,6 +54,7 @@ const links = computed(() => {
     { to: '/inventory', label: 'Inventory', icon: CubeIcon, show: auth.isStaff },
     { to: '/procurement', label: 'Procurement', icon: ShoppingCartIcon, show: auth.isStaff },
     { to: '/workforce', label: 'Workforce', icon: UserGroupIcon, show: auth.isStaff },
+    { to: '/subcontracts', label: 'Subcontracts', icon: WrenchScrewdriverIcon, show: auth.isStaff },
     { to: '/suppliers', label: 'Suppliers', icon: TruckIcon, show: auth.isStaff },
     {
       to: '/reviews',

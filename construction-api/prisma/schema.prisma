@@ -184,6 +184,10 @@ model Company {
   attendanceRecords             Attendance[]
   timesheets                    Timesheet[]
   timesheetLines                TimesheetLine[]
+  subcontractAgreements         SubcontractAgreement[]
+  subWorkPackages               SubWorkPackage[]
+  subValuations                 SubValuation[]
+  subValuationLines             SubValuationLine[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -573,6 +577,113 @@ model PurchaseOrderLine {
 
   @@index([purchaseOrderId])
   @@map("proc_po_line")
+}
+
+// ---------- Subcontractors ----------
+
+enum SubcontractStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  TERMINATED
+}
+
+enum ValuationStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+}
+
+model SubcontractAgreement {
+  id             String            @id @default(uuid())
+  companyId      String
+  projectId      String
+  subcontractorId String
+  number         String
+  title          String
+  value          Decimal           @db.Decimal(19, 4)
+  retentionPct   Decimal           @default(0) @db.Decimal(9, 4)
+  advanceAmount  Decimal           @default(0) @db.Decimal(19, 4)
+  startDate      DateTime?         @db.Date
+  endDate        DateTime?         @db.Date
+  signedAt       DateTime?
+  status         SubcontractStatus @default(DRAFT)
+  createdById    String
+  createdAt      DateTime          @default(now())
+
+  company       Company         @relation(fields: [companyId], references: [id])
+  project       Project         @relation(fields: [projectId], references: [id])
+  subcontractor Client          @relation(fields: [subcontractorId], references: [id])
+  packages      SubWorkPackage[]
+  valuations    SubValuation[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@map("sub_agreement")
+}
+
+model SubWorkPackage {
+  id          String  @id @default(uuid())
+  companyId   String
+  agreementId String
+  code        String
+  description String
+  quantity    Decimal @db.Decimal(20, 6)
+  uom         String  @default("unit")
+  rate        Decimal @db.Decimal(19, 4)
+  amount      Decimal @db.Decimal(19, 4)
+
+  company   Company             @relation(fields: [companyId], references: [id])
+  agreement SubcontractAgreement @relation(fields: [agreementId], references: [id])
+  lines     SubValuationLine[]
+
+  @@unique([agreementId, code])
+  @@index([companyId, agreementId])
+  @@map("sub_work_package")
+}
+
+model SubValuation {
+  id              String          @id @default(uuid())
+  companyId       String
+  agreementId     String
+  number          String
+  periodStart     DateTime        @db.Date
+  periodEnd       DateTime        @db.Date
+  grossAmount     Decimal         @db.Decimal(19, 4)
+  retentionAmount Decimal         @default(0) @db.Decimal(19, 4)
+  advanceRecovery Decimal         @default(0) @db.Decimal(19, 4)
+  netAmount       Decimal         @db.Decimal(19, 4)
+  status          ValuationStatus @default(DRAFT)
+  approvedById    String?
+  approvedAt      DateTime?
+  journalEntryId  String?
+  createdById     String
+  createdAt       DateTime        @default(now())
+
+  company   Company             @relation(fields: [companyId], references: [id])
+  agreement SubcontractAgreement @relation(fields: [agreementId], references: [id])
+  lines     SubValuationLine[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@map("sub_valuation")
+}
+
+model SubValuationLine {
+  id          String  @id @default(uuid())
+  companyId   String
+  valuationId String
+  packageId   String
+  quantity    Decimal @db.Decimal(20, 6)
+  rate        Decimal @db.Decimal(19, 4)
+  amount      Decimal @db.Decimal(19, 4)
+
+  company   Company            @relation(fields: [companyId], references: [id])
+  valuation SubValuation       @relation(fields: [valuationId], references: [id])
+  package   SubWorkPackage     @relation(fields: [packageId], references: [id])
+
+  @@index([valuationId])
+  @@map("sub_valuation_line")
 }
 
 // ---------- Workforce ----------
@@ -2216,6 +2327,7 @@ model Client {
   crmLeads      CrmLead[]
   crmOpportunities CrmOpportunity[]
   crmQuotations CrmQuotation[]
+  subcontracts  SubcontractAgreement[]
 
   @@index([companyId])
 }
@@ -2287,6 +2399,7 @@ model Project {
   costForecasts    CostForecast[]
   attendance       Attendance[]
   timesheetLines   TimesheetLine[]
+  subcontractAgreements SubcontractAgreement[]
   warehouses       Warehouse[]
   stockMovements   StockMovement[]
   requisitions     PurchaseRequisition[]

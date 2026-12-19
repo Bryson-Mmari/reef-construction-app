@@ -2994,4 +2994,119 @@ export const typeDefs = `#graphql
     submitTimesheet(id: ID!): Timesheet!
     approveTimesheet(id: ID!): Timesheet!
   }
+
+  # ---------- Subcontractors ----------
+
+  enum SubcontractStatus {
+    DRAFT
+    ACTIVE
+    COMPLETED
+    TERMINATED
+  }
+
+  enum ValuationStatus {
+    DRAFT
+    SUBMITTED
+    APPROVED
+  }
+
+  type SubWorkPackage {
+    id: ID!
+    code: String!
+    description: String!
+    quantity: String!
+    uom: String!
+    rate: String!
+    amount: String!
+  }
+
+  type SubValuationLine {
+    id: ID!
+    quantity: String!
+    rate: String!
+    amount: String!
+    package: SubWorkPackage!
+  }
+
+  type SubValuation {
+    id: ID!
+    number: String!
+    periodStart: String!
+    periodEnd: String!
+    grossAmount: String!
+    retentionAmount: String!
+    advanceRecovery: String!
+    netAmount: String!
+    status: ValuationStatus!
+    approvedAt: String
+    journalEntryId: ID
+    createdAt: String!
+    lines: [SubValuationLine!]!
+  }
+
+  type SubcontractAgreement {
+    id: ID!
+    number: String!
+    title: String!
+    value: String!
+    retentionPct: String!
+    advanceAmount: String!
+    startDate: String
+    endDate: String
+    signedAt: String
+    status: SubcontractStatus!
+    createdAt: String!
+    project: Project!
+    subcontractor: Client!
+    packages: [SubWorkPackage!]!
+    valuations: [SubValuation!]!
+  }
+
+  input SubcontractInput {
+    projectId: ID!
+    subcontractorId: ID!
+    title: String!
+    value: String!
+    retentionPct: String
+    advanceAmount: String
+    startDate: String
+    endDate: String
+  }
+
+  input WorkPackageInput {
+    agreementId: ID!
+    code: String!
+    description: String!
+    quantity: String!
+    uom: String
+    rate: String!
+  }
+
+  input SubValuationLineInput {
+    packageId: ID!
+    quantity: String!
+  }
+
+  input SubValuationInput {
+    agreementId: ID!
+    periodStart: String!
+    periodEnd: String!
+    advanceRecovery: String
+    lines: [SubValuationLineInput!]!
+  }
+
+  extend type Query {
+    subcontracts(status: SubcontractStatus, skip: Int, take: Int): [SubcontractAgreement!]!
+    subcontract(id: ID!): SubcontractAgreement
+    subValuations(agreementId: ID, skip: Int, take: Int): [SubValuation!]!
+  }
+
+  extend type Mutation {
+    createSubcontract(input: SubcontractInput!): SubcontractAgreement!
+    activateSubcontract(id: ID!): SubcontractAgreement!
+    addWorkPackage(input: WorkPackageInput!): SubWorkPackage!
+    createSubValuation(input: SubValuationInput!): SubValuation!
+    submitSubValuation(id: ID!): SubValuation!
+    approveSubValuation(id: ID!): SubValuation!
+  }
 `;
