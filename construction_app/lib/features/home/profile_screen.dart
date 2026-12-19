@@ -1,0 +1,55 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../l10n/app_localizations.dart';
+import '../auth/auth_controller.dart';
+
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authControllerProvider);
+    final user = auth.user;
+    final l10n = AppLocalizations.of(context)!;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (user != null)
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: const Color(0xFFFFB400),
+                child: Text(
+                  user.firstName.isEmpty ? '?' : user.firstName[0].toUpperCase(),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              title: Text(user.fullName),
+              subtitle: Text('${l10n.role}: ${user.role}'),
+            ),
+          ),
+        SwitchListTile(
+          title: Text(
+            auth.biometricEnabled ? l10n.disableBiometrics : l10n.enableBiometrics,
+          ),
+          subtitle: Text(l10n.enableBiometricText),
+          value: auth.biometricEnabled,
+          onChanged: (v) async {
+            final ok = await ref.read(authControllerProvider.notifier).setBiometrics(v);
+            if (!ok && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.tryAgain)),
+              );
+            }
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.logout),
+          title: Text(l10n.signOut),
+          onTap: () => ref.read(authControllerProvider.notifier).logout(),
+        ),
+      ],
+    );
+  }
+}

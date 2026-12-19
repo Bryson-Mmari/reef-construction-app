@@ -97,4 +97,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comingSoon => 'This screen is built in the next part.';
+
+  @override
+  String get firstName => 'First name';
+
+  @override
+  String get lastName => 'Last name';
+
+  @override
+  String get authenticatorCode => 'Authenticator code';
+
+  @override
+  String get unlockWithPassword => 'Unlock with password';
+
+  @override
+  String get enableBiometrics => 'Enable fingerprint or face';
+
+  @override
+  String get disableBiometrics => 'Turn off fingerprint or face';
+
+  @override
+  String get company => 'Company';
+
+  @override
+  String get role => 'Role';
 }

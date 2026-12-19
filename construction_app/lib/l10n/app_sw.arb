@@ -28,5 +28,13 @@
   "fieldRequired": "Sehemu hii inahitajika",
   "passwordMin": "Tumia herufi 8 au zaidi",
   "biometricLogin": "Kuingia kwa alama ya kidole au uso",
-  "comingSoon": "Skrini hii itajengwa katika sehemu inayofuata."
+  "comingSoon": "Skrini hii itajengwa katika sehemu inayofuata.",
+  "firstName": "Jina la kwanza",
+  "lastName": "Jina la mwisho",
+  "authenticatorCode": "Msimbo wa uthibitishaji",
+  "unlockWithPassword": "Fungua kwa nenosiri",
+  "enableBiometrics": "Washa alama ya kidole au uso",
+  "disableBiometrics": "Zima alama ya kidole au uso",
+  "company": "Kampuni",
+  "role": "Wadhifa"
 }

@@ -45,6 +45,7 @@ dependencies:
   intl: any
   flutter_localizations:
     sdk: flutter
+  gql_http_link: ^1.2.0
 
 dev_dependencies:
   flutter_test:

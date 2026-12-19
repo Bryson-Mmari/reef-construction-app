@@ -268,6 +268,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This screen is built in the next part.'**
   String get comingSoon;
+
+  /// No description provided for @firstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get firstName;
+
+  /// No description provided for @lastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get lastName;
+
+  /// No description provided for @authenticatorCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticator code'**
+  String get authenticatorCode;
+
+  /// No description provided for @unlockWithPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with password'**
+  String get unlockWithPassword;
+
+  /// No description provided for @enableBiometrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable fingerprint or face'**
+  String get enableBiometrics;
+
+  /// No description provided for @disableBiometrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off fingerprint or face'**
+  String get disableBiometrics;
+
+  /// No description provided for @company.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get company;
+
+  /// No description provided for @role.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get role;
 }
 
 class _AppLocalizationsDelegate

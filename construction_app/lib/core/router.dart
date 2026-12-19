@@ -1,0 +1,47 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../features/auth/auth_controller.dart';
+import '../features/auth/join_screen.dart';
+import '../features/auth/login_screen.dart';
+import '../features/auth/splash_screen.dart';
+import '../features/auth/unlock_screen.dart';
+import '../features/home/home_shell.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  // Listenable that the router watches when the session changes.
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final status = ref.read(authControllerProvider).status;
+      final loc = state.matchedLocation;
+      const publicRoutes = {'/login', '/join'};
+
+      if (status == AuthStatus.loading) return loc == '/splash' ? null : '/splash';
+      if (status == AuthStatus.locked) return loc == '/unlock' ? null : '/unlock';
+      if (status == AuthStatus.signedOut) {
+        return publicRoutes.contains(loc) ? null : '/login';
+      }
+      if (loc == '/splash' || loc == '/unlock' || publicRoutes.contains(loc)) {
+        return '/';
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: '/join',
+        builder: (_, state) =>
+            JoinScreen(initialCode: state.uri.queryParameters['code'] ?? ''),
+      ),
+      GoRoute(path: '/unlock', builder: (_, _) => const UnlockScreen()),
+      GoRoute(path: '/', builder: (_, _) => const HomeShell()),
+    ],
+  );
+});

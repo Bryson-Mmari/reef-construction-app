@@ -98,4 +98,28 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get comingSoon => 'Skrini hii itajengwa katika sehemu inayofuata.';
+
+  @override
+  String get firstName => 'Jina la kwanza';
+
+  @override
+  String get lastName => 'Jina la mwisho';
+
+  @override
+  String get authenticatorCode => 'Msimbo wa uthibitishaji';
+
+  @override
+  String get unlockWithPassword => 'Fungua kwa nenosiri';
+
+  @override
+  String get enableBiometrics => 'Washa alama ya kidole au uso';
+
+  @override
+  String get disableBiometrics => 'Zima alama ya kidole au uso';
+
+  @override
+  String get company => 'Kampuni';
+
+  @override
+  String get role => 'Wadhifa';
 }

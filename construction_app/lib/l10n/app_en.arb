@@ -28,5 +28,13 @@
   "fieldRequired": "This field is required",
   "passwordMin": "Use at least 8 characters",
   "biometricLogin": "Fingerprint or face login",
-  "comingSoon": "This screen is built in the next part."
+  "comingSoon": "This screen is built in the next part.",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "authenticatorCode": "Authenticator code",
+  "unlockWithPassword": "Unlock with password",
+  "enableBiometrics": "Enable fingerprint or face",
+  "disableBiometrics": "Turn off fingerprint or face",
+  "company": "Company",
+  "role": "Role"
 }
