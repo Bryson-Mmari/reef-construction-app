@@ -10,6 +10,7 @@ const canWrite = computed(() => ['OWNER', 'ACCOUNTANT'].includes(auth.role ?? ''
 const LOAD = `query {
   customers: clients(partnerType: CUSTOMER, take: 100) { id name }
   suppliers: clients(partnerType: SUPPLIER, take: 100) { id name }
+  purchaseOrders(take: 100) { id number status supplier { id name } }
   projects(take: 100) { id name }
   accounts(take: 100) { id code name isActive type }
   customerInvoices(take: 50) {
@@ -121,6 +122,7 @@ const createCustomer = () =>
 const supp = reactive({
   supplierId: '',
   projectId: '',
+  purchaseOrderId: '',
   number: '',
   invoiceDate: new Date().toISOString().slice(0, 10),
   taxAmount: '',
@@ -128,6 +130,28 @@ const supp = reactive({
   lines: [newLine()],
 });
 const suppSubtotal = computed(() => supp.lines.reduce((s, l) => s + lineTotal(l), 0));
+
+// What is left to bill on the chosen purchase order.
+const poMatch = ref<any>(null);
+watch(
+  () => supp.purchaseOrderId,
+  async (id) => {
+    poMatch.value = null;
+    if (!id) return;
+    try {
+      poMatch.value = (
+        await request(
+          `query($id: ID!) {
+            supplierInvoiceMatch(id: $id) { orderedValue receivedValue invoicedValue remainingValue }
+          }`,
+          { id }
+        )
+      ).supplierInvoiceMatch;
+    } catch (e: any) {
+      error.value = e.message;
+    }
+  }
+);
 const createSupplier = () =>
   run(
     () =>
@@ -137,6 +161,7 @@ const createSupplier = () =>
           input: {
             supplierId: supp.supplierId,
             projectId: supp.projectId || null,
+            purchaseOrderId: supp.purchaseOrderId || null,
             number: supp.number,
             invoiceDate: supp.invoiceDate,
             taxAmount: supp.taxCodeVersionId ? null : supp.taxAmount || null,
@@ -147,7 +172,7 @@ const createSupplier = () =>
       ),
     'Bill saved as a draft.'
   ).then(() => {
-    Object.assign(supp, { supplierId: '', projectId: '', number: '', taxAmount: '', taxCodeVersionId: '', lines: [newLine()] });
+    Object.assign(supp, { supplierId: '', projectId: '', purchaseOrderId: '', number: '', taxAmount: '', taxCodeVersionId: '', lines: [newLine()] });
   });
 
 // ---------- Post / receive / pay ----------
@@ -403,6 +428,17 @@ const saveMoney = async () => {
                 <option value="">None</option>
                 <option v-for="p in data.projects" :key="p.id" :value="p.id">{{ p.name }}</option>
               </select>
+            </div>
+            <div>
+              <label class="label">Purchase order (optional)</label>
+              <select v-model="supp.purchaseOrderId" class="input">
+                <option value="">Not linked</option>
+                <option v-for="o in data.purchaseOrders" :key="o.id" :value="o.id">{{ o.number }} · {{ o.supplier.name }}</option>
+              </select>
+              <p v-if="poMatch" class="mt-1 text-xs text-gray-500">
+                Received {{ money(poMatch.receivedValue) }}, invoiced {{ money(poMatch.invoicedValue) }},
+                left {{ money(poMatch.remainingValue) }}
+              </p>
             </div>
             <div><label class="label">Supplier invoice no.</label><input v-model="supp.number" class="input" required /></div>
             <div><label class="label">Invoice date</label><input v-model="supp.invoiceDate" class="input" type="date" required /></div>

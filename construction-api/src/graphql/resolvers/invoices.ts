@@ -43,6 +43,8 @@ const customerInvoiceInput = z.object({
 const supplierInvoiceInput = z.object({
   supplierId: z.string().uuid(),
   number: z.string().min(1).max(100),
+  purchaseOrderId: z.string().uuid().optional().nullable(),
+  grnId: z.string().uuid().optional().nullable(),
   ...invoiceBase,
 });
 
@@ -148,6 +150,38 @@ const resolveTax = async (
   };
 };
 
+// Value ordered, received and already invoiced for a purchase order.
+const poMatch = async (ctx: Context, companyId: string, purchaseOrderId: string) => {
+  const po = await ctx.prisma.purchaseOrder.findFirst({
+    where: { id: purchaseOrderId, companyId },
+    include: { lines: true },
+  });
+  if (!po) throw new GraphQLError('Purchase order not found');
+
+  const grnLines = await ctx.prisma.goodsReceivedNoteLine.findMany({
+    where: { grn: { purchaseOrderId: po.id } },
+    select: { quantity: true, unitCost: true },
+  });
+  const receivedValue = grnLines.reduce(
+    (sum, l) => sum.add(l.quantity.mul(l.unitCost)),
+    toDecimal(0)
+  );
+  const invoiced = await ctx.prisma.supplierInvoice.aggregate({
+    where: { companyId, purchaseOrderId: po.id, status: { not: 'CANCELLED' } },
+    _sum: { subtotal: true },
+  });
+  const invoicedValue = invoiced._sum.subtotal ?? toDecimal(0);
+  const orderedValue = po.lines.reduce((sum, l) => sum.add(l.amount), toDecimal(0));
+
+  return {
+    purchaseOrder: po,
+    orderedValue,
+    receivedValue,
+    invoicedValue,
+    remainingValue: receivedValue.sub(invoicedValue),
+  };
+};
+
 const baseCurrency = (tx: any, companyId: string, currencyId?: string | null) =>
   currencyId
     ? tx.currency.findFirst({ where: { id: currencyId, companyId } })
@@ -183,6 +217,18 @@ export const invoiceResolvers = {
         orderBy: { createdAt: 'desc' },
         ...page(args),
       });
+    },
+
+    supplierInvoiceMatch: async (_: unknown, args: any, ctx: Context) => {
+      const user = reader(ctx);
+      const { id } = parseInput(idInput, args);
+      const match = await poMatch(ctx, user.companyId, id);
+      return {
+        orderedValue: match.orderedValue.toString(),
+        receivedValue: match.receivedValue.toString(),
+        invoicedValue: match.invoicedValue.toString(),
+        remainingValue: match.remainingValue.toString(),
+      };
     },
 
     receipts: async (_: unknown, args: any, ctx: Context) => {
@@ -474,6 +520,33 @@ export const invoiceResolvers = {
       );
       const total = subtotal.add(tax.tax);
 
+      // Three-way match: the order's supplier, and no more than the value
+      // actually received and not yet invoiced.
+      if (data.purchaseOrderId) {
+        const match = await poMatch(ctx, user.companyId, data.purchaseOrderId);
+        if (match.purchaseOrder.supplierId !== supplier.id) {
+          throw new GraphQLError('The purchase order belongs to another supplier');
+        }
+        if (!['APPROVED', 'PARTIALLY_RECEIVED', 'RECEIVED'].includes(match.purchaseOrder.status)) {
+          throw new GraphQLError('The purchase order is not approved');
+        }
+        if (subtotal.gt(match.remainingValue)) {
+          throw new GraphQLError(
+            `The invoice is more than the received value left (${match.remainingValue.toString()})`
+          );
+        }
+        if (data.grnId) {
+          const grn = await ctx.prisma.goodsReceivedNote.findFirst({
+            where: {
+              id: data.grnId,
+              companyId: user.companyId,
+              purchaseOrderId: match.purchaseOrder.id,
+            },
+          });
+          if (!grn) throw new GraphQLError('Goods received note not found for this order');
+        }
+      }
+
       return withTx(ctx, async (tx) => {
         const legal = await legalEntityFor(tx, user.companyId);
         const currency = await baseCurrency(tx, user.companyId, data.currencyId);
@@ -484,6 +557,8 @@ export const invoiceResolvers = {
             legalEntityId: legal.id,
             supplierId: supplier.id,
             projectId: data.projectId ?? null,
+            purchaseOrderId: data.purchaseOrderId ?? null,
+            grnId: data.grnId ?? null,
             number: data.number,
             internalNumber,
             description: data.description ?? null,
@@ -694,6 +769,10 @@ export const invoiceResolvers = {
     paidAmount: (i: any) => i.paidAmount.toString(),
     supplier: (i: any, _: unknown, ctx: Context) =>
       ctx.prisma.client.findUniqueOrThrow({ where: { id: i.supplierId } }),
+    purchaseOrder: (i: any, _: unknown, ctx: Context) =>
+      i.purchaseOrderId ? ctx.prisma.purchaseOrder.findUnique({ where: { id: i.purchaseOrderId } }) : null,
+    grn: (i: any, _: unknown, ctx: Context) =>
+      i.grnId ? ctx.prisma.goodsReceivedNote.findUnique({ where: { id: i.grnId } }) : null,
     project: (i: any, _: unknown, ctx: Context) =>
       i.projectId ? ctx.prisma.project.findUnique({ where: { id: i.projectId } }) : null,
     lines: (i: any, _: unknown, ctx: Context) =>

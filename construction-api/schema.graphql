@@ -178,6 +178,7 @@ type Query {
   cashFlow(from: String, to: String): CashFlowStatement!
   customerInvoices(projectId: ID, skip: Int, take: Int): [CustomerInvoice!]!
   supplierInvoices(projectId: ID, skip: Int, take: Int): [SupplierInvoice!]!
+  supplierInvoiceMatch(id: ID!): SupplierInvoiceMatch!
   receipts(skip: Int, take: Int): [Receipt!]!
   supplierPayments(skip: Int, take: Int): [SupplierPayment!]!
   bankAccounts: [BankAccount!]!
@@ -1579,6 +1580,8 @@ type SupplierInvoice {
   createdAt: String!
   supplier: Client!
   project: Project
+  purchaseOrder: PurchaseOrder
+  grn: GoodsReceivedNote
   lines: [SupplierInvoiceLine!]!
 }
 
@@ -1627,9 +1630,18 @@ input CustomerInvoiceInput {
   lines: [InvoiceLineInput!]!
 }
 
+type SupplierInvoiceMatch {
+  orderedValue: String!
+  receivedValue: String!
+  invoicedValue: String!
+  remainingValue: String!
+}
+
 input SupplierInvoiceInput {
   supplierId: ID!
   projectId: ID
+  purchaseOrderId: ID
+  grnId: ID
   number: String!
   description: String
   invoiceDate: String!

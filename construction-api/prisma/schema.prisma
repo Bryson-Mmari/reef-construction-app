@@ -534,6 +534,7 @@ model PurchaseOrder {
   approvedBy  User?                @relation("PurchaseOrderApprover", fields: [approvedById], references: [id])
   lines       PurchaseOrderLine[]
   grns        GoodsReceivedNote[]
+  supplierInvoices SupplierInvoice[]
 
   @@unique([companyId, number])
   @@index([companyId, status])
@@ -584,6 +585,7 @@ model GoodsReceivedNote {
   warehouse     Warehouse        @relation(fields: [warehouseId], references: [id])
   receivedBy    User             @relation("GrnReceiver", fields: [receivedById], references: [id])
   lines         GoodsReceivedNoteLine[]
+  supplierInvoices SupplierInvoice[]
 
   @@unique([companyId, number])
   @@index([companyId, purchaseOrderId])
@@ -1826,6 +1828,8 @@ model SupplierInvoice {
   legalEntityId    String?
   supplierId       String
   projectId        String?
+  purchaseOrderId  String?
+  grnId            String?
   number           String
   internalNumber   String
   description      String?
@@ -1844,17 +1848,20 @@ model SupplierInvoice {
   createdById      String
   createdAt        DateTime      @default(now())
 
-  company    Company               @relation(fields: [companyId], references: [id])
-  supplier   Client                @relation(fields: [supplierId], references: [id])
-  project    Project?              @relation(fields: [projectId], references: [id])
-  createdBy  User                  @relation("SupplierInvoiceCreator", fields: [createdById], references: [id])
-  lines      SupplierInvoiceLine[]
-  payments   SupplierPayment[]
-  debitNotes DebitNote[]
+  company       Company             @relation(fields: [companyId], references: [id])
+  supplier      Client              @relation(fields: [supplierId], references: [id])
+  project       Project?            @relation(fields: [projectId], references: [id])
+  purchaseOrder PurchaseOrder?      @relation(fields: [purchaseOrderId], references: [id])
+  grn           GoodsReceivedNote?  @relation(fields: [grnId], references: [id])
+  createdBy     User                @relation("SupplierInvoiceCreator", fields: [createdById], references: [id])
+  lines         SupplierInvoiceLine[]
+  payments      SupplierPayment[]
+  debitNotes    DebitNote[]
 
   @@unique([companyId, internalNumber])
   @@index([companyId, status])
   @@index([companyId, supplierId])
+  @@index([companyId, purchaseOrderId])
   @@map("fin_supplier_invoice")
 }
 

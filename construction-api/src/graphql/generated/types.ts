@@ -2969,6 +2969,7 @@ export type Query = {
   stockBalances: Array<StockBalance>;
   stockItems: Array<StockItem>;
   stockMovements: Array<StockMovement>;
+  supplierInvoiceMatch: SupplierInvoiceMatch;
   supplierInvoices: Array<SupplierInvoice>;
   supplierPayments: Array<SupplierPayment>;
   task?: Maybe<Task>;
@@ -3422,6 +3423,11 @@ export type QueryStockMovementsArgs = {
 };
 
 
+export type QuerySupplierInvoiceMatchArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type QuerySupplierInvoicesArgs = {
   projectId?: InputMaybe<Scalars['ID']['input']>;
   skip?: InputMaybe<Scalars['Int']['input']>;
@@ -3801,6 +3807,7 @@ export type SupplierInvoice = {
   createdAt: Scalars['String']['output'];
   description?: Maybe<Scalars['String']['output']>;
   dueDate?: Maybe<Scalars['String']['output']>;
+  grn?: Maybe<GoodsReceivedNote>;
   id: Scalars['ID']['output'];
   internalNumber: Scalars['String']['output'];
   invoiceDate: Scalars['String']['output'];
@@ -3808,6 +3815,7 @@ export type SupplierInvoice = {
   number: Scalars['String']['output'];
   paidAmount: Scalars['String']['output'];
   project?: Maybe<Project>;
+  purchaseOrder?: Maybe<PurchaseOrder>;
   status: InvoiceStatus;
   subtotal: Scalars['String']['output'];
   supplier: Client;
@@ -3821,10 +3829,12 @@ export type SupplierInvoiceInput = {
   currencyId?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   dueDate?: InputMaybe<Scalars['String']['input']>;
+  grnId?: InputMaybe<Scalars['ID']['input']>;
   invoiceDate: Scalars['String']['input'];
   lines: Array<InvoiceLineInput>;
   number: Scalars['String']['input'];
   projectId?: InputMaybe<Scalars['ID']['input']>;
+  purchaseOrderId?: InputMaybe<Scalars['ID']['input']>;
   supplierId: Scalars['ID']['input'];
   taxAmount?: InputMaybe<Scalars['String']['input']>;
   taxCodeVersionId?: InputMaybe<Scalars['ID']['input']>;
@@ -3838,6 +3848,14 @@ export type SupplierInvoiceLine = {
   id: Scalars['ID']['output'];
   quantity: Scalars['String']['output'];
   unitPrice: Scalars['String']['output'];
+};
+
+export type SupplierInvoiceMatch = {
+  __typename?: 'SupplierInvoiceMatch';
+  invoicedValue: Scalars['String']['output'];
+  orderedValue: Scalars['String']['output'];
+  receivedValue: Scalars['String']['output'];
+  remainingValue: Scalars['String']['output'];
 };
 
 export type SupplierPayment = {
@@ -4415,6 +4433,7 @@ export type ResolversTypes = ResolversObject<{
   SupplierInvoice: ResolverTypeWrapper<SupplierInvoice>;
   SupplierInvoiceInput: SupplierInvoiceInput;
   SupplierInvoiceLine: ResolverTypeWrapper<SupplierInvoiceLine>;
+  SupplierInvoiceMatch: ResolverTypeWrapper<SupplierInvoiceMatch>;
   SupplierPayment: ResolverTypeWrapper<SupplierPayment>;
   SupplierPaymentInput: SupplierPaymentInput;
   Task: ResolverTypeWrapper<Task>;
@@ -4644,6 +4663,7 @@ export type ResolversParentTypes = ResolversObject<{
   SupplierInvoice: SupplierInvoice;
   SupplierInvoiceInput: SupplierInvoiceInput;
   SupplierInvoiceLine: SupplierInvoiceLine;
+  SupplierInvoiceMatch: SupplierInvoiceMatch;
   SupplierPayment: SupplierPayment;
   SupplierPaymentInput: SupplierPaymentInput;
   Task: Task;
@@ -5896,6 +5916,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   stockBalances?: Resolver<Array<ResolversTypes['StockBalance']>, ParentType, ContextType, Partial<QueryStockBalancesArgs>>;
   stockItems?: Resolver<Array<ResolversTypes['StockItem']>, ParentType, ContextType>;
   stockMovements?: Resolver<Array<ResolversTypes['StockMovement']>, ParentType, ContextType, Partial<QueryStockMovementsArgs>>;
+  supplierInvoiceMatch?: Resolver<ResolversTypes['SupplierInvoiceMatch'], ParentType, ContextType, RequireFields<QuerySupplierInvoiceMatchArgs, 'id'>>;
   supplierInvoices?: Resolver<Array<ResolversTypes['SupplierInvoice']>, ParentType, ContextType, Partial<QuerySupplierInvoicesArgs>>;
   supplierPayments?: Resolver<Array<ResolversTypes['SupplierPayment']>, ParentType, ContextType, Partial<QuerySupplierPaymentsArgs>>;
   task?: Resolver<Maybe<ResolversTypes['Task']>, ParentType, ContextType, RequireFields<QueryTaskArgs, 'id'>>;
@@ -6033,6 +6054,7 @@ export type SupplierInvoiceResolvers<ContextType = Context, ParentType extends R
   createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   dueDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  grn?: Resolver<Maybe<ResolversTypes['GoodsReceivedNote']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   internalNumber?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   invoiceDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -6040,6 +6062,7 @@ export type SupplierInvoiceResolvers<ContextType = Context, ParentType extends R
   number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   paidAmount?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+  purchaseOrder?: Resolver<Maybe<ResolversTypes['PurchaseOrder']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['InvoiceStatus'], ParentType, ContextType>;
   subtotal?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   supplier?: Resolver<ResolversTypes['Client'], ParentType, ContextType>;
@@ -6056,6 +6079,13 @@ export type SupplierInvoiceLineResolvers<ContextType = Context, ParentType exten
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   quantity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   unitPrice?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type SupplierInvoiceMatchResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SupplierInvoiceMatch'] = ResolversParentTypes['SupplierInvoiceMatch']> = ResolversObject<{
+  invoicedValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  orderedValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  receivedValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  remainingValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type SupplierPaymentResolvers<ContextType = Context, ParentType extends ResolversParentTypes['SupplierPayment'] = ResolversParentTypes['SupplierPayment']> = ResolversObject<{
@@ -6298,6 +6328,7 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   SuperLoginStep?: SuperLoginStepResolvers<ContextType>;
   SupplierInvoice?: SupplierInvoiceResolvers<ContextType>;
   SupplierInvoiceLine?: SupplierInvoiceLineResolvers<ContextType>;
+  SupplierInvoiceMatch?: SupplierInvoiceMatchResolvers<ContextType>;
   SupplierPayment?: SupplierPaymentResolvers<ContextType>;
   Task?: TaskResolvers<ContextType>;
   TaxCodeVersion?: TaxCodeVersionResolvers<ContextType>;

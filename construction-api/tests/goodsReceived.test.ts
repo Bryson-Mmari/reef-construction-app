@@ -7,6 +7,7 @@ import {
   makeProject,
   addMember,
 } from './helpers/factory.js';
+import { prisma } from '../src/lib/prisma.js';
 
 let ctx: any;
 let itemId = '';
@@ -149,5 +150,78 @@ describe('goods received', () => {
 
     const other = await gql(`query { goodsReceivedNotes { id } }`, {}, ctx.otherOwner);
     expect(other.data!.goodsReceivedNotes).toHaveLength(0);
+  });
+});
+
+describe('supplier invoice matching', () => {
+  let expense = '';
+
+  beforeAll(async () => {
+    await prisma.legalEntity.create({
+      data: { companyId: ctx.company.id, name: 'GRN HQ', code: 'HQ' },
+    });
+    const chart = await gql(`query { accounts(take: 100) { id code } }`, {}, ctx.owner);
+    expense = chart.data!.accounts.find((a: any) => a.code === '5000').id;
+  });
+
+  const bill = (unitPrice: string, supplierId = ctx.supplier.id) =>
+    gql(
+      `mutation($input: SupplierInvoiceInput!) {
+        createSupplierInvoice(input: $input) { id subtotal }
+      }`,
+      {
+        input: {
+          supplierId,
+          projectId: ctx.project.id,
+          purchaseOrderId: poId,
+          number: `SUP-${unitPrice}`,
+          invoiceDate: '2027-02-10',
+          lines: [
+            {
+              accountId: expense,
+              description: 'Cement',
+              quantity: '1',
+              unitPrice,
+            },
+          ],
+        },
+      },
+      ctx.owner
+    );
+
+  it('shows ordered, received, invoiced and remaining value', async () => {
+    const res = await gql(
+      `query($id: ID!) {
+        supplierInvoiceMatch(id: $id) {
+          orderedValue receivedValue invoicedValue remainingValue
+        }
+      }`,
+      { id: poId },
+      ctx.owner
+    );
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.supplierInvoiceMatch.orderedValue).toBe('10000');
+    expect(res.data!.supplierInvoiceMatch.receivedValue).toBe('10000');
+    expect(res.data!.supplierInvoiceMatch.remainingValue).toBe('10000');
+  });
+
+  it('accepts a bill within the received value', async () => {
+    expect((await bill('6000')).errors).toBeUndefined();
+    const res = await gql(
+      `query($id: ID!) { supplierInvoiceMatch(id: $id) { invoicedValue remainingValue } }`,
+      { id: poId },
+      ctx.owner
+    );
+    expect(res.data!.supplierInvoiceMatch.invoicedValue).toBe('6000');
+    expect(res.data!.supplierInvoiceMatch.remainingValue).toBe('4000');
+  });
+
+  it('refuses a bill above the remainder and a wrong supplier', async () => {
+    const tooMuch = await bill('5000');
+    expect(tooMuch.errors).toBeDefined();
+
+    const other = await makeClient(ctx.company.id, 'Other supplier');
+    const wrong = await bill('1000', other.id);
+    expect(wrong.errors?.[0].message).toContain('another supplier');
   });
 });

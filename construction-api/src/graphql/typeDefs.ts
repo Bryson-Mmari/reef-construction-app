@@ -1539,6 +1539,8 @@ export const typeDefs = `#graphql
     createdAt: String!
     supplier: Client!
     project: Project
+    purchaseOrder: PurchaseOrder
+    grn: GoodsReceivedNote
     lines: [SupplierInvoiceLine!]!
   }
 
@@ -1587,9 +1589,18 @@ export const typeDefs = `#graphql
     lines: [InvoiceLineInput!]!
   }
 
+  type SupplierInvoiceMatch {
+    orderedValue: String!
+    receivedValue: String!
+    invoicedValue: String!
+    remainingValue: String!
+  }
+
   input SupplierInvoiceInput {
     supplierId: ID!
     projectId: ID
+    purchaseOrderId: ID
+    grnId: ID
     number: String!
     description: String
     invoiceDate: String!
@@ -1623,6 +1634,7 @@ export const typeDefs = `#graphql
   extend type Query {
     customerInvoices(projectId: ID, skip: Int, take: Int): [CustomerInvoice!]!
     supplierInvoices(projectId: ID, skip: Int, take: Int): [SupplierInvoice!]!
+    supplierInvoiceMatch(id: ID!): SupplierInvoiceMatch!
     receipts(skip: Int, take: Int): [Receipt!]!
     supplierPayments(skip: Int, take: Int): [SupplierPayment!]!
   }
