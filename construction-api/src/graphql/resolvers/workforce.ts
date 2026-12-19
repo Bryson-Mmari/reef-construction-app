@@ -23,6 +23,7 @@ const employeeInput = z.object({
   departmentId: z.string().uuid().optional().nullable(),
   userId: z.string().uuid().optional().nullable(),
   basicSalary: moneyString.optional().nullable(),
+  hourlyRate: moneyString.optional().nullable(),
   currencyId: z.string().uuid().optional().nullable(),
 });
 
@@ -183,6 +184,7 @@ export const workforceResolvers = {
             departmentId: data.departmentId ?? null,
             userId: data.userId ?? null,
             basicSalary: data.basicSalary ? toDecimal(data.basicSalary) : null,
+            hourlyRate: data.hourlyRate ? toDecimal(data.hourlyRate) : null,
             currencyId: data.currencyId ?? null,
           },
         });
@@ -219,6 +221,9 @@ export const workforceResolvers = {
           ...(data.departmentId !== undefined ? { departmentId: data.departmentId } : {}),
           ...(data.basicSalary !== undefined
             ? { basicSalary: data.basicSalary ? toDecimal(data.basicSalary) : null }
+            : {}),
+          ...(data.hourlyRate !== undefined
+            ? { hourlyRate: data.hourlyRate ? toDecimal(data.hourlyRate) : null }
             : {}),
           ...(data.status ? { status: data.status } : {}),
         },
@@ -365,6 +370,7 @@ export const workforceResolvers = {
   Employee: {
     hireDate: (e: any) => isoDate(e.hireDate),
     basicSalary: (e: any) => e.basicSalary?.toString() ?? null,
+    hourlyRate: (e: any) => e.hourlyRate?.toString() ?? null,
     createdAt: (e: any) => e.createdAt.toISOString(),
     user: (e: any, _: unknown, ctx: Context) =>
       e.userId ? ctx.prisma.user.findUnique({ where: { id: e.userId } }) : null,

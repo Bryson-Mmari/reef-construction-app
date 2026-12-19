@@ -225,6 +225,9 @@ type Query {
   equipmentList(search: String, status: EquipmentStatus, skip: Int, take: Int): [Equipment!]!
   siteDailyReports(projectId: ID!, from: String, to: String, status: DailyReportStatus, skip: Int, take: Int): [SiteDailyReport!]!
   siteDailyReport(id: ID!): SiteDailyReport
+  payrollRuns(skip: Int, take: Int): [PayrollRun!]!
+  payrollRun(id: ID!): PayrollRun
+  payrollCsv(payrollRunId: ID!): String!
 }
 
 type User {
@@ -871,6 +874,10 @@ type Mutation {
   updateSiteDailyReport(id: ID!, input: SiteDailyReportUpdateInput!): SiteDailyReport!
   submitSiteDailyReport(id: ID!): SiteDailyReport!
   approveSiteDailyReport(id: ID!): SiteDailyReport!
+  generatePayrollRun(input: GeneratePayrollInput!): PayrollRun!
+  updatePayslip(id: ID!, input: PayslipUpdateInput!): Payslip!
+  approvePayrollRun(id: ID!): PayrollRun!
+  postPayrollRun(id: ID!): PayrollRun!
 }
 
 type LegalEntity {
@@ -2716,6 +2723,7 @@ type Employee {
   hireDate: String
   status: EmployeeStatus!
   basicSalary: String
+  hourlyRate: String
   currencyId: ID
   createdAt: String!
   user: User
@@ -2773,6 +2781,7 @@ input EmployeeInput {
   departmentId: ID
   userId: ID
   basicSalary: String
+  hourlyRate: String
   currencyId: ID
 }
 
@@ -2787,6 +2796,7 @@ input EmployeeUpdateInput {
   branchId: ID
   departmentId: ID
   basicSalary: String
+  hourlyRate: String
   status: EmployeeStatus
 }
 
@@ -3072,4 +3082,50 @@ input SiteDailyReportUpdateInput {
   plantCount: Int
   notes: String
   lines: [SiteDailyReportLineInput!]
+}
+
+enum PayrollStatus {
+  DRAFT
+  APPROVED
+  POSTED
+}
+
+type Payslip {
+  id: ID!
+  hours: String!
+  overtimeHours: String!
+  basicAmount: String!
+  overtimeAmount: String!
+  allowancesAmount: String!
+  deductionsAmount: String!
+  grossAmount: String!
+  netAmount: String!
+  note: String
+  employee: Employee!
+}
+
+type PayrollRun {
+  id: ID!
+  periodStart: String!
+  periodEnd: String!
+  status: PayrollStatus!
+  totalGross: String!
+  totalDeductions: String!
+  totalNet: String!
+  approvedAt: String
+  postedAt: String
+  createdAt: String!
+  payslips: [Payslip!]!
+}
+
+input GeneratePayrollInput {
+  periodStart: String!
+  periodEnd: String!
+  overtimeMultiplier: String
+}
+
+input PayslipUpdateInput {
+  allowancesAmount: String
+  deductionsAmount: String
+  note: String
 }

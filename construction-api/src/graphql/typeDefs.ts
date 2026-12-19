@@ -2867,6 +2867,7 @@ export const typeDefs = `#graphql
     hireDate: String
     status: EmployeeStatus!
     basicSalary: String
+    hourlyRate: String
     currencyId: ID
     createdAt: String!
     user: User
@@ -2924,6 +2925,7 @@ export const typeDefs = `#graphql
     departmentId: ID
     userId: ID
     basicSalary: String
+    hourlyRate: String
     currencyId: ID
   }
 
@@ -2938,6 +2940,7 @@ export const typeDefs = `#graphql
     branchId: ID
     departmentId: ID
     basicSalary: String
+    hourlyRate: String
     status: EmployeeStatus
   }
 
@@ -3309,5 +3312,66 @@ export const typeDefs = `#graphql
     updateSiteDailyReport(id: ID!, input: SiteDailyReportUpdateInput!): SiteDailyReport!
     submitSiteDailyReport(id: ID!): SiteDailyReport!
     approveSiteDailyReport(id: ID!): SiteDailyReport!
+  }
+
+  # ---------- Payroll ----------
+
+  enum PayrollStatus {
+    DRAFT
+    APPROVED
+    POSTED
+  }
+
+  type Payslip {
+    id: ID!
+    hours: String!
+    overtimeHours: String!
+    basicAmount: String!
+    overtimeAmount: String!
+    allowancesAmount: String!
+    deductionsAmount: String!
+    grossAmount: String!
+    netAmount: String!
+    note: String
+    employee: Employee!
+  }
+
+  type PayrollRun {
+    id: ID!
+    periodStart: String!
+    periodEnd: String!
+    status: PayrollStatus!
+    totalGross: String!
+    totalDeductions: String!
+    totalNet: String!
+    approvedAt: String
+    postedAt: String
+    createdAt: String!
+    payslips: [Payslip!]!
+  }
+
+  input GeneratePayrollInput {
+    periodStart: String!
+    periodEnd: String!
+    overtimeMultiplier: String
+  }
+
+  input PayslipUpdateInput {
+    allowancesAmount: String
+    deductionsAmount: String
+    note: String
+  }
+
+  extend type Query {
+    payrollRuns(skip: Int, take: Int): [PayrollRun!]!
+    payrollRun(id: ID!): PayrollRun
+    payrollCsv(payrollRunId: ID!): String!
+  }
+
+  extend type Mutation {
+    generatePayrollRun(input: GeneratePayrollInput!): PayrollRun!
+    updatePayslip(id: ID!, input: PayslipUpdateInput!): Payslip!
+    approvePayrollRun(id: ID!): PayrollRun!
+    postPayrollRun(id: ID!): PayrollRun!
   }
 `;

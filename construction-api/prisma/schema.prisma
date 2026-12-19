@@ -194,6 +194,8 @@ model Company {
   equipmentMaintenance          EquipmentMaintenance[]
   siteDailyReports              SiteDailyReport[]
   siteDailyReportLines          SiteDailyReportLine[]
+  payrollRuns                   PayrollRun[]
+  payslips                      Payslip[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -585,6 +587,62 @@ model PurchaseOrderLine {
   @@map("proc_po_line")
 }
 
+// ---------- Payroll ----------
+
+enum PayrollStatus {
+  DRAFT
+  APPROVED
+  POSTED
+}
+
+model PayrollRun {
+  id              String        @id @default(uuid())
+  companyId       String
+  periodStart     DateTime      @db.Date
+  periodEnd       DateTime      @db.Date
+  status          PayrollStatus @default(DRAFT)
+  totalGross      Decimal       @default(0) @db.Decimal(19, 4)
+  totalDeductions Decimal       @default(0) @db.Decimal(19, 4)
+  totalNet        Decimal       @default(0) @db.Decimal(19, 4)
+  journalEntryId  String?
+  approvedById    String?
+  approvedAt      DateTime?
+  postedAt        DateTime?
+  createdById     String
+  createdAt       DateTime      @default(now())
+
+  company  Company   @relation(fields: [companyId], references: [id])
+  payslips Payslip[]
+
+  @@unique([companyId, periodStart, periodEnd])
+  @@index([companyId, status])
+  @@map("hr_payroll_run")
+}
+
+model Payslip {
+  id               String  @id @default(uuid())
+  companyId        String
+  payrollRunId     String
+  employeeId       String
+  hours            Decimal @default(0) @db.Decimal(9, 2)
+  overtimeHours    Decimal @default(0) @db.Decimal(9, 2)
+  basicAmount      Decimal @default(0) @db.Decimal(19, 4)
+  overtimeAmount   Decimal @default(0) @db.Decimal(19, 4)
+  allowancesAmount Decimal @default(0) @db.Decimal(19, 4)
+  deductionsAmount Decimal @default(0) @db.Decimal(19, 4)
+  grossAmount      Decimal @default(0) @db.Decimal(19, 4)
+  netAmount        Decimal @default(0) @db.Decimal(19, 4)
+  note             String?
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  payrollRun PayrollRun @relation(fields: [payrollRunId], references: [id])
+  employee   Employee   @relation(fields: [employeeId], references: [id])
+
+  @@unique([payrollRunId, employeeId])
+  @@index([companyId, employeeId])
+  @@map("hr_payslip")
+}
+
 // ---------- Site daily reports ----------
 
 enum DailyReportStatus {
@@ -866,6 +924,7 @@ model Employee {
   hireDate    DateTime?      @db.Date
   status      EmployeeStatus @default(ACTIVE)
   basicSalary Decimal?       @db.Decimal(19, 4)
+  hourlyRate  Decimal?       @db.Decimal(19, 4)
   currencyId  String?
   createdAt   DateTime       @default(now())
 
@@ -875,6 +934,7 @@ model Employee {
   user       User?        @relation(fields: [userId], references: [id])
   attendance Attendance[]
   timesheets Timesheet[]
+  payslips   Payslip[]
 
   @@unique([companyId, employeeNo])
   @@index([companyId, status])
