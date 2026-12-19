@@ -2842,4 +2842,156 @@ export const typeDefs = `#graphql
   extend type Mutation {
     receivePurchaseOrder(input: GoodsReceivedInput!): GoodsReceivedNote!
   }
+
+  # ---------- Workforce ----------
+
+  enum EmployeeStatus {
+    ACTIVE
+    INACTIVE
+  }
+
+  enum TimesheetStatus {
+    DRAFT
+    SUBMITTED
+    APPROVED
+  }
+
+  type Employee {
+    id: ID!
+    employeeNo: String!
+    firstName: String!
+    lastName: String!
+    phone: String
+    email: String
+    position: String
+    hireDate: String
+    status: EmployeeStatus!
+    basicSalary: String
+    currencyId: ID
+    createdAt: String!
+    user: User
+    branch: Branch
+    department: Department
+  }
+
+  type Attendance {
+    id: ID!
+    date: String!
+    checkIn: String
+    checkOut: String
+    hours: String
+    overtimeHours: String!
+    source: String!
+    createdAt: String!
+    employee: Employee!
+    project: Project
+  }
+
+  type TimesheetLine {
+    id: ID!
+    date: String!
+    project: Project
+    costCode: CostCode
+    hours: String!
+    overtimeHours: String!
+    description: String
+  }
+
+  type Timesheet {
+    id: ID!
+    periodStart: String!
+    periodEnd: String!
+    status: TimesheetStatus!
+    totalHours: String!
+    overtimeHours: String!
+    submittedAt: String
+    approvedAt: String
+    createdAt: String!
+    employee: Employee!
+    approvedBy: User
+    lines: [TimesheetLine!]!
+  }
+
+  input EmployeeInput {
+    employeeNo: String!
+    firstName: String!
+    lastName: String!
+    phone: String
+    email: String
+    position: String
+    hireDate: String
+    branchId: ID
+    departmentId: ID
+    userId: ID
+    basicSalary: String
+    currencyId: ID
+  }
+
+  input EmployeeUpdateInput {
+    employeeNo: String
+    firstName: String
+    lastName: String
+    phone: String
+    email: String
+    position: String
+    hireDate: String
+    branchId: ID
+    departmentId: ID
+    basicSalary: String
+    status: EmployeeStatus
+  }
+
+  input AttendanceInput {
+    employeeId: ID!
+    projectId: ID
+    date: String!
+    checkIn: String
+    checkOut: String
+    hours: String
+    overtimeHours: String
+    source: String
+  }
+
+  input TimesheetLineInput {
+    date: String!
+    projectId: ID
+    costCodeId: ID
+    hours: String!
+    overtimeHours: String
+    description: String
+  }
+
+  input TimesheetInput {
+    employeeId: ID!
+    periodStart: String!
+    periodEnd: String!
+    lines: [TimesheetLineInput!]!
+  }
+
+  extend type Query {
+    employees(search: String, status: EmployeeStatus, skip: Int, take: Int): [Employee!]!
+    attendance(
+      employeeId: ID
+      projectId: ID
+      from: String
+      to: String
+      skip: Int
+      take: Int
+    ): [Attendance!]!
+    timesheets(
+      employeeId: ID
+      status: TimesheetStatus
+      skip: Int
+      take: Int
+    ): [Timesheet!]!
+  }
+
+  extend type Mutation {
+    createEmployee(input: EmployeeInput!): Employee!
+    updateEmployee(id: ID!, input: EmployeeUpdateInput!): Employee!
+    recordAttendance(input: AttendanceInput!): Attendance!
+    createTimesheet(input: TimesheetInput!): Timesheet!
+    submitTimesheet(id: ID!): Timesheet!
+    approveTimesheet(id: ID!): Timesheet!
+  }
 `;

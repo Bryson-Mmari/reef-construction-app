@@ -214,6 +214,31 @@ export type AssignRoleInput = {
   userId: Scalars['ID']['input'];
 };
 
+export type Attendance = {
+  __typename?: 'Attendance';
+  checkIn?: Maybe<Scalars['String']['output']>;
+  checkOut?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  date: Scalars['String']['output'];
+  employee: Employee;
+  hours?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  overtimeHours: Scalars['String']['output'];
+  project?: Maybe<Project>;
+  source: Scalars['String']['output'];
+};
+
+export type AttendanceInput = {
+  checkIn?: InputMaybe<Scalars['String']['input']>;
+  checkOut?: InputMaybe<Scalars['String']['input']>;
+  date: Scalars['String']['input'];
+  employeeId: Scalars['ID']['input'];
+  hours?: InputMaybe<Scalars['String']['input']>;
+  overtimeHours?: InputMaybe<Scalars['String']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  source?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type AuditEntry = {
   __typename?: 'AuditEntry';
   action: Scalars['String']['output'];
@@ -1122,6 +1147,59 @@ export type DocumentVersion = {
   version: Scalars['Int']['output'];
 };
 
+export type Employee = {
+  __typename?: 'Employee';
+  basicSalary?: Maybe<Scalars['String']['output']>;
+  branch?: Maybe<Branch>;
+  createdAt: Scalars['String']['output'];
+  currencyId?: Maybe<Scalars['ID']['output']>;
+  department?: Maybe<Department>;
+  email?: Maybe<Scalars['String']['output']>;
+  employeeNo: Scalars['String']['output'];
+  firstName: Scalars['String']['output'];
+  hireDate?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  lastName: Scalars['String']['output'];
+  phone?: Maybe<Scalars['String']['output']>;
+  position?: Maybe<Scalars['String']['output']>;
+  status: EmployeeStatus;
+  user?: Maybe<User>;
+};
+
+export type EmployeeInput = {
+  basicSalary?: InputMaybe<Scalars['String']['input']>;
+  branchId?: InputMaybe<Scalars['ID']['input']>;
+  currencyId?: InputMaybe<Scalars['ID']['input']>;
+  departmentId?: InputMaybe<Scalars['ID']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  employeeNo: Scalars['String']['input'];
+  firstName: Scalars['String']['input'];
+  hireDate?: InputMaybe<Scalars['String']['input']>;
+  lastName: Scalars['String']['input'];
+  phone?: InputMaybe<Scalars['String']['input']>;
+  position?: InputMaybe<Scalars['String']['input']>;
+  userId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export enum EmployeeStatus {
+  Active = 'ACTIVE',
+  Inactive = 'INACTIVE'
+}
+
+export type EmployeeUpdateInput = {
+  basicSalary?: InputMaybe<Scalars['String']['input']>;
+  branchId?: InputMaybe<Scalars['ID']['input']>;
+  departmentId?: InputMaybe<Scalars['ID']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  employeeNo?: InputMaybe<Scalars['String']['input']>;
+  firstName?: InputMaybe<Scalars['String']['input']>;
+  hireDate?: InputMaybe<Scalars['String']['input']>;
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  position?: InputMaybe<Scalars['String']['input']>;
+  status?: InputMaybe<EmployeeStatus>;
+};
+
 export type ExchangeRate = {
   __typename?: 'ExchangeRate';
   createdAt: Scalars['String']['output'];
@@ -1525,6 +1603,7 @@ export type Mutation = {
   approveCertificate: ContractCertificate;
   approveContractVariation: ContractVariation;
   approveQuotation: CrmQuotation;
+  approveTimesheet: Timesheet;
   assignRole: IamRoleAssignment;
   assignTask: Task;
   autoMatchStatement: Scalars['Int']['output'];
@@ -1554,6 +1633,7 @@ export type Mutation = {
   createCustomerInvoice: CustomerInvoice;
   createDebitNote: DebitNote;
   createDepartment: Department;
+  createEmployee: Employee;
   createFiscalYear: FiscalYear;
   createIamRole: IamRole;
   createInvitation: InvitationResult;
@@ -1572,6 +1652,7 @@ export type Mutation = {
   createSupplierInvoice: SupplierInvoice;
   createTask: Task;
   createTaxRulePack: TaxRulePack;
+  createTimesheet: Timesheet;
   createWarehouse: Warehouse;
   createWbsNode: ProjectWbsNode;
   decideApproval: ApprovalRequest;
@@ -1604,6 +1685,7 @@ export type Mutation = {
   publishTaxRulePack: TaxRulePack;
   receivePurchaseOrder: GoodsReceivedNote;
   receiveStock: StockMovement;
+  recordAttendance: Attendance;
   recordReceipt: Receipt;
   refreshSession: AuthPayload;
   registerCompany: AuthPayload;
@@ -1638,6 +1720,7 @@ export type Mutation = {
   submitQuotation: CrmQuotation;
   submitReport: ProgressReport;
   submitRequisition: PurchaseRequisition;
+  submitTimesheet: Timesheet;
   superLogin: SuperLoginStep;
   superLogout: Scalars['Boolean']['output'];
   superVerifyCode: SuperAuthPayload;
@@ -1655,6 +1738,7 @@ export type Mutation = {
   updateCostCode: CostCode;
   updateCurrency: Currency;
   updateDepartment: Department;
+  updateEmployee: Employee;
   updateLead: CrmLead;
   updateLegalEntity: LegalEntity;
   updateProject: Project;
@@ -1763,6 +1847,11 @@ export type MutationApproveContractVariationArgs = {
 
 
 export type MutationApproveQuotationArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationApproveTimesheetArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -1919,6 +2008,11 @@ export type MutationCreateDepartmentArgs = {
 };
 
 
+export type MutationCreateEmployeeArgs = {
+  input: EmployeeInput;
+};
+
+
 export type MutationCreateFiscalYearArgs = {
   input: FiscalYearInput;
 };
@@ -2006,6 +2100,11 @@ export type MutationCreateTaskArgs = {
 
 export type MutationCreateTaxRulePackArgs = {
   input: TaxRulePackInput;
+};
+
+
+export type MutationCreateTimesheetArgs = {
+  input: TimesheetInput;
 };
 
 
@@ -2156,6 +2255,11 @@ export type MutationReceivePurchaseOrderArgs = {
 
 export type MutationReceiveStockArgs = {
   input: ReceiveStockInput;
+};
+
+
+export type MutationRecordAttendanceArgs = {
+  input: AttendanceInput;
 };
 
 
@@ -2344,6 +2448,11 @@ export type MutationSubmitRequisitionArgs = {
 };
 
 
+export type MutationSubmitTimesheetArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationSuperLoginArgs = {
   email: Scalars['String']['input'];
   password: Scalars['String']['input'];
@@ -2434,6 +2543,12 @@ export type MutationUpdateCurrencyArgs = {
 export type MutationUpdateDepartmentArgs = {
   id: Scalars['ID']['input'];
   input: DepartmentUpdateInput;
+};
+
+
+export type MutationUpdateEmployeeArgs = {
+  id: Scalars['ID']['input'];
+  input: EmployeeUpdateInput;
 };
 
 
@@ -2891,6 +3006,7 @@ export type Query = {
   approvalRequests: Array<ApprovalRequest>;
   approvalWorkflows: Array<ApprovalWorkflow>;
   arAging: AgingReport;
+  attendance: Array<Attendance>;
   auditLogs: Array<AuditEntry>;
   balanceSheet: BalanceSheet;
   bankAccountSummary: BankAccountSummary;
@@ -2928,6 +3044,7 @@ export type Query = {
   departments: Array<Department>;
   documentVersions: Array<DocumentVersion>;
   documents: Array<Document>;
+  employees: Array<Employee>;
   exchangeRates: Array<ExchangeRate>;
   expenses: Array<Expense>;
   fiscalYears: Array<FiscalYear>;
@@ -2979,6 +3096,7 @@ export type Query = {
   taxRulePacks: Array<TaxRulePack>;
   taxSummary: TaxSummary;
   team: Array<TeamMember>;
+  timesheets: Array<Timesheet>;
   trialBalance: TrialBalance;
   unreadCount: Scalars['Int']['output'];
   warehouses: Array<Warehouse>;
@@ -3022,6 +3140,16 @@ export type QueryApprovalRequestsArgs = {
 
 export type QueryArAgingArgs = {
   asOf?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryAttendanceArgs = {
+  employeeId?: InputMaybe<Scalars['ID']['input']>;
+  from?: InputMaybe<Scalars['String']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+  to?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -3226,6 +3354,14 @@ export type QueryDocumentsArgs = {
   includeOld?: InputMaybe<Scalars['Boolean']['input']>;
   projectId: Scalars['ID']['input'];
   skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryEmployeesArgs = {
+  search?: InputMaybe<Scalars['String']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<EmployeeStatus>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -3470,6 +3606,14 @@ export type QueryTaxSummaryArgs = {
 
 export type QueryTeamArgs = {
   skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryTimesheetsArgs = {
+  employeeId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<TimesheetStatus>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -4036,6 +4180,55 @@ export type TeamMember = {
   role: Role;
 };
 
+export type Timesheet = {
+  __typename?: 'Timesheet';
+  approvedAt?: Maybe<Scalars['String']['output']>;
+  approvedBy?: Maybe<User>;
+  createdAt: Scalars['String']['output'];
+  employee: Employee;
+  id: Scalars['ID']['output'];
+  lines: Array<TimesheetLine>;
+  overtimeHours: Scalars['String']['output'];
+  periodEnd: Scalars['String']['output'];
+  periodStart: Scalars['String']['output'];
+  status: TimesheetStatus;
+  submittedAt?: Maybe<Scalars['String']['output']>;
+  totalHours: Scalars['String']['output'];
+};
+
+export type TimesheetInput = {
+  employeeId: Scalars['ID']['input'];
+  lines: Array<TimesheetLineInput>;
+  periodEnd: Scalars['String']['input'];
+  periodStart: Scalars['String']['input'];
+};
+
+export type TimesheetLine = {
+  __typename?: 'TimesheetLine';
+  costCode?: Maybe<CostCode>;
+  date: Scalars['String']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  hours: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  overtimeHours: Scalars['String']['output'];
+  project?: Maybe<Project>;
+};
+
+export type TimesheetLineInput = {
+  costCodeId?: InputMaybe<Scalars['ID']['input']>;
+  date: Scalars['String']['input'];
+  description?: InputMaybe<Scalars['String']['input']>;
+  hours: Scalars['String']['input'];
+  overtimeHours?: InputMaybe<Scalars['String']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export enum TimesheetStatus {
+  Approved = 'APPROVED',
+  Draft = 'DRAFT',
+  Submitted = 'SUBMITTED'
+}
+
 export type TransferStockInput = {
   fromWarehouseId: Scalars['ID']['input'];
   itemId: Scalars['ID']['input'];
@@ -4222,6 +4415,8 @@ export type ResolversTypes = ResolversObject<{
   ApprovalWorkflow: ResolverTypeWrapper<ApprovalWorkflow>;
   ApprovalWorkflowInput: ApprovalWorkflowInput;
   AssignRoleInput: AssignRoleInput;
+  Attendance: ResolverTypeWrapper<Attendance>;
+  AttendanceInput: AttendanceInput;
   AuditEntry: ResolverTypeWrapper<AuditEntry>;
   AuthPayload: ResolverTypeWrapper<AuthPayload>;
   BalanceSheet: ResolverTypeWrapper<BalanceSheet>;
@@ -4314,6 +4509,10 @@ export type ResolversTypes = ResolversObject<{
   DocumentInput: DocumentInput;
   DocumentStatus: DocumentStatus;
   DocumentVersion: ResolverTypeWrapper<DocumentVersion>;
+  Employee: ResolverTypeWrapper<Employee>;
+  EmployeeInput: EmployeeInput;
+  EmployeeStatus: EmployeeStatus;
+  EmployeeUpdateInput: EmployeeUpdateInput;
   ExchangeRate: ResolverTypeWrapper<ExchangeRate>;
   ExchangeRateInput: ExchangeRateInput;
   Expense: ResolverTypeWrapper<Expense>;
@@ -4450,6 +4649,11 @@ export type ResolversTypes = ResolversObject<{
   TaxRulePackStatus: TaxRulePackStatus;
   TaxSummary: ResolverTypeWrapper<TaxSummary>;
   TeamMember: ResolverTypeWrapper<TeamMember>;
+  Timesheet: ResolverTypeWrapper<Timesheet>;
+  TimesheetInput: TimesheetInput;
+  TimesheetLine: ResolverTypeWrapper<TimesheetLine>;
+  TimesheetLineInput: TimesheetLineInput;
+  TimesheetStatus: TimesheetStatus;
   TransferStockInput: TransferStockInput;
   TrialBalance: ResolverTypeWrapper<TrialBalance>;
   TrialBalanceRow: ResolverTypeWrapper<TrialBalanceRow>;
@@ -4481,6 +4685,8 @@ export type ResolversParentTypes = ResolversObject<{
   ApprovalWorkflow: ApprovalWorkflow;
   ApprovalWorkflowInput: ApprovalWorkflowInput;
   AssignRoleInput: AssignRoleInput;
+  Attendance: Attendance;
+  AttendanceInput: AttendanceInput;
   AuditEntry: AuditEntry;
   AuthPayload: AuthPayload;
   BalanceSheet: BalanceSheet;
@@ -4562,6 +4768,9 @@ export type ResolversParentTypes = ResolversObject<{
   Document: Document;
   DocumentInput: DocumentInput;
   DocumentVersion: DocumentVersion;
+  Employee: Employee;
+  EmployeeInput: EmployeeInput;
+  EmployeeUpdateInput: EmployeeUpdateInput;
   ExchangeRate: ExchangeRate;
   ExchangeRateInput: ExchangeRateInput;
   Expense: Expense;
@@ -4678,6 +4887,10 @@ export type ResolversParentTypes = ResolversObject<{
   TaxRulePackInput: TaxRulePackInput;
   TaxSummary: TaxSummary;
   TeamMember: TeamMember;
+  Timesheet: Timesheet;
+  TimesheetInput: TimesheetInput;
+  TimesheetLine: TimesheetLine;
+  TimesheetLineInput: TimesheetLineInput;
   TransferStockInput: TransferStockInput;
   TrialBalance: TrialBalance;
   TrialBalanceRow: TrialBalanceRow;
@@ -4779,6 +4992,19 @@ export type ApprovalWorkflowResolvers<ContextType = Context, ParentType extends 
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   steps?: Resolver<Array<ResolversTypes['ApprovalStep']>, ParentType, ContextType>;
   version?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type AttendanceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Attendance'] = ResolversParentTypes['Attendance']> = ResolversObject<{
+  checkIn?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  checkOut?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  employee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType>;
+  hours?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  overtimeHours?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+  source?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type AuditEntryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['AuditEntry'] = ResolversParentTypes['AuditEntry']> = ResolversObject<{
@@ -5301,6 +5527,24 @@ export type DocumentVersionResolvers<ContextType = Context, ParentType extends R
   version?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 }>;
 
+export type EmployeeResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Employee'] = ResolversParentTypes['Employee']> = ResolversObject<{
+  basicSalary?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  branch?: Resolver<Maybe<ResolversTypes['Branch']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  currencyId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  department?: Resolver<Maybe<ResolversTypes['Department']>, ParentType, ContextType>;
+  email?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  employeeNo?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  firstName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  hireDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  phone?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  position?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['EmployeeStatus'], ParentType, ContextType>;
+  user?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+}>;
+
 export type ExchangeRateResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ExchangeRate'] = ResolversParentTypes['ExchangeRate']> = ResolversObject<{
   createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   effectiveDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -5490,6 +5734,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   approveCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationApproveCertificateArgs, 'id'>>;
   approveContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationApproveContractVariationArgs, 'approve' | 'id'>>;
   approveQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationApproveQuotationArgs, 'id'>>;
+  approveTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationApproveTimesheetArgs, 'id'>>;
   assignRole?: Resolver<ResolversTypes['IamRoleAssignment'], ParentType, ContextType, RequireFields<MutationAssignRoleArgs, 'input'>>;
   assignTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationAssignTaskArgs, 'id'>>;
   autoMatchStatement?: Resolver<ResolversTypes['Int'], ParentType, ContextType, RequireFields<MutationAutoMatchStatementArgs, 'statementId'>>;
@@ -5519,6 +5764,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createCustomerInvoice?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationCreateCustomerInvoiceArgs, 'input'>>;
   createDebitNote?: Resolver<ResolversTypes['DebitNote'], ParentType, ContextType, RequireFields<MutationCreateDebitNoteArgs, 'input'>>;
   createDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationCreateDepartmentArgs, 'input'>>;
+  createEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationCreateEmployeeArgs, 'input'>>;
   createFiscalYear?: Resolver<ResolversTypes['FiscalYear'], ParentType, ContextType, RequireFields<MutationCreateFiscalYearArgs, 'input'>>;
   createIamRole?: Resolver<ResolversTypes['IamRole'], ParentType, ContextType, RequireFields<MutationCreateIamRoleArgs, 'input'>>;
   createInvitation?: Resolver<ResolversTypes['InvitationResult'], ParentType, ContextType, RequireFields<MutationCreateInvitationArgs, 'input'>>;
@@ -5537,6 +5783,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createSupplierInvoice?: Resolver<ResolversTypes['SupplierInvoice'], ParentType, ContextType, RequireFields<MutationCreateSupplierInvoiceArgs, 'input'>>;
   createTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationCreateTaskArgs, 'input'>>;
   createTaxRulePack?: Resolver<ResolversTypes['TaxRulePack'], ParentType, ContextType, RequireFields<MutationCreateTaxRulePackArgs, 'input'>>;
+  createTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationCreateTimesheetArgs, 'input'>>;
   createWarehouse?: Resolver<ResolversTypes['Warehouse'], ParentType, ContextType, RequireFields<MutationCreateWarehouseArgs, 'input'>>;
   createWbsNode?: Resolver<ResolversTypes['ProjectWbsNode'], ParentType, ContextType, RequireFields<MutationCreateWbsNodeArgs, 'input'>>;
   decideApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDecideApprovalArgs, 'input'>>;
@@ -5569,6 +5816,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   publishTaxRulePack?: Resolver<ResolversTypes['TaxRulePack'], ParentType, ContextType, RequireFields<MutationPublishTaxRulePackArgs, 'id'>>;
   receivePurchaseOrder?: Resolver<ResolversTypes['GoodsReceivedNote'], ParentType, ContextType, RequireFields<MutationReceivePurchaseOrderArgs, 'input'>>;
   receiveStock?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationReceiveStockArgs, 'input'>>;
+  recordAttendance?: Resolver<ResolversTypes['Attendance'], ParentType, ContextType, RequireFields<MutationRecordAttendanceArgs, 'input'>>;
   recordReceipt?: Resolver<ResolversTypes['Receipt'], ParentType, ContextType, RequireFields<MutationRecordReceiptArgs, 'input'>>;
   refreshSession?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRefreshSessionArgs, 'device'>>;
   registerCompany?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterCompanyArgs, 'device' | 'input'>>;
@@ -5603,6 +5851,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   submitQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationSubmitQuotationArgs, 'id'>>;
   submitReport?: Resolver<ResolversTypes['ProgressReport'], ParentType, ContextType, RequireFields<MutationSubmitReportArgs, 'input'>>;
   submitRequisition?: Resolver<ResolversTypes['PurchaseRequisition'], ParentType, ContextType, RequireFields<MutationSubmitRequisitionArgs, 'id'>>;
+  submitTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationSubmitTimesheetArgs, 'id'>>;
   superLogin?: Resolver<ResolversTypes['SuperLoginStep'], ParentType, ContextType, RequireFields<MutationSuperLoginArgs, 'email' | 'password'>>;
   superLogout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   superVerifyCode?: Resolver<ResolversTypes['SuperAuthPayload'], ParentType, ContextType, RequireFields<MutationSuperVerifyCodeArgs, 'code' | 'loginId'>>;
@@ -5620,6 +5869,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   updateCostCode?: Resolver<ResolversTypes['CostCode'], ParentType, ContextType, RequireFields<MutationUpdateCostCodeArgs, 'id' | 'input'>>;
   updateCurrency?: Resolver<ResolversTypes['Currency'], ParentType, ContextType, RequireFields<MutationUpdateCurrencyArgs, 'id' | 'input'>>;
   updateDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationUpdateDepartmentArgs, 'id' | 'input'>>;
+  updateEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationUpdateEmployeeArgs, 'id' | 'input'>>;
   updateLead?: Resolver<ResolversTypes['CrmLead'], ParentType, ContextType, RequireFields<MutationUpdateLeadArgs, 'id' | 'input'>>;
   updateLegalEntity?: Resolver<ResolversTypes['LegalEntity'], ParentType, ContextType, RequireFields<MutationUpdateLegalEntityArgs, 'id' | 'input'>>;
   updateProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationUpdateProjectArgs, 'id' | 'input'>>;
@@ -5838,6 +6088,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   approvalRequests?: Resolver<Array<ResolversTypes['ApprovalRequest']>, ParentType, ContextType, Partial<QueryApprovalRequestsArgs>>;
   approvalWorkflows?: Resolver<Array<ResolversTypes['ApprovalWorkflow']>, ParentType, ContextType>;
   arAging?: Resolver<ResolversTypes['AgingReport'], ParentType, ContextType, Partial<QueryArAgingArgs>>;
+  attendance?: Resolver<Array<ResolversTypes['Attendance']>, ParentType, ContextType, Partial<QueryAttendanceArgs>>;
   auditLogs?: Resolver<Array<ResolversTypes['AuditEntry']>, ParentType, ContextType, Partial<QueryAuditLogsArgs>>;
   balanceSheet?: Resolver<ResolversTypes['BalanceSheet'], ParentType, ContextType, Partial<QueryBalanceSheetArgs>>;
   bankAccountSummary?: Resolver<ResolversTypes['BankAccountSummary'], ParentType, ContextType, RequireFields<QueryBankAccountSummaryArgs, 'accountId'>>;
@@ -5875,6 +6126,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   departments?: Resolver<Array<ResolversTypes['Department']>, ParentType, ContextType, Partial<QueryDepartmentsArgs>>;
   documentVersions?: Resolver<Array<ResolversTypes['DocumentVersion']>, ParentType, ContextType, RequireFields<QueryDocumentVersionsArgs, 'category' | 'projectId' | 'title'>>;
   documents?: Resolver<Array<ResolversTypes['Document']>, ParentType, ContextType, RequireFields<QueryDocumentsArgs, 'projectId'>>;
+  employees?: Resolver<Array<ResolversTypes['Employee']>, ParentType, ContextType, Partial<QueryEmployeesArgs>>;
   exchangeRates?: Resolver<Array<ResolversTypes['ExchangeRate']>, ParentType, ContextType, Partial<QueryExchangeRatesArgs>>;
   expenses?: Resolver<Array<ResolversTypes['Expense']>, ParentType, ContextType, RequireFields<QueryExpensesArgs, 'projectId'>>;
   fiscalYears?: Resolver<Array<ResolversTypes['FiscalYear']>, ParentType, ContextType>;
@@ -5926,6 +6178,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   taxRulePacks?: Resolver<Array<ResolversTypes['TaxRulePack']>, ParentType, ContextType, Partial<QueryTaxRulePacksArgs>>;
   taxSummary?: Resolver<ResolversTypes['TaxSummary'], ParentType, ContextType, Partial<QueryTaxSummaryArgs>>;
   team?: Resolver<Array<ResolversTypes['TeamMember']>, ParentType, ContextType, Partial<QueryTeamArgs>>;
+  timesheets?: Resolver<Array<ResolversTypes['Timesheet']>, ParentType, ContextType, Partial<QueryTimesheetsArgs>>;
   trialBalance?: Resolver<ResolversTypes['TrialBalance'], ParentType, ContextType, Partial<QueryTrialBalanceArgs>>;
   unreadCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   warehouses?: Resolver<Array<ResolversTypes['Warehouse']>, ParentType, ContextType>;
@@ -6183,6 +6436,31 @@ export type TeamMemberResolvers<ContextType = Context, ParentType extends Resolv
   role?: Resolver<ResolversTypes['Role'], ParentType, ContextType>;
 }>;
 
+export type TimesheetResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Timesheet'] = ResolversParentTypes['Timesheet']> = ResolversObject<{
+  approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  approvedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  employee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lines?: Resolver<Array<ResolversTypes['TimesheetLine']>, ParentType, ContextType>;
+  overtimeHours?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  periodEnd?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  periodStart?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['TimesheetStatus'], ParentType, ContextType>;
+  submittedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  totalHours?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type TimesheetLineResolvers<ContextType = Context, ParentType extends ResolversParentTypes['TimesheetLine'] = ResolversParentTypes['TimesheetLine']> = ResolversObject<{
+  costCode?: Resolver<Maybe<ResolversTypes['CostCode']>, ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  hours?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  overtimeHours?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
+}>;
+
 export type TrialBalanceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['TrialBalance'] = ResolversParentTypes['TrialBalance']> = ResolversObject<{
   rows?: Resolver<Array<ResolversTypes['TrialBalanceRow']>, ParentType, ContextType>;
   totalCredit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -6231,6 +6509,7 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   ApprovalRequest?: ApprovalRequestResolvers<ContextType>;
   ApprovalStep?: ApprovalStepResolvers<ContextType>;
   ApprovalWorkflow?: ApprovalWorkflowResolvers<ContextType>;
+  Attendance?: AttendanceResolvers<ContextType>;
   AuditEntry?: AuditEntryResolvers<ContextType>;
   AuthPayload?: AuthPayloadResolvers<ContextType>;
   BalanceSheet?: BalanceSheetResolvers<ContextType>;
@@ -6278,6 +6557,7 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   DeviceSession?: DeviceSessionResolvers<ContextType>;
   Document?: DocumentResolvers<ContextType>;
   DocumentVersion?: DocumentVersionResolvers<ContextType>;
+  Employee?: EmployeeResolvers<ContextType>;
   ExchangeRate?: ExchangeRateResolvers<ContextType>;
   Expense?: ExpenseResolvers<ContextType>;
   FiscalYear?: FiscalYearResolvers<ContextType>;
@@ -6337,6 +6617,8 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   TaxRulePack?: TaxRulePackResolvers<ContextType>;
   TaxSummary?: TaxSummaryResolvers<ContextType>;
   TeamMember?: TeamMemberResolvers<ContextType>;
+  Timesheet?: TimesheetResolvers<ContextType>;
+  TimesheetLine?: TimesheetLineResolvers<ContextType>;
   TrialBalance?: TrialBalanceResolvers<ContextType>;
   TrialBalanceRow?: TrialBalanceRowResolvers<ContextType>;
   User?: UserResolvers<ContextType>;

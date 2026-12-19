@@ -34,6 +34,7 @@ import { costControlResolvers } from './costControl.js';
 import { inventoryResolvers } from './inventory.js';
 import { procurementResolvers } from './procurement.js';
 import { goodsReceivedResolvers } from './goodsReceived.js';
+import { workforceResolvers } from './workforce.js';
 
 export const resolvers = {
   Query: {
@@ -68,6 +69,7 @@ export const resolvers = {
     ...inventoryResolvers.Query,
     ...procurementResolvers.Query,
     ...goodsReceivedResolvers.Query,
+    ...workforceResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -105,6 +107,7 @@ export const resolvers = {
     ...inventoryResolvers.Mutation,
     ...procurementResolvers.Mutation,
     ...goodsReceivedResolvers.Mutation,
+    ...workforceResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,
@@ -169,4 +172,8 @@ export const resolvers = {
   PurchaseOrderLine: procurementResolvers.PurchaseOrderLine,
   GoodsReceivedNote: goodsReceivedResolvers.GoodsReceivedNote,
   GoodsReceivedNoteLine: goodsReceivedResolvers.GoodsReceivedNoteLine,
+  Employee: workforceResolvers.Employee,
+  Attendance: workforceResolvers.Attendance,
+  Timesheet: workforceResolvers.Timesheet,
+  TimesheetLine: workforceResolvers.TimesheetLine,
 };

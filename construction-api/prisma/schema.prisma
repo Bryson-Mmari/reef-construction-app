@@ -180,6 +180,10 @@ model Company {
   purchaseOrderLines            PurchaseOrderLine[]
   goodsReceivedNotes            GoodsReceivedNote[]
   goodsReceivedNoteLines        GoodsReceivedNoteLine[]
+  employees                     Employee[]
+  attendanceRecords             Attendance[]
+  timesheets                    Timesheet[]
+  timesheetLines                TimesheetLine[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -242,6 +246,8 @@ model User {
   requisitionsApproved    PurchaseRequisition[] @relation("RequisitionApprover")
   purchaseOrdersApproved  PurchaseOrder[]    @relation("PurchaseOrderApprover")
   grnsReceived            GoodsReceivedNote[] @relation("GrnReceiver")
+  employee                Employee?
+  timesheetsApproved      Timesheet[]        @relation("TimesheetApprover")
   debitNotesCreated       DebitNote[]        @relation("DebitNoteCreator")
   supplierPaymentsCreated SupplierPayment[]  @relation("SupplierPaymentCreator")
 
@@ -294,6 +300,7 @@ model Branch {
   projects    Project[]
   crmLeads    CrmLead[]
   warehouses  Warehouse[]
+  employees   Employee[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -316,6 +323,7 @@ model Department {
   children    Department[] @relation("DepartmentTree")
   costCenters CostCenter[]
   requisitions PurchaseRequisition[]
+  employees    Employee[]
   projects    Project[]
 
   @@unique([companyId, code])
@@ -567,6 +575,117 @@ model PurchaseOrderLine {
   @@map("proc_po_line")
 }
 
+// ---------- Workforce ----------
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum TimesheetStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+}
+
+model Employee {
+  id          String         @id @default(uuid())
+  companyId   String
+  branchId    String?
+  departmentId String?
+  userId      String?        @unique
+  employeeNo  String
+  firstName   String
+  lastName    String
+  phone       String?
+  email       String?
+  position    String?
+  hireDate    DateTime?      @db.Date
+  status      EmployeeStatus @default(ACTIVE)
+  basicSalary Decimal?       @db.Decimal(19, 4)
+  currencyId  String?
+  createdAt   DateTime       @default(now())
+
+  company    Company      @relation(fields: [companyId], references: [id])
+  branch     Branch?      @relation(fields: [branchId], references: [id])
+  department Department?  @relation(fields: [departmentId], references: [id])
+  user       User?        @relation(fields: [userId], references: [id])
+  attendance Attendance[]
+  timesheets Timesheet[]
+
+  @@unique([companyId, employeeNo])
+  @@index([companyId, status])
+  @@map("hr_employee")
+}
+
+model Attendance {
+  id           String   @id @default(uuid())
+  companyId    String
+  employeeId   String
+  projectId    String?
+  date         DateTime @db.Date
+  checkIn      String?
+  checkOut     String?
+  hours        Decimal? @db.Decimal(9, 2)
+  overtimeHours Decimal @default(0) @db.Decimal(9, 2)
+  source       String   @default("MANUAL")
+  recordedById String
+  approvedById String?
+  createdAt    DateTime @default(now())
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  employee Employee @relation(fields: [employeeId], references: [id])
+  project  Project? @relation(fields: [projectId], references: [id])
+
+  @@unique([employeeId, date])
+  @@index([companyId, projectId, date])
+  @@map("hr_attendance")
+}
+
+model Timesheet {
+  id           String          @id @default(uuid())
+  companyId    String
+  employeeId   String
+  periodStart  DateTime        @db.Date
+  periodEnd    DateTime        @db.Date
+  status       TimesheetStatus @default(DRAFT)
+  totalHours   Decimal         @default(0) @db.Decimal(9, 2)
+  overtimeHours Decimal        @default(0) @db.Decimal(9, 2)
+  submittedAt  DateTime?
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime        @default(now())
+
+  company    Company         @relation(fields: [companyId], references: [id])
+  employee   Employee        @relation(fields: [employeeId], references: [id])
+  approvedBy User?           @relation("TimesheetApprover", fields: [approvedById], references: [id])
+  lines      TimesheetLine[]
+
+  @@unique([employeeId, periodStart, periodEnd])
+  @@index([companyId, status])
+  @@map("hr_timesheet")
+}
+
+model TimesheetLine {
+  id            String  @id @default(uuid())
+  companyId     String
+  timesheetId   String
+  date          DateTime @db.Date
+  projectId     String?
+  costCodeId    String?
+  hours         Decimal @db.Decimal(9, 2)
+  overtimeHours Decimal @default(0) @db.Decimal(9, 2)
+  description   String?
+
+  company   Company       @relation(fields: [companyId], references: [id])
+  timesheet Timesheet     @relation(fields: [timesheetId], references: [id])
+  project   Project?      @relation(fields: [projectId], references: [id])
+  costCode  CostCode?     @relation(fields: [costCodeId], references: [id])
+
+  @@index([timesheetId])
+  @@map("hr_timesheet_line")
+}
+
 // ---------- Goods received ----------
 
 model GoodsReceivedNote {
@@ -765,6 +884,7 @@ model CostCode {
   parent      CostCode?        @relation("CostCodeTree", fields: [parentId], references: [id])
   children    CostCode[]       @relation("CostCodeTree")
   stockMovements StockMovement[]
+  timesheetLines TimesheetLine[]
   requisitionLines PurchaseRequisitionLine[]
   purchaseOrderLines PurchaseOrderLine[]
   budgetLines BudgetLine[]
@@ -2165,6 +2285,8 @@ model Project {
   boqs             Boq[]
   costCommitments  CostCommitment[]
   costForecasts    CostForecast[]
+  attendance       Attendance[]
+  timesheetLines   TimesheetLine[]
   warehouses       Warehouse[]
   stockMovements   StockMovement[]
   requisitions     PurchaseRequisition[]
