@@ -76,6 +76,27 @@ export type ActivityDependencyInput = {
   type?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type ActivityEntry = {
+  __typename?: 'ActivityEntry';
+  action: Scalars['String']['output'];
+  actor?: Maybe<User>;
+  after?: Maybe<Scalars['String']['output']>;
+  before?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  entityId: Scalars['String']['output'];
+  entityType: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  reason?: Maybe<Scalars['String']['output']>;
+};
+
+export type AddCommentInput = {
+  body: Scalars['String']['input'];
+  entityId: Scalars['ID']['input'];
+  entityType: Scalars['String']['input'];
+  mentionedUserIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  parentId?: InputMaybe<Scalars['ID']['input']>;
+};
+
 export type AdjustStockInput = {
   itemId: Scalars['ID']['input'];
   quantityDelta: Scalars['String']['input'];
@@ -583,6 +604,18 @@ export type CloseIncidentInput = {
 export type CloseNcrInput = {
   id: Scalars['ID']['input'];
   note: Scalars['String']['input'];
+};
+
+export type Comment = {
+  __typename?: 'Comment';
+  archivedAt?: Maybe<Scalars['String']['output']>;
+  author: User;
+  body: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  editedAt?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  mentions: Array<User>;
+  replies: Array<Comment>;
 };
 
 export type Company = {
@@ -1223,6 +1256,11 @@ export type DocumentVersion = {
   status: DocumentStatus;
   uploadedByName: Scalars['String']['output'];
   version: Scalars['Int']['output'];
+};
+
+export type EditCommentInput = {
+  body: Scalars['String']['input'];
+  id: Scalars['ID']['input'];
 };
 
 export type Employee = {
@@ -1914,6 +1952,7 @@ export type Mutation = {
   addActivityDependency: ProjectActivityDependency;
   addBoqItem: BoqItem;
   addBoqSection: BoqSection;
+  addComment: Comment;
   addContractVariation: ContractVariation;
   addCorrectiveAction: CorrectiveAction;
   addCostCommitment: CostCommitment;
@@ -1936,6 +1975,7 @@ export type Mutation = {
   approveSiteDailyReport: SiteDailyReport;
   approveSubValuation: SubValuation;
   approveTimesheet: Timesheet;
+  archiveComment: Scalars['Boolean']['output'];
   assignRole: IamRoleAssignment;
   assignTask: Task;
   autoMatchStatement: Scalars['Int']['output'];
@@ -2002,6 +2042,7 @@ export type Mutation = {
   decideRequisition: PurchaseRequisition;
   delegateApproval: ApprovalRequest;
   deleteBoqItem: Scalars['Boolean']['output'];
+  editComment: Comment;
   endSupportSession: Scalars['Boolean']['output'];
   generatePayrollRun: PayrollRun;
   importStatement: Scalars['ID']['output'];
@@ -2149,6 +2190,11 @@ export type MutationAddBoqSectionArgs = {
 };
 
 
+export type MutationAddCommentArgs = {
+  input: AddCommentInput;
+};
+
+
 export type MutationAddContractVariationArgs = {
   input: ContractVariationInput;
 };
@@ -2259,6 +2305,11 @@ export type MutationApproveSubValuationArgs = {
 
 
 export type MutationApproveTimesheetArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationArchiveCommentArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -2597,6 +2648,11 @@ export type MutationDelegateApprovalArgs = {
 
 export type MutationDeleteBoqItemArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationEditCommentArgs = {
+  input: EditCommentInput;
 };
 
 
@@ -3676,6 +3732,7 @@ export type Query = {
   __typename?: 'Query';
   accountingPeriods: Array<AccountingPeriod>;
   accounts: Array<Account>;
+  activityFeed: Array<ActivityEntry>;
   apAging: AgingReport;
   applicableTaxCodes: Array<TaxCodeVersion>;
   approvalRequest?: Maybe<ApprovalRequest>;
@@ -3697,6 +3754,7 @@ export type Query = {
   cashFlow: CashFlowStatement;
   client?: Maybe<Client>;
   clients: Array<Client>;
+  comments: Array<Comment>;
   companies: Array<CompanySummary>;
   companyDetail: CompanyDetail;
   companyOverview: CompanyOverview;
@@ -3801,6 +3859,14 @@ export type QueryAccountingPeriodsArgs = {
 
 
 export type QueryAccountsArgs = {
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryActivityFeedArgs = {
+  entityId?: InputMaybe<Scalars['ID']['input']>;
+  entityType?: InputMaybe<Scalars['String']['input']>;
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -3918,6 +3984,14 @@ export type QueryClientArgs = {
 export type QueryClientsArgs = {
   partnerType?: InputMaybe<PartnerType>;
   search?: InputMaybe<Scalars['String']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryCommentsArgs = {
+  entityId: Scalars['ID']['input'];
+  entityType: Scalars['String']['input'];
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -5361,6 +5435,8 @@ export type ResolversTypes = ResolversObject<{
   AccountingPeriodStatus: AccountingPeriodStatus;
   ActionStatus: ActionStatus;
   ActivityDependencyInput: ActivityDependencyInput;
+  ActivityEntry: ResolverTypeWrapper<ActivityEntry>;
+  AddCommentInput: AddCommentInput;
   AdjustStockInput: AdjustStockInput;
   AgingReport: ResolverTypeWrapper<AgingReport>;
   AgingRow: ResolverTypeWrapper<AgingRow>;
@@ -5416,6 +5492,7 @@ export type ResolversTypes = ResolversObject<{
   ClientType: ClientType;
   CloseIncidentInput: CloseIncidentInput;
   CloseNcrInput: CloseNcrInput;
+  Comment: ResolverTypeWrapper<Comment>;
   Company: ResolverTypeWrapper<Company>;
   CompanyDetail: ResolverTypeWrapper<CompanyDetail>;
   CompanyOverview: ResolverTypeWrapper<CompanyOverview>;
@@ -5480,6 +5557,7 @@ export type ResolversTypes = ResolversObject<{
   DocumentSignature: ResolverTypeWrapper<DocumentSignature>;
   DocumentStatus: DocumentStatus;
   DocumentVersion: ResolverTypeWrapper<DocumentVersion>;
+  EditCommentInput: EditCommentInput;
   Employee: ResolverTypeWrapper<Employee>;
   EmployeeInput: EmployeeInput;
   EmployeeStatus: EmployeeStatus;
@@ -5702,6 +5780,8 @@ export type ResolversParentTypes = ResolversObject<{
   AccountUpdateInput: AccountUpdateInput;
   AccountingPeriod: AccountingPeriod;
   ActivityDependencyInput: ActivityDependencyInput;
+  ActivityEntry: ActivityEntry;
+  AddCommentInput: AddCommentInput;
   AdjustStockInput: AdjustStockInput;
   AgingReport: AgingReport;
   AgingRow: AgingRow;
@@ -5749,6 +5829,7 @@ export type ResolversParentTypes = ResolversObject<{
   ClientInput: ClientInput;
   CloseIncidentInput: CloseIncidentInput;
   CloseNcrInput: CloseNcrInput;
+  Comment: Comment;
   Company: Company;
   CompanyDetail: CompanyDetail;
   CompanyOverview: CompanyOverview;
@@ -5805,6 +5886,7 @@ export type ResolversParentTypes = ResolversObject<{
   DocumentInput: DocumentInput;
   DocumentSignature: DocumentSignature;
   DocumentVersion: DocumentVersion;
+  EditCommentInput: EditCommentInput;
   Employee: Employee;
   EmployeeInput: EmployeeInput;
   EmployeeUpdateInput: EmployeeUpdateInput;
@@ -6000,6 +6082,18 @@ export type AccountingPeriodResolvers<ContextType = Context, ParentType extends 
   number?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   startDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['AccountingPeriodStatus'], ParentType, ContextType>;
+}>;
+
+export type ActivityEntryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ActivityEntry'] = ResolversParentTypes['ActivityEntry']> = ResolversObject<{
+  action?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  actor?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  after?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  before?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  entityId?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  entityType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  reason?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 }>;
 
 export type AgingReportResolvers<ContextType = Context, ParentType extends ResolversParentTypes['AgingReport'] = ResolversParentTypes['AgingReport']> = ResolversObject<{
@@ -6279,6 +6373,17 @@ export type ClientResolvers<ContextType = Context, ParentType extends ResolversP
   phone?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   projectCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   type?: Resolver<ResolversTypes['ClientType'], ParentType, ContextType>;
+}>;
+
+export type CommentResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Comment'] = ResolversParentTypes['Comment']> = ResolversObject<{
+  archivedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  author?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
+  body?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  editedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  mentions?: Resolver<Array<ResolversTypes['User']>, ParentType, ContextType>;
+  replies?: Resolver<Array<ResolversTypes['Comment']>, ParentType, ContextType>;
 }>;
 
 export type CompanyResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Company'] = ResolversParentTypes['Company']> = ResolversObject<{
@@ -6932,6 +7037,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   addActivityDependency?: Resolver<ResolversTypes['ProjectActivityDependency'], ParentType, ContextType, RequireFields<MutationAddActivityDependencyArgs, 'input'>>;
   addBoqItem?: Resolver<ResolversTypes['BoqItem'], ParentType, ContextType, RequireFields<MutationAddBoqItemArgs, 'input'>>;
   addBoqSection?: Resolver<ResolversTypes['BoqSection'], ParentType, ContextType, RequireFields<MutationAddBoqSectionArgs, 'input'>>;
+  addComment?: Resolver<ResolversTypes['Comment'], ParentType, ContextType, RequireFields<MutationAddCommentArgs, 'input'>>;
   addContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationAddContractVariationArgs, 'input'>>;
   addCorrectiveAction?: Resolver<ResolversTypes['CorrectiveAction'], ParentType, ContextType, RequireFields<MutationAddCorrectiveActionArgs, 'input'>>;
   addCostCommitment?: Resolver<ResolversTypes['CostCommitment'], ParentType, ContextType, RequireFields<MutationAddCostCommitmentArgs, 'input'>>;
@@ -6954,6 +7060,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   approveSiteDailyReport?: Resolver<ResolversTypes['SiteDailyReport'], ParentType, ContextType, RequireFields<MutationApproveSiteDailyReportArgs, 'id'>>;
   approveSubValuation?: Resolver<ResolversTypes['SubValuation'], ParentType, ContextType, RequireFields<MutationApproveSubValuationArgs, 'id'>>;
   approveTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationApproveTimesheetArgs, 'id'>>;
+  archiveComment?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationArchiveCommentArgs, 'id'>>;
   assignRole?: Resolver<ResolversTypes['IamRoleAssignment'], ParentType, ContextType, RequireFields<MutationAssignRoleArgs, 'input'>>;
   assignTask?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationAssignTaskArgs, 'id'>>;
   autoMatchStatement?: Resolver<ResolversTypes['Int'], ParentType, ContextType, RequireFields<MutationAutoMatchStatementArgs, 'statementId'>>;
@@ -7020,6 +7127,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   decideRequisition?: Resolver<ResolversTypes['PurchaseRequisition'], ParentType, ContextType, RequireFields<MutationDecideRequisitionArgs, 'input'>>;
   delegateApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationDelegateApprovalArgs, 'input'>>;
   deleteBoqItem?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteBoqItemArgs, 'id'>>;
+  editComment?: Resolver<ResolversTypes['Comment'], ParentType, ContextType, RequireFields<MutationEditCommentArgs, 'input'>>;
   endSupportSession?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationEndSupportSessionArgs, 'sessionId'>>;
   generatePayrollRun?: Resolver<ResolversTypes['PayrollRun'], ParentType, ContextType, RequireFields<MutationGeneratePayrollRunArgs, 'input'>>;
   importStatement?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationImportStatementArgs, 'input'>>;
@@ -7402,6 +7510,7 @@ export type QmsNcrResolvers<ContextType = Context, ParentType extends ResolversP
 export type QueryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
   accountingPeriods?: Resolver<Array<ResolversTypes['AccountingPeriod']>, ParentType, ContextType, Partial<QueryAccountingPeriodsArgs>>;
   accounts?: Resolver<Array<ResolversTypes['Account']>, ParentType, ContextType, Partial<QueryAccountsArgs>>;
+  activityFeed?: Resolver<Array<ResolversTypes['ActivityEntry']>, ParentType, ContextType, Partial<QueryActivityFeedArgs>>;
   apAging?: Resolver<ResolversTypes['AgingReport'], ParentType, ContextType, Partial<QueryApAgingArgs>>;
   applicableTaxCodes?: Resolver<Array<ResolversTypes['TaxCodeVersion']>, ParentType, ContextType, RequireFields<QueryApplicableTaxCodesArgs, 'jurisdiction' | 'onDate'>>;
   approvalRequest?: Resolver<Maybe<ResolversTypes['ApprovalRequest']>, ParentType, ContextType, RequireFields<QueryApprovalRequestArgs, 'id'>>;
@@ -7423,6 +7532,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   cashFlow?: Resolver<ResolversTypes['CashFlowStatement'], ParentType, ContextType, Partial<QueryCashFlowArgs>>;
   client?: Resolver<Maybe<ResolversTypes['Client']>, ParentType, ContextType, RequireFields<QueryClientArgs, 'id'>>;
   clients?: Resolver<Array<ResolversTypes['Client']>, ParentType, ContextType, Partial<QueryClientsArgs>>;
+  comments?: Resolver<Array<ResolversTypes['Comment']>, ParentType, ContextType, RequireFields<QueryCommentsArgs, 'entityId' | 'entityType'>>;
   companies?: Resolver<Array<ResolversTypes['CompanySummary']>, ParentType, ContextType, Partial<QueryCompaniesArgs>>;
   companyDetail?: Resolver<ResolversTypes['CompanyDetail'], ParentType, ContextType, RequireFields<QueryCompanyDetailArgs, 'companyId'>>;
   companyOverview?: Resolver<ResolversTypes['CompanyOverview'], ParentType, ContextType>;
@@ -7915,6 +8025,7 @@ export type WarehouseResolvers<ContextType = Context, ParentType extends Resolve
 export type Resolvers<ContextType = Context> = ResolversObject<{
   Account?: AccountResolvers<ContextType>;
   AccountingPeriod?: AccountingPeriodResolvers<ContextType>;
+  ActivityEntry?: ActivityEntryResolvers<ContextType>;
   AgingReport?: AgingReportResolvers<ContextType>;
   AgingRow?: AgingRowResolvers<ContextType>;
   ApprovalAction?: ApprovalActionResolvers<ContextType>;
@@ -7942,6 +8053,7 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   CashFlowSection?: CashFlowSectionResolvers<ContextType>;
   CashFlowStatement?: CashFlowStatementResolvers<ContextType>;
   Client?: ClientResolvers<ContextType>;
+  Comment?: CommentResolvers<ContextType>;
   Company?: CompanyResolvers<ContextType>;
   CompanyDetail?: CompanyDetailResolvers<ContextType>;
   CompanyOverview?: CompanyOverviewResolvers<ContextType>;

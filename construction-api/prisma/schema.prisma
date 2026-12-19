@@ -110,6 +110,7 @@ enum NotificationType {
   TASK_OVERDUE
   INVITE_ACCEPTED
   BUDGET_EXCEEDED
+  COMMENT_MENTION
 }
 
 // ---------- Company and users ----------
@@ -138,6 +139,8 @@ model Company {
   docVersions       DocVersion[]
   docApprovals      DocApproval[]
   docSignatures     DocSignature[]
+  comments          Comment[]
+  mentions          Mention[]
   currencies        Currency[]
   exchangeRates     ExchangeRate[]
   fiscalYears       FiscalYear[]
@@ -273,6 +276,8 @@ model User {
   grnsReceived            GoodsReceivedNote[] @relation("GrnReceiver")
   employee                Employee?
   timesheetsApproved      Timesheet[]        @relation("TimesheetApprover")
+  comments                Comment[]          @relation("CommentAuthor")
+  mentions                Mention[]          @relation("MentionUser")
   debitNotesCreated       DebitNote[]        @relation("DebitNoteCreator")
   supplierPaymentsCreated SupplierPayment[]  @relation("SupplierPaymentCreator")
 
@@ -1867,6 +1872,46 @@ model CrmQuotationLine {
 
   @@index([quotationId])
   @@map("crm_quotation_line")
+}
+
+// ---------- Collaboration ----------
+
+model Comment {
+  id         String    @id @default(uuid())
+  companyId  String
+  entityType String
+  entityId   String
+  parentId   String?
+  authorId   String
+  body       String
+  createdAt  DateTime  @default(now())
+  editedAt   DateTime?
+  archivedAt DateTime?
+
+  company  Company   @relation(fields: [companyId], references: [id])
+  author   User      @relation("CommentAuthor", fields: [authorId], references: [id])
+  parent   Comment?  @relation("CommentTree", fields: [parentId], references: [id])
+  replies  Comment[] @relation("CommentTree")
+  mentions Mention[]
+
+  @@index([companyId, entityType, entityId, createdAt])
+  @@map("col_comment")
+}
+
+model Mention {
+  id         String    @id @default(uuid())
+  companyId  String
+  commentId  String
+  userId     String
+  notifiedAt DateTime?
+
+  company Company @relation(fields: [companyId], references: [id])
+  comment Comment @relation(fields: [commentId], references: [id])
+  user    User    @relation("MentionUser", fields: [userId], references: [id])
+
+  @@unique([commentId, userId])
+  @@index([companyId, userId])
+  @@map("col_mention")
 }
 
 // ---------- Document governance ----------

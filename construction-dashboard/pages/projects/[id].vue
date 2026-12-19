@@ -52,6 +52,7 @@ const tabs = computed(() =>
     { key: 'stages', label: 'Stages and tasks', show: true },
     { key: 'schedule', label: 'Schedule', show: true },
     { key: 'daily', label: 'Daily reports', show: true },
+    { key: 'discussion', label: 'Discussion', show: true },
     { key: 'boq', label: 'BOQ', show: auth.canSeeMoney },
     { key: 'cost', label: 'Cost control', show: auth.canSeeMoney },
     { key: 'reports', label: 'Reports', show: true },
@@ -208,6 +209,9 @@ const pdf = async () => {
 
       <!-- BOQ tab -->
       <BoqPanel v-else-if="tab === 'boq' && auth.canSeeMoney" :project-id="data.project.id" />
+
+      <!-- Discussion tab -->
+      <CollaborationPanel v-else-if="tab === 'discussion'" :project-id="data.project.id" />
 
       <!-- Daily reports tab -->
       <DailyReportsPanel v-else-if="tab === 'daily'" :project-id="data.project.id" />

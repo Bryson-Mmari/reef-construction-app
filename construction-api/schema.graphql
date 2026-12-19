@@ -225,6 +225,8 @@ type Query {
   equipmentList(search: String, status: EquipmentStatus, skip: Int, take: Int): [Equipment!]!
   siteDailyReports(projectId: ID!, from: String, to: String, status: DailyReportStatus, skip: Int, take: Int): [SiteDailyReport!]!
   siteDailyReport(id: ID!): SiteDailyReport
+  comments(entityType: String!, entityId: ID!, skip: Int, take: Int): [Comment!]!
+  activityFeed(entityType: String, entityId: ID, skip: Int, take: Int): [ActivityEntry!]!
   payrollRuns(skip: Int, take: Int): [PayrollRun!]!
   payrollRun(id: ID!): PayrollRun
   payrollCsv(payrollRunId: ID!): String!
@@ -902,6 +904,9 @@ type Mutation {
   updateSiteDailyReport(id: ID!, input: SiteDailyReportUpdateInput!): SiteDailyReport!
   submitSiteDailyReport(id: ID!): SiteDailyReport!
   approveSiteDailyReport(id: ID!): SiteDailyReport!
+  addComment(input: AddCommentInput!): Comment!
+  editComment(input: EditCommentInput!): Comment!
+  archiveComment(id: ID!): Boolean!
   generatePayrollRun(input: GeneratePayrollInput!): PayrollRun!
   updatePayslip(id: ID!, input: PayslipUpdateInput!): Payslip!
   approvePayrollRun(id: ID!): PayrollRun!
@@ -3123,6 +3128,42 @@ input SiteDailyReportUpdateInput {
   plantCount: Int
   notes: String
   lines: [SiteDailyReportLineInput!]
+}
+
+type Comment {
+  id: ID!
+  body: String!
+  createdAt: String!
+  editedAt: String
+  archivedAt: String
+  author: User!
+  replies: [Comment!]!
+  mentions: [User!]!
+}
+
+type ActivityEntry {
+  id: ID!
+  action: String!
+  entityType: String!
+  entityId: String!
+  actor: User
+  createdAt: String!
+  before: String
+  after: String
+  reason: String
+}
+
+input AddCommentInput {
+  entityType: String!
+  entityId: ID!
+  body: String!
+  parentId: ID
+  mentionedUserIds: [ID!]
+}
+
+input EditCommentInput {
+  id: ID!
+  body: String!
 }
 
 enum PayrollStatus {

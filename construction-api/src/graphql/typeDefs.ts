@@ -3335,6 +3335,65 @@ export const typeDefs = `#graphql
     approveSiteDailyReport(id: ID!): SiteDailyReport!
   }
 
+  # ---------- Collaboration ----------
+
+  type Comment {
+    id: ID!
+    body: String!
+    createdAt: String!
+    editedAt: String
+    archivedAt: String
+    author: User!
+    replies: [Comment!]!
+    mentions: [User!]!
+  }
+
+  type ActivityEntry {
+    id: ID!
+    action: String!
+    entityType: String!
+    entityId: String!
+    actor: User
+    createdAt: String!
+    before: String
+    after: String
+    reason: String
+  }
+
+  input AddCommentInput {
+    entityType: String!
+    entityId: ID!
+    body: String!
+    parentId: ID
+    mentionedUserIds: [ID!]
+  }
+
+  input EditCommentInput {
+    id: ID!
+    body: String!
+  }
+
+  extend type Query {
+    comments(
+      entityType: String!
+      entityId: ID!
+      skip: Int
+      take: Int
+    ): [Comment!]!
+    activityFeed(
+      entityType: String
+      entityId: ID
+      skip: Int
+      take: Int
+    ): [ActivityEntry!]!
+  }
+
+  extend type Mutation {
+    addComment(input: AddCommentInput!): Comment!
+    editComment(input: EditCommentInput!): Comment!
+    archiveComment(id: ID!): Boolean!
+  }
+
   # ---------- Payroll ----------
 
   enum PayrollStatus {

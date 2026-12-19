@@ -41,6 +41,7 @@ import { siteReportResolvers } from './siteReports.js';
 import { payrollResolvers } from './payroll.js';
 import { qualityResolvers } from './quality.js';
 import { hseResolvers } from './hse.js';
+import { collaborationResolvers } from './collaboration.js';
 
 export const resolvers = {
   Query: {
@@ -82,6 +83,7 @@ export const resolvers = {
     ...payrollResolvers.Query,
     ...qualityResolvers.Query,
     ...hseResolvers.Query,
+    ...collaborationResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -126,6 +128,7 @@ export const resolvers = {
     ...payrollResolvers.Mutation,
     ...qualityResolvers.Mutation,
     ...hseResolvers.Mutation,
+    ...collaborationResolvers.Mutation,
   },
   Project: projectFields.Project,
   Client: clientResolvers.Client,
@@ -217,4 +220,6 @@ export const resolvers = {
   HseToolboxTalk: hseResolvers.HseToolboxTalk,
   HseToolboxAttendance: hseResolvers.HseToolboxAttendance,
   HseIncident: hseResolvers.HseIncident,
+  Comment: collaborationResolvers.Comment,
+  ActivityEntry: collaborationResolvers.ActivityEntry,
 };
