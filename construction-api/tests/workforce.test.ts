@@ -159,3 +159,53 @@ describe('workforce', () => {
     expect(res.data!.employees).toHaveLength(0);
   });
 });
+
+
+describe('self attendance', () => {
+  let selfEmployee = '';
+  let otherEmployee = '';
+  const today = new Date().toISOString().slice(0, 10);
+  const record = (employeeId: string, day: string, caller: any) =>
+    gql(
+      `mutation($input: AttendanceInput!) { recordAttendance(input: $input) { id hours } }`,
+      { input: { employeeId, date: day, hours: '8' } },
+      caller
+    );
+
+  it('links an employee to a worker login', async () => {
+    const mine = await gql(
+      `mutation($input: EmployeeInput!) { createEmployee(input: $input) { id } }`,
+      { input: { employeeNo: 'EMP-SELF', firstName: 'Self', lastName: 'Worker', userId: ctx.worker.user.id } },
+      ctx.owner
+    );
+    expect(mine.errors).toBeUndefined();
+    selfEmployee = mine.data!.createEmployee.id;
+
+    const other = await gql(
+      `mutation($input: EmployeeInput!) { createEmployee(input: $input) { id } }`,
+      { input: { employeeNo: 'EMP-OTHER', firstName: 'Other', lastName: 'Worker' } },
+      ctx.owner
+    );
+    otherEmployee = other.data!.createEmployee.id;
+
+    const me = await gql(`query { myEmployee { id employeeNo } }`, {}, ctx.worker);
+    expect(me.data!.myEmployee.id).toBe(selfEmployee);
+  });
+
+  it('a worker records their own day, today only', async () => {
+    expect((await record(selfEmployee, today, ctx.worker)).errors).toBeUndefined();
+
+    const past = await record(selfEmployee, '2020-01-01', ctx.worker);
+    expect(past.errors?.[0].message).toContain('today');
+  });
+
+  it('a worker cannot record for someone else', async () => {
+    const res = await record(otherEmployee, today, ctx.worker);
+    expect(res.errors?.[0].code).toBe('FORBIDDEN');
+  });
+
+  it('a manager can record for anyone on any date', async () => {
+    const res = await record(selfEmployee, '2020-01-01', ctx.owner);
+    expect(res.errors).toBeUndefined();
+  });
+});

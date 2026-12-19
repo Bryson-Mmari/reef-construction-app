@@ -490,6 +490,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When'**
   String get occurredAt;
+
+  /// No description provided for @attendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get attendance;
+
+  /// No description provided for @hoursLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get hoursLabel;
+
+  /// No description provided for @overtimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime hours'**
+  String get overtimeLabel;
+
+  /// No description provided for @noEmployeeRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'No employee record is linked to your login.'**
+  String get noEmployeeRecord;
 }
 
 class _AppLocalizationsDelegate

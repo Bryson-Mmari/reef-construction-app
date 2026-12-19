@@ -134,6 +134,14 @@ export const workforceResolvers = {
       });
     },
 
+    // The employee record linked to the signed-in person, if any.
+    myEmployee: async (_: unknown, __: unknown, ctx: Context) => {
+      const { user } = requireUser(ctx);
+      return ctx.prisma.employee.findFirst({
+        where: { userId: user.userId, companyId: user.companyId },
+      });
+    },
+
     timesheets: async (_: unknown, args: any, ctx: Context) => {
       reader(ctx);
       const { employeeId, status } = parseInput(listInput, args ?? {});
@@ -231,13 +239,25 @@ export const workforceResolvers = {
     },
 
     recordAttendance: async (_: unknown, { input }: any, ctx: Context) => {
-      const user = writer(ctx);
+      const { user } = requireUser(ctx);
       const data = parseInput(attendanceInput, input);
 
       const employee = await ctx.prisma.employee.findFirst({
         where: { id: data.employeeId, companyId: user.companyId, status: 'ACTIVE' },
       });
       if (!employee) throw new GraphQLError('Employee not found');
+
+      // Managers record anyone. A worker may record only their own day.
+      const isManager = WRITERS.includes(user.role);
+      const isSelf = employee.userId === user.userId;
+      if (!isManager && !isSelf) throw forbid();
+      if (!isManager && isSelf) {
+        const day = new Date(data.date);
+        const today = new Date();
+        if (day.toDateString() !== today.toDateString()) {
+          throw new GraphQLError('You can only record attendance for today');
+        }
+      }
       if (data.projectId) await loadProject(ctx, data.projectId);
 
       const date = new Date(data.date);

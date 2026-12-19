@@ -209,4 +209,17 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get occurredAt => 'Lini';
+
+  @override
+  String get attendance => 'Mahudhurio';
+
+  @override
+  String get hoursLabel => 'Saa';
+
+  @override
+  String get overtimeLabel => 'Saa za ziada';
+
+  @override
+  String get noEmployeeRecord =>
+      'Hakuna rekodi ya mfanyakazi iliyounganishwa na akaunti yako.';
 }

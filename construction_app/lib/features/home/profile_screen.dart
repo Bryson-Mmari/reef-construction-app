@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
@@ -29,6 +30,11 @@ class ProfileScreen extends ConsumerWidget {
               subtitle: Text('${l10n.role}: ${user.role}'),
             ),
           ),
+        ListTile(
+          leading: const Icon(Icons.access_time),
+          title: Text(l10n.attendance),
+          onTap: () => context.push('/attendance'),
+        ),
         SwitchListTile(
           title: Text(
             auth.biometricEnabled ? l10n.disableBiometrics : l10n.enableBiometrics,

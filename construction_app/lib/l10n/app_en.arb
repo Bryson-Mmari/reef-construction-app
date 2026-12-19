@@ -65,5 +65,9 @@
   "incidentDescription": "What happened",
   "incidentType": "Type",
   "severityLabel": "Severity",
-  "occurredAt": "When"
+  "occurredAt": "When",
+  "attendance": "Attendance",
+  "hoursLabel": "Hours",
+  "overtimeLabel": "Overtime hours",
+  "noEmployeeRecord": "No employee record is linked to your login."
 }

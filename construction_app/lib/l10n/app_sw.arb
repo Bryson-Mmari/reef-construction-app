@@ -65,5 +65,9 @@
   "incidentDescription": "Nini kilitokea",
   "incidentType": "Aina",
   "severityLabel": "Ukali",
-  "occurredAt": "Lini"
+  "occurredAt": "Lini",
+  "attendance": "Mahudhurio",
+  "hoursLabel": "Saa",
+  "overtimeLabel": "Saa za ziada",
+  "noEmployeeRecord": "Hakuna rekodi ya mfanyakazi iliyounganishwa na akaunti yako."
 }

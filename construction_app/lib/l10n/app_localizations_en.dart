@@ -209,4 +209,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get occurredAt => 'When';
+
+  @override
+  String get attendance => 'Attendance';
+
+  @override
+  String get hoursLabel => 'Hours';
+
+  @override
+  String get overtimeLabel => 'Overtime hours';
+
+  @override
+  String get noEmployeeRecord => 'No employee record is linked to your login.';
 }

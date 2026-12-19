@@ -3799,6 +3799,7 @@ export type Query = {
   materialCategories: Array<MaterialCategory>;
   me?: Maybe<User>;
   myApprovalTasks: Array<ApprovalRequest>;
+  myEmployee?: Maybe<Employee>;
   mySessions: Array<DeviceSession>;
   myTasks: Array<Task>;
   notificationSettings: Array<NotificationSetting>;
@@ -7577,6 +7578,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   materialCategories?: Resolver<Array<ResolversTypes['MaterialCategory']>, ParentType, ContextType>;
   me?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   myApprovalTasks?: Resolver<Array<ResolversTypes['ApprovalRequest']>, ParentType, ContextType>;
+  myEmployee?: Resolver<Maybe<ResolversTypes['Employee']>, ParentType, ContextType>;
   mySessions?: Resolver<Array<ResolversTypes['DeviceSession']>, ParentType, ContextType>;
   myTasks?: Resolver<Array<ResolversTypes['Task']>, ParentType, ContextType, Partial<QueryMyTasksArgs>>;
   notificationSettings?: Resolver<Array<ResolversTypes['NotificationSetting']>, ParentType, ContextType>;

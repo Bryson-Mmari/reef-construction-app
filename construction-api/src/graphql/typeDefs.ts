@@ -2994,6 +2994,7 @@ export const typeDefs = `#graphql
 
   extend type Query {
     employees(search: String, status: EmployeeStatus, skip: Int, take: Int): [Employee!]!
+    myEmployee: Employee
     attendance(
       employeeId: ID
       projectId: ID

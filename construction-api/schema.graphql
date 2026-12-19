@@ -217,6 +217,7 @@ type Query {
   goodsReceivedNotes(purchaseOrderId: ID, skip: Int, take: Int): [GoodsReceivedNote!]!
   goodsReceivedNote(id: ID!): GoodsReceivedNote
   employees(search: String, status: EmployeeStatus, skip: Int, take: Int): [Employee!]!
+  myEmployee: Employee
   attendance(employeeId: ID, projectId: ID, from: String, to: String, skip: Int, take: Int): [Attendance!]!
   timesheets(employeeId: ID, status: TimesheetStatus, skip: Int, take: Int): [Timesheet!]!
   subcontracts(status: SubcontractStatus, skip: Int, take: Int): [SubcontractAgreement!]!
