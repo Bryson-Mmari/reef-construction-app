@@ -135,6 +135,9 @@ model Company {
   costCenters   CostCenter[]
   approvalWorkflows ApprovalWorkflow[]
   approvalRequests  ApprovalRequest[]
+  docVersions       DocVersion[]
+  docApprovals      DocApproval[]
+  docSignatures     DocSignature[]
   currencies        Currency[]
   exchangeRates     ExchangeRate[]
   fiscalYears       FiscalYear[]
@@ -1866,6 +1869,64 @@ model CrmQuotationLine {
   @@map("crm_quotation_line")
 }
 
+// ---------- Document governance ----------
+
+model DocVersion {
+  id           String         @id @default(uuid())
+  companyId    String
+  documentId   String
+  version      Int
+  fileUrl      String
+  uploadedById String
+  status       DocumentStatus @default(DRAFT)
+  signedAt     DateTime?
+  signedById   String?
+  signedNote   String?
+  createdAt    DateTime       @default(now())
+
+  company    Company       @relation(fields: [companyId], references: [id])
+  document   Document      @relation(fields: [documentId], references: [id])
+  approvals  DocApproval[]
+  signatures DocSignature[]
+
+  @@unique([documentId, version])
+  @@index([companyId, documentId])
+  @@map("doc_version")
+}
+
+model DocApproval {
+  id         String   @id @default(uuid())
+  companyId  String
+  versionId  String
+  approverId String
+  decision   String // APPROVED or REJECTED
+  note       String?
+  decidedAt  DateTime @default(now())
+
+  company Company    @relation(fields: [companyId], references: [id])
+  version DocVersion @relation(fields: [versionId], references: [id])
+
+  @@index([versionId])
+  @@map("doc_approval")
+}
+
+model DocSignature {
+  id         String   @id @default(uuid())
+  companyId  String
+  versionId  String
+  signerId   String
+  method     String   @default("IN_APP")
+  hashSha256 String
+  evidence   Json?
+  signedAt   DateTime @default(now())
+
+  company Company    @relation(fields: [companyId], references: [id])
+  version DocVersion @relation(fields: [versionId], references: [id])
+
+  @@index([versionId])
+  @@map("doc_signature")
+}
+
 // ---------- Finance foundation ----------
 
 enum AccountingPeriodStatus {
@@ -2928,6 +2989,7 @@ model Document {
   createdAt  DateTime         @default(now())
 
   project Project @relation(fields: [projectId], references: [id])
+  versions DocVersion[]
 
   @@index([companyId])
   @@index([projectId, category])

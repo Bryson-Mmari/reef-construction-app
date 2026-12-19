@@ -1169,6 +1169,15 @@ export type Document = {
   version: Scalars['Int']['output'];
 };
 
+export type DocumentApproval = {
+  __typename?: 'DocumentApproval';
+  approver?: Maybe<User>;
+  decidedAt: Scalars['String']['output'];
+  decision: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  note?: Maybe<Scalars['String']['output']>;
+};
+
 export enum DocumentCategory {
   Blueprint = 'BLUEPRINT',
   Budget = 'BUDGET',
@@ -1186,6 +1195,15 @@ export type DocumentInput = {
   title: Scalars['String']['input'];
 };
 
+export type DocumentSignature = {
+  __typename?: 'DocumentSignature';
+  hashSha256: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  method: Scalars['String']['output'];
+  signedAt: Scalars['String']['output'];
+  signer?: Maybe<User>;
+};
+
 export enum DocumentStatus {
   Draft = 'DRAFT',
   Rejected = 'REJECTED',
@@ -1195,10 +1213,12 @@ export enum DocumentStatus {
 
 export type DocumentVersion = {
   __typename?: 'DocumentVersion';
+  approvals: Array<DocumentApproval>;
   createdAt: Scalars['String']['output'];
   fileUrl: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   isCurrent: Scalars['Boolean']['output'];
+  signatures: Array<DocumentSignature>;
   signedAt?: Maybe<Scalars['String']['output']>;
   status: DocumentStatus;
   uploadedByName: Scalars['String']['output'];
@@ -1909,6 +1929,7 @@ export type Mutation = {
   approveBoq: Boq;
   approveCertificate: ContractCertificate;
   approveContractVariation: ContractVariation;
+  approveDocumentVersion: DocumentVersion;
   approvePayrollRun: PayrollRun;
   approveQuotation: CrmQuotation;
   approveRiskAssessment: HseRiskAssessment;
@@ -2046,6 +2067,7 @@ export type Mutation = {
   setPeriodStatus: AccountingPeriod;
   setRolePermissions: IamRole;
   setUserActive: Scalars['Boolean']['output'];
+  signDocumentVersion: DocumentVersion;
   submitCertificate: ContractCertificate;
   submitForApproval: ApprovalRequest;
   submitPurchaseOrder: PurchaseOrder;
@@ -2086,6 +2108,7 @@ export type Mutation = {
   updateTaskStatus: Task;
   updateWbsNode: ProjectWbsNode;
   uploadDocument: Document;
+  uploadDocumentVersion: Document;
   upsertTaxProfile: TaxProfile;
   verifyEmail: Scalars['Boolean']['output'];
 };
@@ -2200,6 +2223,13 @@ export type MutationApproveCertificateArgs = {
 export type MutationApproveContractVariationArgs = {
   approve: Scalars['Boolean']['input'];
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationApproveDocumentVersionArgs = {
+  approve: Scalars['Boolean']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
+  versionId: Scalars['ID']['input'];
 };
 
 
@@ -2900,6 +2930,12 @@ export type MutationSetUserActiveArgs = {
 };
 
 
+export type MutationSignDocumentVersionArgs = {
+  note?: InputMaybe<Scalars['String']['input']>;
+  versionId: Scalars['ID']['input'];
+};
+
+
 export type MutationSubmitCertificateArgs = {
   id: Scalars['ID']['input'];
 };
@@ -3119,6 +3155,12 @@ export type MutationUpdateWbsNodeArgs = {
 
 export type MutationUploadDocumentArgs = {
   input: DocumentInput;
+};
+
+
+export type MutationUploadDocumentVersionArgs = {
+  documentId: Scalars['ID']['input'];
+  fileUrl: Scalars['String']['input'];
 };
 
 
@@ -5432,8 +5474,10 @@ export type ResolversTypes = ResolversObject<{
   DeviceInput: DeviceInput;
   DeviceSession: ResolverTypeWrapper<DeviceSession>;
   Document: ResolverTypeWrapper<Document>;
+  DocumentApproval: ResolverTypeWrapper<DocumentApproval>;
   DocumentCategory: DocumentCategory;
   DocumentInput: DocumentInput;
+  DocumentSignature: ResolverTypeWrapper<DocumentSignature>;
   DocumentStatus: DocumentStatus;
   DocumentVersion: ResolverTypeWrapper<DocumentVersion>;
   Employee: ResolverTypeWrapper<Employee>;
@@ -5757,7 +5801,9 @@ export type ResolversParentTypes = ResolversObject<{
   DeviceInput: DeviceInput;
   DeviceSession: DeviceSession;
   Document: Document;
+  DocumentApproval: DocumentApproval;
   DocumentInput: DocumentInput;
+  DocumentSignature: DocumentSignature;
   DocumentVersion: DocumentVersion;
   Employee: Employee;
   EmployeeInput: EmployeeInput;
@@ -6564,11 +6610,29 @@ export type DocumentResolvers<ContextType = Context, ParentType extends Resolver
   version?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 }>;
 
+export type DocumentApprovalResolvers<ContextType = Context, ParentType extends ResolversParentTypes['DocumentApproval'] = ResolversParentTypes['DocumentApproval']> = ResolversObject<{
+  approver?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  decidedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  decision?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+}>;
+
+export type DocumentSignatureResolvers<ContextType = Context, ParentType extends ResolversParentTypes['DocumentSignature'] = ResolversParentTypes['DocumentSignature']> = ResolversObject<{
+  hashSha256?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  method?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  signedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  signer?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+}>;
+
 export type DocumentVersionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['DocumentVersion'] = ResolversParentTypes['DocumentVersion']> = ResolversObject<{
+  approvals?: Resolver<Array<ResolversTypes['DocumentApproval']>, ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   fileUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   isCurrent?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  signatures?: Resolver<Array<ResolversTypes['DocumentSignature']>, ParentType, ContextType>;
   signedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['DocumentStatus'], ParentType, ContextType>;
   uploadedByName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -6883,6 +6947,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   approveBoq?: Resolver<ResolversTypes['Boq'], ParentType, ContextType, RequireFields<MutationApproveBoqArgs, 'id'>>;
   approveCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationApproveCertificateArgs, 'id'>>;
   approveContractVariation?: Resolver<ResolversTypes['ContractVariation'], ParentType, ContextType, RequireFields<MutationApproveContractVariationArgs, 'approve' | 'id'>>;
+  approveDocumentVersion?: Resolver<ResolversTypes['DocumentVersion'], ParentType, ContextType, RequireFields<MutationApproveDocumentVersionArgs, 'approve' | 'versionId'>>;
   approvePayrollRun?: Resolver<ResolversTypes['PayrollRun'], ParentType, ContextType, RequireFields<MutationApprovePayrollRunArgs, 'id'>>;
   approveQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationApproveQuotationArgs, 'id'>>;
   approveRiskAssessment?: Resolver<ResolversTypes['HseRiskAssessment'], ParentType, ContextType, RequireFields<MutationApproveRiskAssessmentArgs, 'id'>>;
@@ -7020,6 +7085,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   setPeriodStatus?: Resolver<ResolversTypes['AccountingPeriod'], ParentType, ContextType, RequireFields<MutationSetPeriodStatusArgs, 'id' | 'status'>>;
   setRolePermissions?: Resolver<ResolversTypes['IamRole'], ParentType, ContextType, RequireFields<MutationSetRolePermissionsArgs, 'input'>>;
   setUserActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationSetUserActiveArgs, 'active' | 'userId'>>;
+  signDocumentVersion?: Resolver<ResolversTypes['DocumentVersion'], ParentType, ContextType, RequireFields<MutationSignDocumentVersionArgs, 'versionId'>>;
   submitCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationSubmitCertificateArgs, 'id'>>;
   submitForApproval?: Resolver<ResolversTypes['ApprovalRequest'], ParentType, ContextType, RequireFields<MutationSubmitForApprovalArgs, 'input'>>;
   submitPurchaseOrder?: Resolver<ResolversTypes['PurchaseOrder'], ParentType, ContextType, RequireFields<MutationSubmitPurchaseOrderArgs, 'id'>>;
@@ -7060,6 +7126,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   updateTaskStatus?: Resolver<ResolversTypes['Task'], ParentType, ContextType, RequireFields<MutationUpdateTaskStatusArgs, 'id' | 'status'>>;
   updateWbsNode?: Resolver<ResolversTypes['ProjectWbsNode'], ParentType, ContextType, RequireFields<MutationUpdateWbsNodeArgs, 'id' | 'input'>>;
   uploadDocument?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationUploadDocumentArgs, 'input'>>;
+  uploadDocumentVersion?: Resolver<ResolversTypes['Document'], ParentType, ContextType, RequireFields<MutationUploadDocumentVersionArgs, 'documentId' | 'fileUrl'>>;
   upsertTaxProfile?: Resolver<ResolversTypes['TaxProfile'], ParentType, ContextType, RequireFields<MutationUpsertTaxProfileArgs, 'input'>>;
   verifyEmail?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationVerifyEmailArgs, 'code'>>;
 }>;
@@ -7903,6 +7970,8 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   Department?: DepartmentResolvers<ContextType>;
   DeviceSession?: DeviceSessionResolvers<ContextType>;
   Document?: DocumentResolvers<ContextType>;
+  DocumentApproval?: DocumentApprovalResolvers<ContextType>;
+  DocumentSignature?: DocumentSignatureResolvers<ContextType>;
   DocumentVersion?: DocumentVersionResolvers<ContextType>;
   Employee?: EmployeeResolvers<ContextType>;
   Equipment?: EquipmentResolvers<ContextType>;

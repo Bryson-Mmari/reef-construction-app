@@ -265,6 +265,24 @@ export const typeDefs = `#graphql
     uploadedByName: String!
     signedAt: String
     createdAt: String!
+    approvals: [DocumentApproval!]!
+    signatures: [DocumentSignature!]!
+  }
+
+  type DocumentApproval {
+    id: ID!
+    decision: String!
+    note: String
+    decidedAt: String!
+    approver: User
+  }
+
+  type DocumentSignature {
+    id: ID!
+    method: String!
+    hashSha256: String!
+    signedAt: String!
+    signer: User
   }
 
   type Stage {
@@ -631,6 +649,9 @@ export const typeDefs = `#graphql
     changeBudgetLine(id: ID!, newAmount: String!, reason: String!): BudgetLine!
     addExpense(input: ExpenseInput!): Expense!
     uploadDocument(input: DocumentInput!): Document!
+    uploadDocumentVersion(documentId: ID!, fileUrl: String!): Document!
+    approveDocumentVersion(versionId: ID!, approve: Boolean!, note: String): DocumentVersion!
+    signDocumentVersion(versionId: ID!, note: String): DocumentVersion!
     changeDocumentStatus(id: ID!, status: DocumentStatus!, note: String): Document!
     saveReportAsDocument(projectId: ID!, from: String, to: String): Document!
     createStage(input: StageInput!): Stage!
