@@ -460,6 +460,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add line'**
   String get addLine;
+
+  /// No description provided for @reportIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'Report incident'**
+  String get reportIncident;
+
+  /// No description provided for @incidentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened'**
+  String get incidentDescription;
+
+  /// No description provided for @incidentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get incidentType;
+
+  /// No description provided for @severityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get severityLabel;
+
+  /// No description provided for @occurredAt.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get occurredAt;
 }
 
 class _AppLocalizationsDelegate

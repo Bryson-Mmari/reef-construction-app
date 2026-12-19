@@ -194,4 +194,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addLine => 'Add line';
+
+  @override
+  String get reportIncident => 'Report incident';
+
+  @override
+  String get incidentDescription => 'What happened';
+
+  @override
+  String get incidentType => 'Type';
+
+  @override
+  String get severityLabel => 'Severity';
+
+  @override
+  String get occurredAt => 'When';
 }

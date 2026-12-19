@@ -60,5 +60,10 @@
   "workDescription": "Kazi iliyofanyika",
   "peopleLabel": "Watu",
   "plantHoursLabel": "Saa za mitambo",
-  "addLine": "Ongeza mstari"
+  "addLine": "Ongeza mstari",
+  "reportIncident": "Ripoti ajali",
+  "incidentDescription": "Nini kilitokea",
+  "incidentType": "Aina",
+  "severityLabel": "Ukali",
+  "occurredAt": "Lini"
 }

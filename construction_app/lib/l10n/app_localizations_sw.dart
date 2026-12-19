@@ -194,4 +194,19 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get addLine => 'Ongeza mstari';
+
+  @override
+  String get reportIncident => 'Ripoti ajali';
+
+  @override
+  String get incidentDescription => 'Nini kilitokea';
+
+  @override
+  String get incidentType => 'Aina';
+
+  @override
+  String get severityLabel => 'Ukali';
+
+  @override
+  String get occurredAt => 'Lini';
 }

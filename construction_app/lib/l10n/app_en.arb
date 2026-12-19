@@ -60,5 +60,10 @@
   "workDescription": "Work done",
   "peopleLabel": "People",
   "plantHoursLabel": "Plant hours",
-  "addLine": "Add line"
+  "addLine": "Add line",
+  "reportIncident": "Report incident",
+  "incidentDescription": "What happened",
+  "incidentType": "Type",
+  "severityLabel": "Severity",
+  "occurredAt": "When"
 }

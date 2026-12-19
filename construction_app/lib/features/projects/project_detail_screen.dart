@@ -40,7 +40,17 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     final canWrite = const ['OWNER', 'ENGINEER', 'SUPERVISOR'].contains(role);
 
     return Scaffold(
-      appBar: AppBar(title: Text(project.value?.name ?? l10n.projectLabel)),
+      appBar: AppBar(
+        title: Text(project.value?.name ?? l10n.projectLabel),
+        actions: [
+          if (canWrite)
+            IconButton(
+              tooltip: l10n.reportIncident,
+              onPressed: () => context.push('/incident/${widget.id}'),
+              icon: const Icon(Icons.report_problem_outlined),
+            ),
+        ],
+      ),
       floatingActionButton: canWrite
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/daily-report/${widget.id}'),
