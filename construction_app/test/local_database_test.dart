@@ -1,4 +1,5 @@
 import 'package:construction_app/core/db/app_database.dart';
+import 'package:construction_app/core/sync/outbox_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -69,5 +70,27 @@ void main() {
 
     final projects = await db.watchProjects().first;
     expect(projects.map((p) => p.name), ['A2']);
+  });
+
+
+  test('outbox keeps a write until it is sent', () async {
+    final db = AppDatabase.memory();
+    addTearDown(db.close);
+    final outbox = OutboxService(db);
+
+    final id = await outbox.enqueue(
+      operation: 'SUBMIT_REPORT',
+      variables: {'taskId': 't1'},
+    );
+    expect(await outbox.pending(), hasLength(1));
+
+    final entry = (await outbox.pending()).single;
+    await outbox.attemptFailed(entry, 'offline', retry: true);
+    final again = (await outbox.pending()).single;
+    expect(again.attempts, 1);
+    expect(again.lastError, 'offline');
+
+    await outbox.done(id);
+    expect(await outbox.pending(), isEmpty);
   });
 }

@@ -169,7 +169,7 @@ class AppDatabase extends _$AppDatabase {
             (t) => CachedTasksCompanion.insert(
               id: t['id'] as String,
               stageId: const Value(null),
-              projectId: const Value(null),
+              projectId: Value(t['projectId'] as String?),
               title: t['title'] as String,
               status: Value(t['status'] as String?),
               priority: Value(t['priority']?.toString()),

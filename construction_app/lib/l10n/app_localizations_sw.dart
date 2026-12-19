@@ -149,4 +149,31 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get phaseLabel => 'Awamu';
+
+  @override
+  String get progressReport => 'Ripoti ya maendeleo';
+
+  @override
+  String get notes => 'Maelezo';
+
+  @override
+  String get takePhoto => 'Pata picha';
+
+  @override
+  String get sendNow => 'Tuma sasa';
+
+  @override
+  String get saveForLater => 'Hifadhi baadaye';
+
+  @override
+  String get savedOffline => 'Imehifadhiwa. Itatumwa ukiwa mtandaoni.';
+
+  @override
+  String get waitingToSend => 'Inasubiri kutumwa';
+
+  @override
+  String get syncNow => 'Tuma sasa';
+
+  @override
+  String get locationUnavailable => 'Mahali pamezimwa; ripoti itawekwa alama.';
 }

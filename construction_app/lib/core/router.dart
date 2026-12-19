@@ -8,6 +8,7 @@ import '../features/auth/splash_screen.dart';
 import '../features/auth/unlock_screen.dart';
 import '../features/home/home_shell.dart';
 import '../features/projects/project_detail_screen.dart';
+import '../features/reports/report_form_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Listenable that the router watches when the session changes.
@@ -47,6 +48,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/project/:id',
         builder: (_, state) =>
             ProjectDetailScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/report/:taskId',
+        builder: (_, state) => ReportFormScreen(
+          taskId: state.pathParameters['taskId']!,
+          projectId: state.uri.queryParameters['projectId'] ?? '',
+          taskTitle: state.uri.queryParameters['title'] ?? '',
+        ),
       ),
     ],
   );

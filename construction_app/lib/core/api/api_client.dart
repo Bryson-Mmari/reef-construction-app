@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:http/http.dart' as http;
 import 'package:graphql/client.dart';
 import 'package:gql_http_link/gql_http_link.dart' as http_link;
 import '../device.dart';
@@ -48,6 +51,11 @@ query { me { $_userFields } }''';
 
 const logoutMutation = '''
 mutation(\$refreshToken: String) { logout(refreshToken: \$refreshToken) }''';
+
+const submitReportMutation = '''
+mutation(\$input: ReportInput!) {
+  submitReport(input: \$input) { id status }
+}''';
 
 class ApiClient {
   ApiClient({required this.url, required this.store});
@@ -169,6 +177,46 @@ class ApiClient {
     final data = await query(meQuery);
     final me = data['me'];
     return me == null ? null : AppUser.fromJson(me as Map<String, dynamic>);
+  }
+
+  String get _baseUrl => url.endsWith('/graphql')
+      ? url.substring(0, url.length - '/graphql'.length)
+      : url;
+
+  // The REST upload used for photos and documents.
+  Future<String> uploadFile(
+    File file, {
+    required String kind,
+    required String projectId,
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$_baseUrl/files/upload?kind=$kind'),
+    );
+    final token = accessToken;
+    if (token != null) request.headers['authorization'] = 'Bearer $token';
+    request.fields['kind'] = kind;
+    request.fields['projectId'] = projectId;
+    request.files.add(await http.MultipartFile.fromPath('file', file.path));
+
+    final response = await http.Response.fromStream(await request.send());
+    if (response.statusCode == 401 && await tryRefresh()) {
+      return uploadFile(file, kind: kind, projectId: projectId);
+    }
+    if (response.statusCode >= 400) {
+      var message = 'Upload failed';
+      try {
+        message = (jsonDecode(response.body) as Map)['error'] as String? ?? message;
+      } catch (_) {
+        // keep the generic message
+      }
+      throw ApiException(message);
+    }
+    return (jsonDecode(response.body) as Map<String, dynamic>)['fileUrl'] as String;
+  }
+
+  Future<void> submitReport(Map<String, dynamic> input) async {
+    await query(submitReportMutation, {'input': input});
   }
 
   Future<void> logout() async {

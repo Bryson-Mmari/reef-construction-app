@@ -148,4 +148,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phaseLabel => 'Phase';
+
+  @override
+  String get progressReport => 'Progress report';
+
+  @override
+  String get notes => 'Notes';
+
+  @override
+  String get takePhoto => 'Take a photo';
+
+  @override
+  String get sendNow => 'Send now';
+
+  @override
+  String get saveForLater => 'Save for later';
+
+  @override
+  String get savedOffline => 'Saved. It will be sent when online.';
+
+  @override
+  String get waitingToSend => 'Waiting to send';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get locationUnavailable =>
+      'Location is off; the report will be flagged.';
 }

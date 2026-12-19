@@ -45,5 +45,14 @@
   "stagesLabel": "Hatua",
   "progressLabel": "Maendeleo",
   "taskLabel": "Kazi",
-  "phaseLabel": "Awamu"
+  "phaseLabel": "Awamu",
+  "progressReport": "Ripoti ya maendeleo",
+  "notes": "Maelezo",
+  "takePhoto": "Pata picha",
+  "sendNow": "Tuma sasa",
+  "saveForLater": "Hifadhi baadaye",
+  "savedOffline": "Imehifadhiwa. Itatumwa ukiwa mtandaoni.",
+  "waitingToSend": "Inasubiri kutumwa",
+  "syncNow": "Tuma sasa",
+  "locationUnavailable": "Mahali pamezimwa; ripoti itawekwa alama."
 }

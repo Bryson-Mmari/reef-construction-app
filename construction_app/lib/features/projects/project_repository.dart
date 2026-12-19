@@ -30,7 +30,7 @@ query(\$id: ID!) {
 const _myTasksQuery = '''
 query {
   myTasks {
-    id title status priority dueDate progressPercent
+    id title status priority dueDate progressPercent projectId
   }
 }''';
 

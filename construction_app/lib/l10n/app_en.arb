@@ -45,5 +45,14 @@
   "stagesLabel": "Stages",
   "progressLabel": "Progress",
   "taskLabel": "Task",
-  "phaseLabel": "Phase"
+  "phaseLabel": "Phase",
+  "progressReport": "Progress report",
+  "notes": "Notes",
+  "takePhoto": "Take a photo",
+  "sendNow": "Send now",
+  "saveForLater": "Save for later",
+  "savedOffline": "Saved. It will be sent when online.",
+  "waitingToSend": "Waiting to send",
+  "syncNow": "Sync now",
+  "locationUnavailable": "Location is off; the report will be flagged."
 }
