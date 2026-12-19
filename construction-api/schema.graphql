@@ -228,6 +228,10 @@ type Query {
   payrollRuns(skip: Int, take: Int): [PayrollRun!]!
   payrollRun(id: ID!): PayrollRun
   payrollCsv(payrollRunId: ID!): String!
+  qualityChecklists(skip: Int, take: Int): [QmsChecklist!]!
+  qualityInspections(projectId: ID, status: InspectionStatus, skip: Int, take: Int): [QmsInspection!]!
+  qualityNcrs(projectId: ID, status: NcrStatus, skip: Int, take: Int): [QmsNcr!]!
+  correctiveActions(sourceType: String, sourceId: ID, status: ActionStatus, skip: Int, take: Int): [CorrectiveAction!]!
 }
 
 type User {
@@ -878,6 +882,13 @@ type Mutation {
   updatePayslip(id: ID!, input: PayslipUpdateInput!): Payslip!
   approvePayrollRun(id: ID!): PayrollRun!
   postPayrollRun(id: ID!): PayrollRun!
+  createQualityChecklist(input: QualityChecklistInput!): QmsChecklist!
+  requestInspection(input: InspectionRequestInput!): QmsInspection!
+  performInspection(input: PerformInspectionInput!): QmsInspection!
+  raiseNcr(input: NcrInput!): QmsNcr!
+  closeNcr(input: CloseNcrInput!): QmsNcr!
+  addCorrectiveAction(input: CorrectiveActionInput!): CorrectiveAction!
+  completeCorrectiveAction(input: CompleteActionInput!): CorrectiveAction!
 }
 
 type LegalEntity {
@@ -3127,5 +3138,142 @@ input GeneratePayrollInput {
 input PayslipUpdateInput {
   allowancesAmount: String
   deductionsAmount: String
+  note: String
+}
+
+enum NcrSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum NcrStatus {
+  OPEN
+  CLOSED
+}
+
+enum InspectionStatus {
+  REQUESTED
+  PASSED
+  FAILED
+}
+
+enum ActionStatus {
+  OPEN
+  DONE
+}
+
+type QmsChecklistItem {
+  id: ID!
+  question: String!
+  weight: Int!
+  requiresPhoto: Boolean!
+}
+
+type QmsChecklist {
+  id: ID!
+  title: String!
+  version: Int!
+  isActive: Boolean!
+  createdAt: String!
+  items: [QmsChecklistItem!]!
+}
+
+type QmsInspection {
+  id: ID!
+  number: String!
+  status: InspectionStatus!
+  scheduledAt: String
+  performedAt: String
+  score: String
+  answers: String
+  notes: String
+  createdAt: String!
+  project: Project!
+  checklist: QmsChecklist!
+}
+
+type QmsNcr {
+  id: ID!
+  number: String!
+  title: String!
+  description: String!
+  severity: NcrSeverity!
+  status: NcrStatus!
+  dueAt: String
+  closedAt: String
+  closeNote: String
+  createdAt: String!
+  project: Project!
+  actions: [CorrectiveAction!]!
+}
+
+type CorrectiveAction {
+  id: ID!
+  sourceType: String!
+  sourceId: ID!
+  description: String!
+  dueAt: String
+  status: ActionStatus!
+  completedAt: String
+  completionNote: String
+  createdAt: String!
+}
+
+input ChecklistItemInput {
+  question: String!
+  weight: Int
+  requiresPhoto: Boolean
+}
+
+input QualityChecklistInput {
+  title: String!
+  items: [ChecklistItemInput!]!
+}
+
+input InspectionRequestInput {
+  projectId: ID!
+  checklistId: ID!
+  scheduledAt: String
+}
+
+input InspectionAnswerInput {
+  itemId: ID!
+  passed: Boolean!
+  note: String
+}
+
+input PerformInspectionInput {
+  id: ID!
+  notes: String
+  answers: [InspectionAnswerInput!]!
+}
+
+input NcrInput {
+  projectId: ID!
+  inspectionId: ID
+  title: String!
+  description: String!
+  severity: NcrSeverity
+  assignedToId: ID
+  dueAt: String
+}
+
+input CloseNcrInput {
+  id: ID!
+  note: String!
+}
+
+input CorrectiveActionInput {
+  sourceType: String!
+  sourceId: ID!
+  description: String!
+  ownerId: ID
+  dueAt: String
+}
+
+input CompleteActionInput {
+  id: ID!
   note: String
 }

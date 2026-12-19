@@ -196,6 +196,11 @@ model Company {
   siteDailyReportLines          SiteDailyReportLine[]
   payrollRuns                   PayrollRun[]
   payslips                      Payslip[]
+  qmsChecklists                 QmsChecklist[]
+  qmsChecklistItems             QmsChecklistItem[]
+  qmsInspections                QmsInspection[]
+  qmsNcrs                       QmsNcr[]
+  correctiveActions             CorrectiveAction[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -585,6 +590,136 @@ model PurchaseOrderLine {
 
   @@index([purchaseOrderId])
   @@map("proc_po_line")
+}
+
+// ---------- Quality and corrective actions ----------
+
+enum NcrSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum NcrStatus {
+  OPEN
+  CLOSED
+}
+
+enum InspectionStatus {
+  REQUESTED
+  PASSED
+  FAILED
+}
+
+enum ActionStatus {
+  OPEN
+  DONE
+}
+
+model QmsChecklist {
+  id        String   @id @default(uuid())
+  companyId String
+  title     String
+  version   Int      @default(1)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  company     Company              @relation(fields: [companyId], references: [id])
+  items       QmsChecklistItem[]
+  inspections QmsInspection[]
+
+  @@index([companyId])
+  @@map("qms_checklist")
+}
+
+model QmsChecklistItem {
+  id          String  @id @default(uuid())
+  companyId   String
+  checklistId String
+  question    String
+  weight      Int     @default(1)
+  requiresPhoto Boolean @default(false)
+
+  company   Company      @relation(fields: [companyId], references: [id])
+  checklist QmsChecklist @relation(fields: [checklistId], references: [id])
+
+  @@index([checklistId])
+  @@map("qms_checklist_item")
+}
+
+model QmsInspection {
+  id            String           @id @default(uuid())
+  companyId     String
+  projectId     String
+  checklistId   String
+  number        String
+  requestedById String
+  performedById String?
+  status        InspectionStatus @default(REQUESTED)
+  scheduledAt   DateTime?
+  performedAt   DateTime?
+  answers       Json?
+  score         Decimal?         @db.Decimal(5, 2)
+  notes         String?
+  createdAt     DateTime         @default(now())
+
+  company   Company      @relation(fields: [companyId], references: [id])
+  project   Project      @relation(fields: [projectId], references: [id])
+  checklist QmsChecklist @relation(fields: [checklistId], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, projectId, status])
+  @@map("qms_inspection")
+}
+
+model QmsNcr {
+  id            String      @id @default(uuid())
+  companyId     String
+  projectId     String
+  inspectionId  String?
+  number        String
+  title         String
+  description   String
+  severity      NcrSeverity @default(MEDIUM)
+  status        NcrStatus   @default(OPEN)
+  raisedById    String
+  assignedToId  String?
+  dueAt         DateTime?
+  closedAt      DateTime?
+  closeNote     String?
+  createdAt     DateTime    @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
+  actions CorrectiveAction[]
+
+  @@unique([companyId, number])
+  @@index([companyId, projectId, status])
+  @@map("qms_ncr")
+}
+
+// Shared by NCRs, incidents and failed inspections.
+model CorrectiveAction {
+  id             String       @id @default(uuid())
+  companyId      String
+  sourceType     String // NCR, INSPECTION, INCIDENT
+  sourceId       String
+  description    String
+  ownerId        String?
+  dueAt          DateTime?
+  status         ActionStatus @default(OPEN)
+  completedAt    DateTime?
+  completionNote String?
+  createdAt      DateTime     @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  ncr     QmsNcr? @relation(fields: [ncrId], references: [id])
+  ncrId   String?
+
+  @@index([companyId, sourceType, sourceId])
+  @@index([companyId, status])
+  @@map("act_corrective_action")
 }
 
 // ---------- Payroll ----------
@@ -2616,6 +2751,8 @@ model Project {
   equipmentAllocations  EquipmentAllocation[]
   equipmentUsageLogs    EquipmentUsageLog[]
   dailyReports          SiteDailyReport[]
+  inspections           QmsInspection[]
+  ncrs                  QmsNcr[]
   warehouses       Warehouse[]
   stockMovements   StockMovement[]
   requisitions     PurchaseRequisition[]
