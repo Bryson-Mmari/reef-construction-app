@@ -85,5 +85,7 @@
   "reasonLabel": "Sababu",
   "availableStock": "Bidhaa iliyopo",
   "toWarehouse": "Ghala la kwenda",
-  "stockSaved": "Imehifadhiwa. Bidhaa itabadilika baada ya seva kuthibitisha."
+  "stockSaved": "Imehifadhiwa. Bidhaa itabadilika baada ya seva kuthibitisha.",
+  "markAllRead": "Weka zote kama zimesomwa",
+  "noAlerts": "Hakuna taarifa bado"
 }

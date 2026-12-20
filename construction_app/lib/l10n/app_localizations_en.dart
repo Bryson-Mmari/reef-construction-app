@@ -270,4 +270,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stockSaved =>
       'Saved. Stock changes only after the server confirms.';
+
+  @override
+  String get markAllRead => 'Mark all read';
+
+  @override
+  String get noAlerts => 'No alerts yet';
 }

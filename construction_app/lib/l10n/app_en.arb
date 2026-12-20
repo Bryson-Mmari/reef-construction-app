@@ -85,5 +85,7 @@
   "reasonLabel": "Reason",
   "availableStock": "Available stock",
   "toWarehouse": "To warehouse",
-  "stockSaved": "Saved. Stock changes only after the server confirms."
+  "stockSaved": "Saved. Stock changes only after the server confirms.",
+  "markAllRead": "Mark all read",
+  "noAlerts": "No alerts yet"
 }

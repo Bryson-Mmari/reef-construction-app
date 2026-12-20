@@ -271,4 +271,10 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get stockSaved =>
       'Imehifadhiwa. Bidhaa itabadilika baada ya seva kuthibitisha.';
+
+  @override
+  String get markAllRead => 'Weka zote kama zimesomwa';
+
+  @override
+  String get noAlerts => 'Hakuna taarifa bado';
 }

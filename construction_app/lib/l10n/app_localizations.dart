@@ -610,6 +610,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved. Stock changes only after the server confirms.'**
   String get stockSaved;
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get markAllRead;
+
+  /// No description provided for @noAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts yet'**
+  String get noAlerts;
 }
 
 class _AppLocalizationsDelegate
