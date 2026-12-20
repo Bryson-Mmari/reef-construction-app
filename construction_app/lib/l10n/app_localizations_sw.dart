@@ -295,4 +295,16 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get noPending => 'Hakuna kinachosubiri kutumwa';
+
+  @override
+  String get reviewReports => 'Kagua ripoti';
+
+  @override
+  String get approveLabel => 'Kubali';
+
+  @override
+  String get rejectLabel => 'Kataa';
+
+  @override
+  String get reviewNote => 'Maelezo';
 }

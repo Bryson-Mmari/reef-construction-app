@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:http/http.dart' as http;
@@ -245,6 +246,18 @@ class ApiClient {
       throw ApiException(message);
     }
     return (jsonDecode(response.body) as Map<String, dynamic>)['fileUrl'] as String;
+  }
+
+  // Protected files come through the API with the session token.
+  Future<Uint8List> downloadFile(String key) async {
+    final token = accessToken;
+    final response = await http.get(
+      Uri.parse('$_baseUrl/files/download?key=${Uri.encodeQueryComponent(key)}'),
+      headers: token == null ? {} : {'authorization': 'Bearer $token'},
+    );
+    if (response.statusCode == 401 && await tryRefresh()) return downloadFile(key);
+    if (response.statusCode >= 400) throw const ApiException('Could not open the file');
+    return response.bodyBytes;
   }
 
   Future<void> submitReport(Map<String, dynamic> input) async {

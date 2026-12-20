@@ -30,6 +30,13 @@ class ProfileScreen extends ConsumerWidget {
               subtitle: Text('${l10n.role}: ${user.role}'),
             ),
           ),
+        if (const ['OWNER', 'ENGINEER', 'SUPERVISOR']
+            .contains(user?.role))
+          ListTile(
+            leading: const Icon(Icons.rate_review_outlined),
+            title: Text(l10n.reviewReports),
+            onTap: () => context.push('/review'),
+          ),
         ListTile(
           leading: const Icon(Icons.access_time),
           title: Text(l10n.attendance),

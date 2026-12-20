@@ -295,4 +295,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noPending => 'Nothing waiting to send';
+
+  @override
+  String get reviewReports => 'Review reports';
+
+  @override
+  String get approveLabel => 'Approve';
+
+  @override
+  String get rejectLabel => 'Reject';
+
+  @override
+  String get reviewNote => 'Note';
 }

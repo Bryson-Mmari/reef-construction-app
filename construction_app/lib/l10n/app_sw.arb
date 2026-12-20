@@ -93,5 +93,9 @@
   "pendingUploads": "Zinazosubiri na zilizoshindikana",
   "retryLabel": "Jaribu tena",
   "discardLabel": "Tupa",
-  "noPending": "Hakuna kinachosubiri kutumwa"
+  "noPending": "Hakuna kinachosubiri kutumwa",
+  "reviewReports": "Kagua ripoti",
+  "approveLabel": "Kubali",
+  "rejectLabel": "Kataa",
+  "reviewNote": "Maelezo"
 }

@@ -17,6 +17,8 @@ import '../features/inspections/inspection_perform_screen.dart';
 import '../features/stores/stores_screen.dart';
 import '../features/notifications/notification_settings_screen.dart';
 import '../features/sync/pending_screen.dart';
+import '../features/review/review_queue_screen.dart';
+import '../features/review/report_review_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Listenable that the router watches when the session changes.
@@ -61,6 +63,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/inspections', builder: (_, _) => const InspectionsScreen()),
       GoRoute(path: '/stores', builder: (_, _) => const StoresScreen()),
       GoRoute(path: '/pending', builder: (_, _) => const PendingScreen()),
+      GoRoute(path: '/review', builder: (_, _) => const ReviewQueueScreen()),
+      GoRoute(
+        path: '/review/:id',
+        builder: (_, state) => ReportReviewScreen(id: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/notification-settings',
         builder: (_, _) => const NotificationSettingsScreen(),

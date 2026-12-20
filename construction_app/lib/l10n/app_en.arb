@@ -93,5 +93,9 @@
   "pendingUploads": "Pending and failed",
   "retryLabel": "Retry",
   "discardLabel": "Discard",
-  "noPending": "Nothing waiting to send"
+  "noPending": "Nothing waiting to send",
+  "reviewReports": "Review reports",
+  "approveLabel": "Approve",
+  "rejectLabel": "Reject",
+  "reviewNote": "Note"
 }

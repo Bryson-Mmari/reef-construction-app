@@ -658,6 +658,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing waiting to send'**
   String get noPending;
+
+  /// No description provided for @reviewReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Review reports'**
+  String get reviewReports;
+
+  /// No description provided for @approveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approveLabel;
+
+  /// No description provided for @rejectLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get rejectLabel;
+
+  /// No description provided for @reviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get reviewNote;
 }
 
 class _AppLocalizationsDelegate
