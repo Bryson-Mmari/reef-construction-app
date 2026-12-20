@@ -307,4 +307,19 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get reviewNote => 'Maelezo';
+
+  @override
+  String get documents => 'Nyaraka';
+
+  @override
+  String get signLabel => 'Sainisha';
+
+  @override
+  String get openLabel => 'Fungua';
+
+  @override
+  String get recordSignature => 'Rekodi sahihi';
+
+  @override
+  String get versionsLabel => 'Matoleo';
 }

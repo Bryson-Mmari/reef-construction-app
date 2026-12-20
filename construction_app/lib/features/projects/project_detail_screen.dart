@@ -98,6 +98,13 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                 Text(l10n.stagesLabel,
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(l10n.documents),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/documents/${widget.id}'),
+                ),
                 for (final s in stages.value ?? [])
                   Card(
                     child: ExpansionTile(

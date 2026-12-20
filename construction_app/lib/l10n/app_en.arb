@@ -97,5 +97,10 @@
   "reviewReports": "Review reports",
   "approveLabel": "Approve",
   "rejectLabel": "Reject",
-  "reviewNote": "Note"
+  "reviewNote": "Note",
+  "documents": "Documents",
+  "signLabel": "Sign",
+  "openLabel": "Open",
+  "recordSignature": "Record signature",
+  "versionsLabel": "Versions"
 }

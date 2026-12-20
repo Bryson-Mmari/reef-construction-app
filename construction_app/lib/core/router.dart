@@ -1,6 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/join_screen.dart';
 import '../features/auth/login_screen.dart';
@@ -19,6 +19,8 @@ import '../features/notifications/notification_settings_screen.dart';
 import '../features/sync/pending_screen.dart';
 import '../features/review/review_queue_screen.dart';
 import '../features/review/report_review_screen.dart';
+import '../features/documents/documents_screen.dart';
+import '../features/documents/document_detail_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Listenable that the router watches when the session changes.
@@ -64,6 +66,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/stores', builder: (_, _) => const StoresScreen()),
       GoRoute(path: '/pending', builder: (_, _) => const PendingScreen()),
       GoRoute(path: '/review', builder: (_, _) => const ReviewQueueScreen()),
+      GoRoute(
+        path: '/documents/:projectId',
+        builder: (_, state) =>
+            DocumentsScreen(projectId: state.pathParameters['projectId']!),
+      ),
+      GoRoute(
+        path: '/document',
+        builder: (_, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          if (extra == null) {
+            return Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: Text('Open a document from the list')),
+            );
+          }
+          return DocumentDetailScreen(
+            projectId: extra['projectId'] as String,
+            document: extra['document'] as Map<String, dynamic>,
+          );
+        },
+      ),
       GoRoute(
         path: '/review/:id',
         builder: (_, state) => ReportReviewScreen(id: state.pathParameters['id']!),

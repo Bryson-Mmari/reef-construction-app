@@ -307,4 +307,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewNote => 'Note';
+
+  @override
+  String get documents => 'Documents';
+
+  @override
+  String get signLabel => 'Sign';
+
+  @override
+  String get openLabel => 'Open';
+
+  @override
+  String get recordSignature => 'Record signature';
+
+  @override
+  String get versionsLabel => 'Versions';
 }

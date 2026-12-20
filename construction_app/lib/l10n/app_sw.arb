@@ -97,5 +97,10 @@
   "reviewReports": "Kagua ripoti",
   "approveLabel": "Kubali",
   "rejectLabel": "Kataa",
-  "reviewNote": "Maelezo"
+  "reviewNote": "Maelezo",
+  "documents": "Nyaraka",
+  "signLabel": "Sainisha",
+  "openLabel": "Fungua",
+  "recordSignature": "Rekodi sahihi",
+  "versionsLabel": "Matoleo"
 }

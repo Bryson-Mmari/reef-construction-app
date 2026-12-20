@@ -682,6 +682,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Note'**
   String get reviewNote;
+
+  /// No description provided for @documents.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get documents;
+
+  /// No description provided for @signLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign'**
+  String get signLabel;
+
+  /// No description provided for @openLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openLabel;
+
+  /// No description provided for @recordSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Record signature'**
+  String get recordSignature;
+
+  /// No description provided for @versionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Versions'**
+  String get versionsLabel;
 }
 
 class _AppLocalizationsDelegate
