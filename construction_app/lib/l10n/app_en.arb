@@ -88,5 +88,6 @@
   "stockSaved": "Saved. Stock changes only after the server confirms.",
   "markAllRead": "Mark all read",
   "noAlerts": "No alerts yet",
-  "notificationSettings": "Notification settings"
+  "notificationSettings": "Notification settings",
+  "notificationSettingsHint": "Push messages for each kind of update."
 }

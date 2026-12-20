@@ -88,5 +88,6 @@
   "stockSaved": "Imehifadhiwa. Bidhaa itabadilika baada ya seva kuthibitisha.",
   "markAllRead": "Weka zote kama zimesomwa",
   "noAlerts": "Hakuna taarifa bado",
-  "notificationSettings": "Mipangilio ya taarifa"
+  "notificationSettings": "Mipangilio ya taarifa",
+  "notificationSettingsHint": "Taarifa za kila aina ya tukio."
 }

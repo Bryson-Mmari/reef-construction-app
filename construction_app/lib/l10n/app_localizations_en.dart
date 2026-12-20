@@ -279,4 +279,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationSettings => 'Notification settings';
+
+  @override
+  String get notificationSettingsHint =>
+      'Push messages for each kind of update.';
 }

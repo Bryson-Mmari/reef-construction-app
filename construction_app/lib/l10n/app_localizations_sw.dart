@@ -280,4 +280,7 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get notificationSettings => 'Mipangilio ya taarifa';
+
+  @override
+  String get notificationSettingsHint => 'Taarifa za kila aina ya tukio.';
 }

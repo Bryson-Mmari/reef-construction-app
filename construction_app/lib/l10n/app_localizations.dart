@@ -628,6 +628,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notification settings'**
   String get notificationSettings;
+
+  /// No description provided for @notificationSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Push messages for each kind of update.'**
+  String get notificationSettingsHint;
 }
 
 class _AppLocalizationsDelegate
