@@ -276,4 +276,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAlerts => 'No alerts yet';
+
+  @override
+  String get notificationSettings => 'Notification settings';
 }

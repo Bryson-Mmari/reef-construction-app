@@ -277,4 +277,7 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get noAlerts => 'Hakuna taarifa bado';
+
+  @override
+  String get notificationSettings => 'Mipangilio ya taarifa';
 }

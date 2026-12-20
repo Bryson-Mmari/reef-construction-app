@@ -27,6 +27,16 @@ class NotificationRepository {
       api.query('mutation(\$id: ID!) { markNotificationRead(id: \$id) }', {'id': id});
 
   Future<void> markAll() => api.query('mutation { markAllNotificationsRead }');
+
+  Future<List<Map<String, dynamic>>> settings() async {
+    final data = await api.query('query { notificationSettings { type push } }');
+    return (data['notificationSettings'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> setSetting(String type, bool push) => api.query(
+        'mutation(\$type: NotificationType!, \$push: Boolean!) { setNotificationSetting(type: \$type, push: \$push) { type } }',
+        {'type': type, 'push': push},
+      );
 }
 
 final notificationRepositoryProvider = Provider(
@@ -39,3 +49,7 @@ final notificationsProvider = FutureProvider<Map<String, dynamic>>((ref) {
   final unreadOnly = ref.watch(unreadOnlyProvider);
   return ref.watch(notificationRepositoryProvider).list(unreadOnly: unreadOnly);
 });
+
+final notificationSettingsProvider = FutureProvider<List<Map<String, dynamic>>>(
+  (ref) => ref.watch(notificationRepositoryProvider).settings(),
+);

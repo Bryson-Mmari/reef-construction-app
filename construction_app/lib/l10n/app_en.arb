@@ -87,5 +87,6 @@
   "toWarehouse": "To warehouse",
   "stockSaved": "Saved. Stock changes only after the server confirms.",
   "markAllRead": "Mark all read",
-  "noAlerts": "No alerts yet"
+  "noAlerts": "No alerts yet",
+  "notificationSettings": "Notification settings"
 }
