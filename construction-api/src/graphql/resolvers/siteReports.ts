@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
+import { withTx } from '../../lib/tenant.js';
 import { parseInput, moneyString, dateString } from '../../lib/validate.js';
 import { toDecimal } from '../../lib/money.js';
 import { page } from '../../lib/pagination.js';
@@ -164,7 +165,7 @@ export const siteReportResolvers = {
       await loadProject(ctx, row.projectId);
       if (data.lines) await checkLines(ctx, row.projectId, data.lines);
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         if (data.lines) {
           await tx.siteDailyReportLine.deleteMany({ where: { reportId: row.id } });
           await tx.siteDailyReportLine.createMany({

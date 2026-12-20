@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput, moneyString, dateString } from '../../lib/validate.js';
+import { withTx } from '../../lib/tenant.js';
 import { toDecimal } from '../../lib/money.js';
 import { page } from '../../lib/pagination.js';
 
@@ -177,7 +178,7 @@ export const bankingResolvers = {
         }
       }
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         const statement = await tx.bankStatement.create({
           data: {
             companyId: user.companyId,

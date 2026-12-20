@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { loadProject } from '../../lib/projectAccess.js';
+import { withTx } from '../../lib/tenant.js';
 import { parseInput, moneyString, dateString } from '../../lib/validate.js';
 import { toDecimal } from '../../lib/money.js';
 import { page } from '../../lib/pagination.js';
@@ -149,7 +150,7 @@ export const equipmentResolvers = {
         throw new GraphQLError('The end date is before the start date');
       }
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         const allocation = await tx.equipmentAllocation.create({
           data: {
             companyId: user.companyId,
@@ -176,7 +177,7 @@ export const equipmentResolvers = {
       if (!allocation) throw new GraphQLError('Allocation not found');
       if (allocation.toDate) throw new GraphQLError('This allocation already ended');
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         const updated = await tx.equipmentAllocation.update({
           where: { id },
           data: { toDate: new Date() },
@@ -222,7 +223,7 @@ export const equipmentResolvers = {
       });
       if (!equipment) throw new GraphQLError('Equipment not found');
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         const row = await tx.equipmentMaintenance.create({
           data: {
             companyId: user.companyId,
@@ -250,7 +251,7 @@ export const equipmentResolvers = {
       if (!row) throw new GraphQLError('Maintenance not found');
       if (row.status !== 'SCHEDULED') throw new GraphQLError('This maintenance is already closed');
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         const updated = await tx.equipmentMaintenance.update({
           where: { id: row.id },
           data: {

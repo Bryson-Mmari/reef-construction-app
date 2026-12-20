@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Context } from '../../context.js';
 import { requireUser, forbid } from '../../abilities/guard.js';
 import { parseInput, moneyString, dateString } from '../../lib/validate.js';
+import { withTx } from '../../lib/tenant.js';
 import { ensureRoles } from '../../lib/iam.js';
 import { recordActivity } from '../../lib/activity.js';
 import { page } from '../../lib/pagination.js';
@@ -216,7 +217,7 @@ export const iamResolvers = {
         });
       }
 
-      return ctx.prisma.$transaction(async (tx) => {
+      return withTx(ctx, async (tx) => {
         await tx.iamPermission.deleteMany({ where: { roleId: role.id } });
         if (data.permissions.length > 0) {
           await tx.iamPermission.createMany({
