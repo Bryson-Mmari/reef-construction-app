@@ -102,5 +102,7 @@
   "signLabel": "Sign",
   "openLabel": "Open",
   "recordSignature": "Record signature",
-  "versionsLabel": "Versions"
+  "versionsLabel": "Versions",
+  "language": "Language",
+  "languageSystem": "Phone language"
 }

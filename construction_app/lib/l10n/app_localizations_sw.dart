@@ -322,4 +322,10 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get versionsLabel => 'Matoleo';
+
+  @override
+  String get language => 'Lugha';
+
+  @override
+  String get languageSystem => 'Lugha ya simu';
 }

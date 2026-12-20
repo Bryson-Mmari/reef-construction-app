@@ -102,5 +102,7 @@
   "signLabel": "Sainisha",
   "openLabel": "Fungua",
   "recordSignature": "Rekodi sahihi",
-  "versionsLabel": "Matoleo"
+  "versionsLabel": "Matoleo",
+  "language": "Lugha",
+  "languageSystem": "Lugha ya simu"
 }

@@ -14,6 +14,7 @@ class TokenStore {
   static const _phoneKey = 'saved_phone';
   static const _nameKey = 'saved_name';
   static const _deviceKey = 'device_id';
+  static const _languageKey = 'language';
 
   Future<String> deviceId() async {
     final existing = await _storage.read(key: _deviceKey);
@@ -37,7 +38,17 @@ class TokenStore {
   Future<String?> readName() => _storage.read(key: _nameKey);
   Future<void> writeName(String name) => _storage.write(key: _nameKey, value: name);
 
-  // Signing out removes everything except the device id.
+  // A device preference, kept across sign-outs.
+  Future<String?> readLanguage() => _storage.read(key: _languageKey);
+  Future<void> writeLanguage(String? code) async {
+    if (code == null) {
+      await _storage.delete(key: _languageKey);
+    } else {
+      await _storage.write(key: _languageKey, value: code);
+    }
+  }
+
+  // Signing out removes everything except the device id and language.
   Future<void> clear() async {
     await _storage.delete(key: _refreshKey);
     await _storage.delete(key: _biometricKey);

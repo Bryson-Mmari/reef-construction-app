@@ -322,4 +322,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get versionsLabel => 'Versions';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageSystem => 'Phone language';
 }

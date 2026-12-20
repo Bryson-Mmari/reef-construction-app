@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../../core/locale.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -58,6 +59,18 @@ class ProfileScreen extends ConsumerWidget {
             onTap: () => context.push('/stores'),
           ),
         ListTile(
+          leading: const Icon(Icons.translate),
+          title: Text(l10n.language),
+          subtitle: Text(
+            ref.watch(localeProvider) == null
+                ? l10n.languageSystem
+                : ref.watch(localeProvider)!.languageCode == 'sw'
+                    ? 'Kiswahili'
+                    : 'English',
+          ),
+          onTap: () => _pickLanguage(context, ref),
+        ),
+        ListTile(
           leading: const Icon(Icons.notifications_outlined),
           title: Text(l10n.notificationSettings),
           onTap: () => context.push('/notification-settings'),
@@ -90,4 +103,33 @@ class ProfileScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context)!;
+  final current = ref.read(localeProvider)?.languageCode;
+  final choice = await showDialog<String>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: Text(l10n.language),
+      children: [
+        for (final option in [
+          ('system', l10n.languageSystem),
+          ('en', 'English'),
+          ('sw', 'Kiswahili'),
+        ])
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, option.$1),
+            child: Row(
+              children: [
+                Expanded(child: Text(option.$2)),
+                if ((current ?? 'system') == option.$1) const Icon(Icons.check),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+  if (choice == null) return;
+  await ref.read(localeProvider.notifier).set(choice == 'system' ? null : choice);
 }

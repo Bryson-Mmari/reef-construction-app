@@ -712,6 +712,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Versions'**
   String get versionsLabel;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone language'**
+  String get languageSystem;
 }
 
 class _AppLocalizationsDelegate
