@@ -234,4 +234,41 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get failLabel => 'Shindwa';
+
+  @override
+  String get stores => 'Ghala';
+
+  @override
+  String get receiveStock => 'Pokea';
+
+  @override
+  String get issueStock => 'Toa';
+
+  @override
+  String get transferStock => 'Hamisha';
+
+  @override
+  String get adjustStock => 'Rekebisha';
+
+  @override
+  String get pendingConfirmation => 'Inasubiri uthibitisho';
+
+  @override
+  String get quantityLabel => 'Kiasi';
+
+  @override
+  String get unitCostLabel => 'Gharama ya kitengo';
+
+  @override
+  String get reasonLabel => 'Sababu';
+
+  @override
+  String get availableStock => 'Bidhaa iliyopo';
+
+  @override
+  String get toWarehouse => 'Ghala la kwenda';
+
+  @override
+  String get stockSaved =>
+      'Imehifadhiwa. Bidhaa itabadilika baada ya seva kuthibitisha.';
 }

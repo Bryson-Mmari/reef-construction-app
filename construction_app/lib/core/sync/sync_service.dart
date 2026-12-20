@@ -66,6 +66,14 @@ class SyncService {
           await api.query(recordAttendanceMutation, {'input': vars});
         } else if (entry.operation == 'PERFORM_INSPECTION') {
           await api.query(performInspectionMutation, {'input': vars});
+        } else if (entry.operation == 'RECEIVE_STOCK') {
+          await api.query(receiveStockMutation, {'input': vars});
+        } else if (entry.operation == 'ISSUE_STOCK') {
+          await api.query(issueStockMutation, {'input': vars});
+        } else if (entry.operation == 'TRANSFER_STOCK') {
+          await api.query(transferStockMutation, {'input': vars});
+        } else if (entry.operation == 'ADJUST_STOCK') {
+          await api.query(adjustStockMutation, {'input': vars});
         }
         await outbox.done(entry.id);
         sent++;

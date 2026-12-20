@@ -97,6 +97,17 @@ class AppDatabase extends _$AppDatabase {
   Stream<List<CachedTask>> watchMyTasks() =>
       (select(cachedTasks)..where((t) => t.stageId.isNull())).watch();
 
+  Future<void> setSyncValue(String key, String value) async {
+    await into(syncState).insertOnConflictUpdate(
+      SyncStateCompanion.insert(key: key, value: value),
+    );
+  }
+
+  Future<String?> syncValue(String key) async {
+    final row = await (select(syncState)..where((t) => t.key.equals(key))).getSingleOrNull();
+    return row?.value;
+  }
+
   Future<void> replaceProjects(List<CachedProjectsCompanion> rows) async {
     await transaction(() async {
       await delete(cachedProjects).go();

@@ -73,5 +73,17 @@
   "inspections": "Inspections",
   "performInspection": "Perform inspection",
   "passLabel": "Pass",
-  "failLabel": "Fail"
+  "failLabel": "Fail",
+  "stores": "Stores",
+  "receiveStock": "Receive",
+  "issueStock": "Issue",
+  "transferStock": "Transfer",
+  "adjustStock": "Adjust",
+  "pendingConfirmation": "Pending confirmation",
+  "quantityLabel": "Quantity",
+  "unitCostLabel": "Unit cost",
+  "reasonLabel": "Reason",
+  "availableStock": "Available stock",
+  "toWarehouse": "To warehouse",
+  "stockSaved": "Saved. Stock changes only after the server confirms."
 }

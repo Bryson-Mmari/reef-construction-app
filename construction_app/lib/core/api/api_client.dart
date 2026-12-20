@@ -77,6 +77,18 @@ mutation(\$input: PerformInspectionInput!) {
   performInspection(input: \$input) { id status }
 }''';
 
+const receiveStockMutation = '''
+mutation(\$input: ReceiveStockInput!) { receiveStock(input: \$input) { id } }''';
+
+const issueStockMutation = '''
+mutation(\$input: IssueStockInput!) { issueStock(input: \$input) { id } }''';
+
+const transferStockMutation = '''
+mutation(\$input: TransferStockInput!) { transferStock(input: \$input) { id } }''';
+
+const adjustStockMutation = '''
+mutation(\$input: AdjustStockInput!) { adjustStock(input: \$input) { id } }''';
+
 class ApiClient {
   ApiClient({required this.url, required this.store});
 

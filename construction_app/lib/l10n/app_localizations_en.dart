@@ -233,4 +233,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get failLabel => 'Fail';
+
+  @override
+  String get stores => 'Stores';
+
+  @override
+  String get receiveStock => 'Receive';
+
+  @override
+  String get issueStock => 'Issue';
+
+  @override
+  String get transferStock => 'Transfer';
+
+  @override
+  String get adjustStock => 'Adjust';
+
+  @override
+  String get pendingConfirmation => 'Pending confirmation';
+
+  @override
+  String get quantityLabel => 'Quantity';
+
+  @override
+  String get unitCostLabel => 'Unit cost';
+
+  @override
+  String get reasonLabel => 'Reason';
+
+  @override
+  String get availableStock => 'Available stock';
+
+  @override
+  String get toWarehouse => 'To warehouse';
+
+  @override
+  String get stockSaved =>
+      'Saved. Stock changes only after the server confirms.';
 }

@@ -73,5 +73,17 @@
   "inspections": "Ukaguzi",
   "performInspection": "Fanya ukaguzi",
   "passLabel": "Pita",
-  "failLabel": "Shindwa"
+  "failLabel": "Shindwa",
+  "stores": "Ghala",
+  "receiveStock": "Pokea",
+  "issueStock": "Toa",
+  "transferStock": "Hamisha",
+  "adjustStock": "Rekebisha",
+  "pendingConfirmation": "Inasubiri uthibitisho",
+  "quantityLabel": "Kiasi",
+  "unitCostLabel": "Gharama ya kitengo",
+  "reasonLabel": "Sababu",
+  "availableStock": "Bidhaa iliyopo",
+  "toWarehouse": "Ghala la kwenda",
+  "stockSaved": "Imehifadhiwa. Bidhaa itabadilika baada ya seva kuthibitisha."
 }

@@ -538,6 +538,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fail'**
   String get failLabel;
+
+  /// No description provided for @stores.
+  ///
+  /// In en, this message translates to:
+  /// **'Stores'**
+  String get stores;
+
+  /// No description provided for @receiveStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive'**
+  String get receiveStock;
+
+  /// No description provided for @issueStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue'**
+  String get issueStock;
+
+  /// No description provided for @transferStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get transferStock;
+
+  /// No description provided for @adjustStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust'**
+  String get adjustStock;
+
+  /// No description provided for @pendingConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending confirmation'**
+  String get pendingConfirmation;
+
+  /// No description provided for @quantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quantityLabel;
+
+  /// No description provided for @unitCostLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit cost'**
+  String get unitCostLabel;
+
+  /// No description provided for @reasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get reasonLabel;
+
+  /// No description provided for @availableStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Available stock'**
+  String get availableStock;
+
+  /// No description provided for @toWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'To warehouse'**
+  String get toWarehouse;
+
+  /// No description provided for @stockSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Stock changes only after the server confirms.'**
+  String get stockSaved;
 }
 
 class _AppLocalizationsDelegate
