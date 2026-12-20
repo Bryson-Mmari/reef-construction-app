@@ -57,6 +57,9 @@ class OutboxService {
     );
   }
 
+  Future<void> discard(String id) =>
+      (db.delete(db.outboxEntries)..where((t) => t.id.equals(id))).go();
+
   Future<void> retry(String id) =>
       (db.update(db.outboxEntries)..where((t) => t.id.equals(id))).write(
         const OutboxEntriesCompanion(

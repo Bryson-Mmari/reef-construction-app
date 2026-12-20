@@ -634,6 +634,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Push messages for each kind of update.'**
   String get notificationSettingsHint;
+
+  /// No description provided for @pendingUploads.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending and failed'**
+  String get pendingUploads;
+
+  /// No description provided for @retryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryLabel;
+
+  /// No description provided for @discardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardLabel;
+
+  /// No description provided for @noPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting to send'**
+  String get noPending;
 }
 
 class _AppLocalizationsDelegate

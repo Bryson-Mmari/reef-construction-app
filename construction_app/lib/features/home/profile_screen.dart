@@ -50,6 +50,11 @@ class ProfileScreen extends ConsumerWidget {
           title: Text(l10n.notificationSettings),
           onTap: () => context.push('/notification-settings'),
         ),
+        ListTile(
+          leading: const Icon(Icons.sync_problem_outlined),
+          title: Text(l10n.pendingUploads),
+          onTap: () => context.push('/pending'),
+        ),
         SwitchListTile(
           title: Text(
             auth.biometricEnabled ? l10n.disableBiometrics : l10n.enableBiometrics,

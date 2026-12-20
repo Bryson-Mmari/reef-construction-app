@@ -283,4 +283,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationSettingsHint =>
       'Push messages for each kind of update.';
+
+  @override
+  String get pendingUploads => 'Pending and failed';
+
+  @override
+  String get retryLabel => 'Retry';
+
+  @override
+  String get discardLabel => 'Discard';
+
+  @override
+  String get noPending => 'Nothing waiting to send';
 }

@@ -89,5 +89,9 @@
   "markAllRead": "Mark all read",
   "noAlerts": "No alerts yet",
   "notificationSettings": "Notification settings",
-  "notificationSettingsHint": "Push messages for each kind of update."
+  "notificationSettingsHint": "Push messages for each kind of update.",
+  "pendingUploads": "Pending and failed",
+  "retryLabel": "Retry",
+  "discardLabel": "Discard",
+  "noPending": "Nothing waiting to send"
 }

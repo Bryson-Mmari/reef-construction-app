@@ -89,5 +89,9 @@
   "markAllRead": "Weka zote kama zimesomwa",
   "noAlerts": "Hakuna taarifa bado",
   "notificationSettings": "Mipangilio ya taarifa",
-  "notificationSettingsHint": "Taarifa za kila aina ya tukio."
+  "notificationSettingsHint": "Taarifa za kila aina ya tukio.",
+  "pendingUploads": "Zinazosubiri na zilizoshindikana",
+  "retryLabel": "Jaribu tena",
+  "discardLabel": "Tupa",
+  "noPending": "Hakuna kinachosubiri kutumwa"
 }

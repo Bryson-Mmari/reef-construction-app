@@ -283,4 +283,16 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get notificationSettingsHint => 'Taarifa za kila aina ya tukio.';
+
+  @override
+  String get pendingUploads => 'Zinazosubiri na zilizoshindikana';
+
+  @override
+  String get retryLabel => 'Jaribu tena';
+
+  @override
+  String get discardLabel => 'Tupa';
+
+  @override
+  String get noPending => 'Hakuna kinachosubiri kutumwa';
 }
