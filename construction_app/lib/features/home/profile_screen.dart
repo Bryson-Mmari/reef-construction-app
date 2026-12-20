@@ -12,6 +12,9 @@ class ProfileScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final user = auth.user;
     final l10n = AppLocalizations.of(context)!;
+    // Inspections and stores are for the people who can record them.
+    final canField =
+        const ['OWNER', 'ENGINEER', 'SUPERVISOR'].contains(user?.role);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -42,16 +45,18 @@ class ProfileScreen extends ConsumerWidget {
           title: Text(l10n.attendance),
           onTap: () => context.push('/attendance'),
         ),
-        ListTile(
-          leading: const Icon(Icons.fact_check_outlined),
-          title: Text(l10n.inspections),
-          onTap: () => context.push('/inspections'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.warehouse_outlined),
-          title: Text(l10n.stores),
-          onTap: () => context.push('/stores'),
-        ),
+        if (canField)
+          ListTile(
+            leading: const Icon(Icons.fact_check_outlined),
+            title: Text(l10n.inspections),
+            onTap: () => context.push('/inspections'),
+          ),
+        if (canField)
+          ListTile(
+            leading: const Icon(Icons.warehouse_outlined),
+            title: Text(l10n.stores),
+            onTap: () => context.push('/stores'),
+          ),
         ListTile(
           leading: const Icon(Icons.notifications_outlined),
           title: Text(l10n.notificationSettings),
