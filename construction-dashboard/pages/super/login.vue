@@ -8,7 +8,7 @@ const STEP1 = `mutation($email: String!, $password: String!) {
   superLogin(email: $email, password: $password) { loginId message }
 }`;
 const STEP2 = `mutation($loginId: ID!, $code: String!) {
-  superVerifyCode(loginId: $loginId, code: $code) { token firstName lastName }
+  superVerifyCode(loginId: $loginId, code: $code) { token firstName lastName expiresAt }
 }`;
 
 const step = ref<'password' | 'code'>('password');

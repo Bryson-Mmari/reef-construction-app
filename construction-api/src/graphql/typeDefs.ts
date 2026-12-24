@@ -92,6 +92,9 @@ export const typeDefs = `#graphql
     TASK_OVERDUE
     INVITE_ACCEPTED
     BUDGET_EXCEEDED
+    COMMENT_MENTION
+    HSE_INCIDENT_REPORTED
+    COMPLIANCE_EVIDENCE_EXPIRING
   }
 
   type CompanyOverview {
@@ -3762,5 +3765,152 @@ export const typeDefs = `#graphql
     reportIncident(input: HseIncidentInput!): HseIncident!
     investigateIncident(id: ID!): HseIncident!
     closeIncident(input: CloseIncidentInput!): HseIncident!
+  }
+
+  # ---------- Jurisdiction compliance ----------
+
+  enum ComplianceReviewStatus {
+    LEGAL_REVIEW_REQUIRED
+    UNDER_REVIEW
+    VERIFIED
+    RETIRED
+  }
+
+  enum ComplianceReviewOutcome {
+    VERIFIED
+    LEGAL_REVIEW_REQUIRED
+  }
+
+  type LegalJurisdiction {
+    id: ID!
+    code: String!
+    name: String!
+    isActive: Boolean!
+  }
+
+  type ComplianceRule {
+    id: ID!
+    code: String!
+    title: String!
+    jurisdiction: LegalJurisdiction!
+    legalEntityId: ID
+    versions: [ComplianceRuleVersion!]!
+    createdAt: String!
+  }
+
+  type ComplianceRuleVersion {
+    id: ID!
+    version: Int!
+    legalSource: String
+    provision: String
+    sourceUrl: String
+    publicationDate: String
+    effectiveFrom: String
+    effectiveTo: String
+    applicability: String
+    responsibleRole: Role!
+    evidenceType: String!
+    workflowCode: String
+    reviewStatus: ComplianceReviewStatus!
+    lastVerifiedAt: String
+    evidence: [ComplianceEvidence!]!
+    reviews: [ComplianceReview!]!
+    createdAt: String!
+  }
+
+  type ComplianceEvidence {
+    id: ID!
+    legalEntityId: ID!
+    projectId: ID
+    fileKey: String
+    title: String!
+    notes: String
+    issuedAt: String
+    expiresAt: String
+    status: String!
+    createdAt: String!
+    recordedByName: String!
+  }
+
+  type ComplianceReview {
+    id: ID!
+    reviewerName: String!
+    credentials: String
+    outcome: ComplianceReviewOutcome!
+    note: String!
+    reviewedAt: String!
+  }
+
+  type ComplianceReport {
+    generatedAt: String!
+    totalRules: Int!
+    verifiedRules: Int!
+    reviewRequired: Int!
+    missingEvidence: Int!
+    expiredEvidence: Int!
+    rules: [ComplianceRule!]!
+  }
+
+  input ComplianceRuleInput {
+    jurisdiction: String!
+    legalEntityId: ID
+    code: String!
+    title: String!
+    legalSource: String
+    provision: String
+    sourceUrl: String
+    publicationDate: String
+    effectiveFrom: String
+    effectiveTo: String
+    applicability: String
+    responsibleRole: Role!
+    evidenceType: String!
+    workflowCode: String
+  }
+
+  input ComplianceRuleVersionInput {
+    ruleId: ID!
+    legalSource: String
+    provision: String
+    sourceUrl: String
+    publicationDate: String
+    effectiveFrom: String
+    effectiveTo: String
+    applicability: String
+    responsibleRole: Role!
+    evidenceType: String!
+    workflowCode: String
+  }
+
+  input ComplianceEvidenceInput {
+    versionId: ID!
+    legalEntityId: ID!
+    projectId: ID
+    fileKey: String
+    title: String!
+    notes: String
+    issuedAt: String
+    expiresAt: String
+  }
+
+  input ComplianceReviewInput {
+    versionId: ID!
+    reviewerName: String!
+    credentials: String
+    outcome: ComplianceReviewOutcome!
+    note: String!
+  }
+
+  extend type Query {
+    complianceJurisdictions: [LegalJurisdiction!]!
+    complianceRules(jurisdiction: String, legalEntityId: ID, skip: Int, take: Int): [ComplianceRule!]!
+    complianceReport(jurisdiction: String, legalEntityId: ID, projectId: ID): ComplianceReport!
+  }
+
+  extend type Mutation {
+    createComplianceRule(input: ComplianceRuleInput!): ComplianceRule!
+    createComplianceRuleVersion(input: ComplianceRuleVersionInput!): ComplianceRuleVersion!
+    recordComplianceEvidence(input: ComplianceEvidenceInput!): ComplianceEvidence!
+    reviewComplianceRule(input: ComplianceReviewInput!): ComplianceReview!
   }
 `;

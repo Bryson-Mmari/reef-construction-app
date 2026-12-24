@@ -15,6 +15,9 @@ const ALL_TYPES = [
   'TASK_OVERDUE',
   'INVITE_ACCEPTED',
   'BUDGET_EXCEEDED',
+  'COMMENT_MENTION',
+  'HSE_INCIDENT_REPORTED',
+  'COMPLIANCE_EVIDENCE_EXPIRING',
 ] as const;
 
 const deviceInput = z.object({

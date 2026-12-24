@@ -140,11 +140,10 @@ fileRoutes.get('/download', async (req, res) => {
     }
 
     // A file is readable only through the record that owns it: a document,
-    // an expense receipt or a progress-report photo. Project access alone is
-    // not enough (a worker must not read a receipt).
+    // an expense receipt, a progress-report photo or compliance evidence.
     const ability = ctx.ability;
 
-    const [document, expense, media] = await Promise.all([
+    const [document, expense, media, complianceEvidence] = await Promise.all([
       prisma.document.findFirst({
         where: {
           AND: [
@@ -167,9 +166,19 @@ fileRoutes.get('/download', async (req, res) => {
         where: { companyId: file.companyId, fileKey: file.key },
         select: { reportId: true },
       }),
+      prisma.complianceEvidence.findFirst({
+        where: { companyId: file.companyId, fileKey: file.key },
+        select: { id: true, projectId: true },
+      }),
     ]);
 
     let canRead = Boolean(document || expense);
+    if (complianceEvidence && ['OWNER', 'ENGINEER', 'SUPERVISOR', 'ACCOUNTANT'].includes(ctx.user.role)) {
+      canRead = !complianceEvidence.projectId ||
+        ctx.user.role === 'OWNER' ||
+        ctx.user.companyWide ||
+        ctx.user.projectIds.includes(complianceEvidence.projectId);
+    }
     if (!canRead && media) {
       const report = await prisma.progressReport.findFirst({
         where: {
@@ -183,7 +192,7 @@ fileRoutes.get('/download', async (req, res) => {
       canRead = Boolean(report);
     }
     // Nothing linked yet: only the uploader can open their own file.
-    if (!canRead && !document && !expense && !media) {
+    if (!canRead && !document && !expense && !media && !complianceEvidence) {
       canRead = file.uploadedBy === ctx.user.userId;
     }
 

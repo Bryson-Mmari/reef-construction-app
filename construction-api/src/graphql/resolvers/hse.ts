@@ -7,6 +7,8 @@ import { parseInput, dateString } from '../../lib/validate.js';
 import { withTx } from '../../lib/tenant.js';
 import { nextNumber } from '../../lib/sequences.js';
 import { page } from '../../lib/pagination.js';
+import { notifyLater } from '../../notifications/notify.js';
+import { companyOwners, projectStaff } from '../../notifications/audience.js';
 
 const READERS = ['OWNER', 'ENGINEER', 'SUPERVISOR', 'ACCOUNTANT'];
 const WRITERS = ['OWNER', 'ENGINEER', 'SUPERVISOR'];
@@ -190,7 +192,7 @@ export const hseResolvers = {
       const data = parseInput(incidentInput, input);
       const project = await loadProject(ctx, data.projectId);
 
-      return withTx(ctx, async (tx) => {
+      const incident = await withTx(ctx, async (tx) => {
         const number = await nextNumber(
           tx,
           user.companyId,
@@ -212,6 +214,22 @@ export const hseResolvers = {
           },
         });
       });
+      const recipients = new Set([
+        ...await companyOwners(user.companyId),
+        ...await projectStaff(project.id, ['ENGINEER', 'SUPERVISOR']),
+      ]);
+      notifyLater({
+        companyId: user.companyId,
+        userIds: [...recipients],
+        excludeUserId: user.userId,
+        type: 'HSE_INCIDENT_REPORTED',
+        title: `HSE incident reported: ${incident.number}`,
+        body: `${incident.severity} ${incident.type.toLowerCase().replace('_', ' ')} at ${project.name}`,
+        projectId: project.id,
+        targetType: 'HseIncident',
+        targetId: incident.id,
+      });
+      return incident;
     },
 
     investigateIncident: async (_: unknown, args: any, ctx: Context) => {

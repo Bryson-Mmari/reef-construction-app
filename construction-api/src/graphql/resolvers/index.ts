@@ -42,6 +42,7 @@ import { payrollResolvers } from './payroll.js';
 import { qualityResolvers } from './quality.js';
 import { hseResolvers } from './hse.js';
 import { collaborationResolvers } from './collaboration.js';
+import { complianceResolvers } from './compliance.js';
 
 export const resolvers = {
   Query: {
@@ -84,6 +85,7 @@ export const resolvers = {
     ...qualityResolvers.Query,
     ...hseResolvers.Query,
     ...collaborationResolvers.Query,
+    ...complianceResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -129,8 +131,12 @@ export const resolvers = {
     ...qualityResolvers.Mutation,
     ...hseResolvers.Mutation,
     ...collaborationResolvers.Mutation,
+    ...complianceResolvers.Mutation,
   },
   Project: projectFields.Project,
+  ComplianceRule: complianceResolvers.ComplianceRule,
+  ComplianceRuleVersion: complianceResolvers.ComplianceRuleVersion,
+  ComplianceEvidence: complianceResolvers.ComplianceEvidence,
   Client: clientResolvers.Client,
   Stage: stageResolvers.Stage,
   Task: stageResolvers.Task,

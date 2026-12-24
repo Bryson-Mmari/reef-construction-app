@@ -1,7 +1,7 @@
 import cron from 'node-cron';
 import { prisma } from '../lib/prisma.js';
 import { notify } from '../notifications/notify.js';
-import { projectStaff } from '../notifications/audience.js';
+import { companyOwners, companyWideAccountants, projectStaff } from '../notifications/audience.js';
 
 // Finds overdue tasks, notifies once, and marks them delayed.
 // Exported so it can also be run by hand: npm run job:overdue
@@ -45,6 +45,44 @@ export const runNotificationCleanup = async () => {
   });
 };
 
+// Warn company owners and the rule's responsible staff once during the 30-day
+// window before evidence expires. The window is an operational reminder, not a
+// statutory deadline.
+export const runComplianceEvidenceExpiryJob = async () => {
+  const now = new Date();
+  const reminderEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const rows = await prisma.complianceEvidence.findMany({
+    where: {
+      expiryNotifiedAt: null,
+      expiresAt: { gt: now, lte: reminderEnd },
+    },
+    include: { version: { include: { rule: true } } },
+    orderBy: { expiresAt: 'asc' },
+    take: 200,
+  });
+
+  for (const evidence of rows) {
+    const owners = await companyOwners(evidence.companyId);
+    const accountants = await companyWideAccountants(evidence.companyId);
+    const responsible = evidence.projectId
+      ? await projectStaff(evidence.projectId, [evidence.version.responsibleRole])
+      : [];
+    const daysLeft = Math.max(0, Math.ceil((evidence.expiresAt!.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
+    await notify({
+      companyId: evidence.companyId,
+      userIds: [...new Set([...owners, ...accountants, ...responsible])],
+      type: 'COMPLIANCE_EVIDENCE_EXPIRING',
+      title: 'Compliance evidence is expiring',
+      body: `${evidence.title} for ${evidence.version.rule.title} expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`,
+      projectId: evidence.projectId ?? undefined,
+      targetType: 'ComplianceEvidence',
+      targetId: evidence.id,
+    });
+    await prisma.complianceEvidence.update({ where: { id: evidence.id }, data: { expiryNotifiedAt: now } });
+  }
+  return rows.length;
+};
+
 export const startOverdueJob = () => {
   // At minute 5 of every hour
   cron.schedule('5 * * * *', async () => {
@@ -61,6 +99,15 @@ export const startOverdueJob = () => {
       await runNotificationCleanup();
     } catch (err) {
       console.error('notification cleanup failed:', err);
+    }
+  });
+
+  // Evidence expiry notices run once a day at 08:00 server time.
+  cron.schedule('0 8 * * *', async () => {
+    try {
+      await runComplianceEvidenceExpiryJob();
+    } catch (err) {
+      console.error('compliance evidence expiry job failed:', err);
     }
   });
 };

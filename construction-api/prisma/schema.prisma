@@ -111,6 +111,20 @@ enum NotificationType {
   INVITE_ACCEPTED
   BUDGET_EXCEEDED
   COMMENT_MENTION
+  HSE_INCIDENT_REPORTED
+  COMPLIANCE_EVIDENCE_EXPIRING
+}
+
+enum ComplianceReviewStatus {
+  LEGAL_REVIEW_REQUIRED
+  UNDER_REVIEW
+  VERIFIED
+  RETIRED
+}
+
+enum ComplianceReviewOutcome {
+  VERIFIED
+  LEGAL_REVIEW_REQUIRED
 }
 
 // ---------- Company and users ----------
@@ -218,6 +232,10 @@ model Company {
   taxRegistrations  TaxRegistration[]
   iamRoles          IamRole[]
   roleAssignments   IamRoleAssignment[]
+  complianceRules   ComplianceRule[]
+  complianceRuleVersions ComplianceRuleVersion[]
+  complianceEvidence ComplianceEvidence[]
+  complianceReviews ComplianceReview[]
 }
 
 model User {
@@ -275,6 +293,9 @@ model User {
   purchaseOrdersApproved  PurchaseOrder[]    @relation("PurchaseOrderApprover")
   grnsReceived            GoodsReceivedNote[] @relation("GrnReceiver")
   employee                Employee?
+  complianceRulesCreated  ComplianceRule[] @relation("ComplianceRuleAuthor")
+  complianceEvidenceRecorded ComplianceEvidence[] @relation("ComplianceEvidenceRecorder")
+  complianceReviews ComplianceReview[] @relation("ComplianceReviewer")
   timesheetsApproved      Timesheet[]        @relation("TimesheetApprover")
   comments                Comment[]          @relation("CommentAuthor")
   mentions                Mention[]          @relation("MentionUser")
@@ -306,6 +327,8 @@ model LegalEntity {
   branches Branch[]
   taxProfiles TaxProfile[]
   taxRegistrations TaxRegistration[]
+  complianceRules ComplianceRule[]
+  complianceEvidence ComplianceEvidence[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -2991,6 +3014,7 @@ model Project {
   hseRisks              HseRiskAssessment[]
   hseToolboxTalks       HseToolboxTalk[]
   hseIncidents          HseIncident[]
+  complianceEvidence    ComplianceEvidence[]
   warehouses       Warehouse[]
   stockMovements   StockMovement[]
   requisitions     PurchaseRequisition[]
@@ -3278,6 +3302,116 @@ model SuperLoginCode {
   superAdmin SuperAdmin @relation(fields: [superAdminId], references: [id])
 
   @@index([superAdminId, createdAt])
+}
+
+// ---------- Jurisdiction compliance ----------
+
+model LegalJurisdiction {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  rules ComplianceRule[]
+
+  @@map("leg_jurisdiction")
+}
+
+model ComplianceRule {
+  id             String   @id @default(uuid())
+  companyId      String
+  jurisdictionId String
+  legalEntityId  String?
+  code           String
+  title          String
+  createdById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company      Company           @relation(fields: [companyId], references: [id])
+  jurisdiction LegalJurisdiction @relation(fields: [jurisdictionId], references: [id])
+  legalEntity  LegalEntity?      @relation(fields: [legalEntityId], references: [id])
+  createdBy    User              @relation("ComplianceRuleAuthor", fields: [createdById], references: [id])
+  versions     ComplianceRuleVersion[]
+
+  @@unique([companyId, jurisdictionId, code])
+  @@index([companyId, legalEntityId, jurisdictionId])
+  @@map("leg_rule")
+}
+
+model ComplianceRuleVersion {
+  id              String                 @id @default(uuid())
+  companyId       String
+  ruleId          String
+  version         Int
+  legalSource     String?
+  provision       String?
+  sourceUrl       String?
+  publicationDate DateTime?
+  effectiveFrom   DateTime?
+  effectiveTo     DateTime?
+  applicability   Json?
+  responsibleRole Role
+  evidenceType    String
+  workflowCode    String?
+  reviewStatus    ComplianceReviewStatus @default(LEGAL_REVIEW_REQUIRED)
+  lastVerifiedAt  DateTime?
+  createdAt       DateTime               @default(now())
+
+  company  Company           @relation(fields: [companyId], references: [id])
+  rule     ComplianceRule    @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  evidence ComplianceEvidence[]
+  reviews  ComplianceReview[]
+
+  @@unique([ruleId, version])
+  @@index([companyId, reviewStatus, effectiveFrom, effectiveTo])
+  @@map("leg_rule_version")
+}
+
+model ComplianceEvidence {
+  id            String   @id @default(uuid())
+  companyId     String
+  versionId     String
+  legalEntityId String
+  projectId     String?
+  fileKey       String?
+  title         String
+  notes         String?
+  issuedAt      DateTime?
+  expiresAt     DateTime?
+  expiryNotifiedAt DateTime?
+  recordedById  String
+  createdAt     DateTime @default(now())
+
+  company     Company               @relation(fields: [companyId], references: [id])
+  version     ComplianceRuleVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  legalEntity LegalEntity           @relation(fields: [legalEntityId], references: [id])
+  project     Project?              @relation(fields: [projectId], references: [id])
+  recordedBy  User                  @relation("ComplianceEvidenceRecorder", fields: [recordedById], references: [id])
+
+  @@index([companyId, legalEntityId, expiresAt])
+  @@index([companyId, versionId, createdAt])
+  @@map("leg_evidence")
+}
+
+model ComplianceReview {
+  id           String                  @id @default(uuid())
+  companyId    String
+  versionId    String
+  reviewerId   String?
+  reviewerName String
+  credentials  String?
+  outcome      ComplianceReviewOutcome
+  note         String
+  reviewedAt   DateTime                @default(now())
+
+  company  Company               @relation(fields: [companyId], references: [id])
+  version  ComplianceRuleVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  reviewer User?                 @relation("ComplianceReviewer", fields: [reviewerId], references: [id])
+
+  @@index([companyId, versionId, reviewedAt])
+  @@map("leg_review")
 }
 
 // ---------- Stored files ----------

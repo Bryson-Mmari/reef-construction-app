@@ -89,6 +89,8 @@ const markAll = async () => {
 
 // Where a notification can take the person, when the screen exists for them.
 const linkFor = (n: any) => {
+  if (n.targetType === 'ComplianceEvidence') return '/compliance';
+  if (n.targetType === 'HseIncident') return '/hse';
   if (n.targetType === 'Project' && n.targetId) return `/projects/${n.targetId}`;
   if (n.projectId && n.targetType === 'Project') return `/projects/${n.projectId}`;
   if (n.targetType === 'Report' && auth.canManage && n.targetId) return `/reviews/${n.targetId}`;

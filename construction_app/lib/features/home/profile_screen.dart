@@ -16,6 +16,7 @@ class ProfileScreen extends ConsumerWidget {
     // Inspections and stores are for the people who can record them.
     final canField =
         const ['OWNER', 'ENGINEER', 'SUPERVISOR'].contains(user?.role);
+    final canReadCompliance = const ['OWNER', 'ENGINEER', 'SUPERVISOR', 'ACCOUNTANT'].contains(user?.role);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -51,6 +52,12 @@ class ProfileScreen extends ConsumerWidget {
             leading: const Icon(Icons.fact_check_outlined),
             title: Text(l10n.inspections),
             onTap: () => context.push('/inspections'),
+          ),
+        if (canReadCompliance)
+          ListTile(
+            leading: const Icon(Icons.gavel_outlined),
+            title: const Text('Compliance register'),
+            onTap: () => context.push('/compliance'),
           ),
         if (canField)
           ListTile(

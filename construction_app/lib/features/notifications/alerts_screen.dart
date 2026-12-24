@@ -80,7 +80,9 @@ class AlertsScreen extends ConsumerWidget {
                           await ref.read(notificationRepositoryProvider).markRead(n['id'] as String);
                           ref.invalidate(notificationsProvider);
                         }
-                        if (n['targetType'] == 'Project' && n['projectId'] != null) {
+                        if (n['targetType'] == 'ComplianceEvidence' && context.mounted) {
+                          context.push('/compliance');
+                        } else if ((n['targetType'] == 'Project' || n['targetType'] == 'HseIncident') && n['projectId'] != null) {
                           if (context.mounted) context.push('/project/${n['projectId']}');
                         }
                       },

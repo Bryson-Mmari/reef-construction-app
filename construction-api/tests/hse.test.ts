@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { gql } from './helpers/server.js';
+import { prisma } from '../src/lib/prisma.js';
+import { drainOutboxOnce } from '../src/workers/outbox.js';
 import {
   makeCompany,
   makeUser,
@@ -109,6 +111,13 @@ describe('HSE', () => {
     expect(res.data!.reportIncident.number).toMatch(/^HSE-\d{4}$/);
     expect(res.data!.reportIncident.status).toBe('OPEN');
     incidentId = res.data!.reportIncident.id;
+
+    await drainOutboxOnce();
+    const notice = await prisma.notification.findFirst({
+      where: { companyId: ctx.company.id, userId: ctx.owner.user.id, targetId: incidentId },
+    });
+    expect(notice?.type).toBe('HSE_INCIDENT_REPORTED');
+    expect(notice?.title).toContain(res.data!.reportIncident.number);
 
     const inv = await gql(
       `mutation($id: ID!) { investigateIncident(id: $id) { status } }`,

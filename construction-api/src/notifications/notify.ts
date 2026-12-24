@@ -11,7 +11,7 @@ export type NotifyInput = {
   title: string;
   body: string;
   projectId?: string;
-  targetType?: 'Task' | 'Report' | 'Document' | 'Project' | 'Budget';
+  targetType?: 'Task' | 'Report' | 'Document' | 'Project' | 'Budget' | 'HseIncident' | 'ComplianceEvidence';
   targetId?: string;
 };
 

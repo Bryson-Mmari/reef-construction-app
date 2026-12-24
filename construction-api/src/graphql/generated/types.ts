@@ -665,6 +665,136 @@ export type CompleteMaintenanceInput = {
   id: Scalars['ID']['input'];
 };
 
+export type ComplianceEvidence = {
+  __typename?: 'ComplianceEvidence';
+  createdAt: Scalars['String']['output'];
+  expiresAt?: Maybe<Scalars['String']['output']>;
+  fileKey?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  issuedAt?: Maybe<Scalars['String']['output']>;
+  legalEntityId: Scalars['ID']['output'];
+  notes?: Maybe<Scalars['String']['output']>;
+  projectId?: Maybe<Scalars['ID']['output']>;
+  recordedByName: Scalars['String']['output'];
+  status: Scalars['String']['output'];
+  title: Scalars['String']['output'];
+};
+
+export type ComplianceEvidenceInput = {
+  expiresAt?: InputMaybe<Scalars['String']['input']>;
+  fileKey?: InputMaybe<Scalars['String']['input']>;
+  issuedAt?: InputMaybe<Scalars['String']['input']>;
+  legalEntityId: Scalars['ID']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  title: Scalars['String']['input'];
+  versionId: Scalars['ID']['input'];
+};
+
+export type ComplianceReport = {
+  __typename?: 'ComplianceReport';
+  expiredEvidence: Scalars['Int']['output'];
+  generatedAt: Scalars['String']['output'];
+  missingEvidence: Scalars['Int']['output'];
+  reviewRequired: Scalars['Int']['output'];
+  rules: Array<ComplianceRule>;
+  totalRules: Scalars['Int']['output'];
+  verifiedRules: Scalars['Int']['output'];
+};
+
+export type ComplianceReview = {
+  __typename?: 'ComplianceReview';
+  credentials?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  note: Scalars['String']['output'];
+  outcome: ComplianceReviewOutcome;
+  reviewedAt: Scalars['String']['output'];
+  reviewerName: Scalars['String']['output'];
+};
+
+export type ComplianceReviewInput = {
+  credentials?: InputMaybe<Scalars['String']['input']>;
+  note: Scalars['String']['input'];
+  outcome: ComplianceReviewOutcome;
+  reviewerName: Scalars['String']['input'];
+  versionId: Scalars['ID']['input'];
+};
+
+export enum ComplianceReviewOutcome {
+  LegalReviewRequired = 'LEGAL_REVIEW_REQUIRED',
+  Verified = 'VERIFIED'
+}
+
+export enum ComplianceReviewStatus {
+  LegalReviewRequired = 'LEGAL_REVIEW_REQUIRED',
+  Retired = 'RETIRED',
+  UnderReview = 'UNDER_REVIEW',
+  Verified = 'VERIFIED'
+}
+
+export type ComplianceRule = {
+  __typename?: 'ComplianceRule';
+  code: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  jurisdiction: LegalJurisdiction;
+  legalEntityId?: Maybe<Scalars['ID']['output']>;
+  title: Scalars['String']['output'];
+  versions: Array<ComplianceRuleVersion>;
+};
+
+export type ComplianceRuleInput = {
+  applicability?: InputMaybe<Scalars['String']['input']>;
+  code: Scalars['String']['input'];
+  effectiveFrom?: InputMaybe<Scalars['String']['input']>;
+  effectiveTo?: InputMaybe<Scalars['String']['input']>;
+  evidenceType: Scalars['String']['input'];
+  jurisdiction: Scalars['String']['input'];
+  legalEntityId?: InputMaybe<Scalars['ID']['input']>;
+  legalSource?: InputMaybe<Scalars['String']['input']>;
+  provision?: InputMaybe<Scalars['String']['input']>;
+  publicationDate?: InputMaybe<Scalars['String']['input']>;
+  responsibleRole: Role;
+  sourceUrl?: InputMaybe<Scalars['String']['input']>;
+  title: Scalars['String']['input'];
+  workflowCode?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type ComplianceRuleVersion = {
+  __typename?: 'ComplianceRuleVersion';
+  applicability?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  effectiveFrom?: Maybe<Scalars['String']['output']>;
+  effectiveTo?: Maybe<Scalars['String']['output']>;
+  evidence: Array<ComplianceEvidence>;
+  evidenceType: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  lastVerifiedAt?: Maybe<Scalars['String']['output']>;
+  legalSource?: Maybe<Scalars['String']['output']>;
+  provision?: Maybe<Scalars['String']['output']>;
+  publicationDate?: Maybe<Scalars['String']['output']>;
+  responsibleRole: Role;
+  reviewStatus: ComplianceReviewStatus;
+  reviews: Array<ComplianceReview>;
+  sourceUrl?: Maybe<Scalars['String']['output']>;
+  version: Scalars['Int']['output'];
+  workflowCode?: Maybe<Scalars['String']['output']>;
+};
+
+export type ComplianceRuleVersionInput = {
+  applicability?: InputMaybe<Scalars['String']['input']>;
+  effectiveFrom?: InputMaybe<Scalars['String']['input']>;
+  effectiveTo?: InputMaybe<Scalars['String']['input']>;
+  evidenceType: Scalars['String']['input'];
+  legalSource?: InputMaybe<Scalars['String']['input']>;
+  provision?: InputMaybe<Scalars['String']['input']>;
+  publicationDate?: InputMaybe<Scalars['String']['input']>;
+  responsibleRole: Role;
+  ruleId: Scalars['ID']['input'];
+  sourceUrl?: InputMaybe<Scalars['String']['input']>;
+  workflowCode?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type Contract = {
   __typename?: 'Contract';
   advanceAmount: Scalars['String']['output'];
@@ -1872,6 +2002,14 @@ export type LegalEntityInput = {
   vrn?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type LegalJurisdiction = {
+  __typename?: 'LegalJurisdiction';
+  code: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  isActive: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+};
+
 export enum LocationFlag {
   ClockMismatch = 'CLOCK_MISMATCH',
   MockLocation = 'MOCK_LOCATION',
@@ -2001,6 +2139,8 @@ export type Mutation = {
   createBudgetLine: BudgetLine;
   createCertificate: ContractCertificate;
   createClient: Client;
+  createComplianceRule: ComplianceRule;
+  createComplianceRuleVersion: ComplianceRuleVersion;
   createContract: Contract;
   createCostCenter: CostCenter;
   createCostCode: CostCode;
@@ -2075,6 +2215,7 @@ export type Mutation = {
   receivePurchaseOrder: GoodsReceivedNote;
   receiveStock: StockMovement;
   recordAttendance: Attendance;
+  recordComplianceEvidence: ComplianceEvidence;
   recordReceipt: Receipt;
   recordToolboxTalk: HseToolboxTalk;
   refreshSession: AuthPayload;
@@ -2092,6 +2233,7 @@ export type Mutation = {
   resetPassword: Scalars['Boolean']['output'];
   reverseJournalEntry: JournalEntry;
   reverseStockMovement: StockMovement;
+  reviewComplianceRule: ComplianceReview;
   reviewReport: ProgressReport;
   reviseQuotation: CrmQuotation;
   revokeRole: Scalars['Boolean']['output'];
@@ -2443,6 +2585,16 @@ export type MutationCreateCertificateArgs = {
 
 export type MutationCreateClientArgs = {
   input: ClientInput;
+};
+
+
+export type MutationCreateComplianceRuleArgs = {
+  input: ComplianceRuleInput;
+};
+
+
+export type MutationCreateComplianceRuleVersionArgs = {
+  input: ComplianceRuleVersionInput;
 };
 
 
@@ -2806,6 +2958,11 @@ export type MutationRecordAttendanceArgs = {
 };
 
 
+export type MutationRecordComplianceEvidenceArgs = {
+  input: ComplianceEvidenceInput;
+};
+
+
 export type MutationRecordReceiptArgs = {
   input: ReceiptInput;
 };
@@ -2892,6 +3049,11 @@ export type MutationReverseJournalEntryArgs = {
 export type MutationReverseStockMovementArgs = {
   id: Scalars['ID']['input'];
   reason: Scalars['String']['input'];
+};
+
+
+export type MutationReviewComplianceRuleArgs = {
+  input: ComplianceReviewInput;
 };
 
 
@@ -3283,9 +3445,12 @@ export type NotificationSetting = {
 
 export enum NotificationType {
   BudgetExceeded = 'BUDGET_EXCEEDED',
+  CommentMention = 'COMMENT_MENTION',
+  ComplianceEvidenceExpiring = 'COMPLIANCE_EVIDENCE_EXPIRING',
   DocumentRejected = 'DOCUMENT_REJECTED',
   DocumentSent = 'DOCUMENT_SENT',
   DocumentSigned = 'DOCUMENT_SIGNED',
+  HseIncidentReported = 'HSE_INCIDENT_REPORTED',
   InviteAccepted = 'INVITE_ACCEPTED',
   PhaseChanged = 'PHASE_CHANGED',
   ReportReviewed = 'REPORT_REVIEWED',
@@ -3758,6 +3923,9 @@ export type Query = {
   companies: Array<CompanySummary>;
   companyDetail: CompanyDetail;
   companyOverview: CompanyOverview;
+  complianceJurisdictions: Array<LegalJurisdiction>;
+  complianceReport: ComplianceReport;
+  complianceRules: Array<ComplianceRule>;
   contract?: Maybe<Contract>;
   contractCertificates: Array<ContractCertificate>;
   contracts: Array<Contract>;
@@ -4008,6 +4176,21 @@ export type QueryCompaniesArgs = {
 export type QueryCompanyDetailArgs = {
   companyId: Scalars['ID']['input'];
   reason?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryComplianceReportArgs = {
+  jurisdiction?: InputMaybe<Scalars['String']['input']>;
+  legalEntityId?: InputMaybe<Scalars['ID']['input']>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryComplianceRulesArgs = {
+  jurisdiction?: InputMaybe<Scalars['String']['input']>;
+  legalEntityId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -5500,6 +5683,17 @@ export type ResolversTypes = ResolversObject<{
   CompanySummary: ResolverTypeWrapper<CompanySummary>;
   CompleteActionInput: CompleteActionInput;
   CompleteMaintenanceInput: CompleteMaintenanceInput;
+  ComplianceEvidence: ResolverTypeWrapper<ComplianceEvidence>;
+  ComplianceEvidenceInput: ComplianceEvidenceInput;
+  ComplianceReport: ResolverTypeWrapper<ComplianceReport>;
+  ComplianceReview: ResolverTypeWrapper<ComplianceReview>;
+  ComplianceReviewInput: ComplianceReviewInput;
+  ComplianceReviewOutcome: ComplianceReviewOutcome;
+  ComplianceReviewStatus: ComplianceReviewStatus;
+  ComplianceRule: ResolverTypeWrapper<ComplianceRule>;
+  ComplianceRuleInput: ComplianceRuleInput;
+  ComplianceRuleVersion: ResolverTypeWrapper<ComplianceRuleVersion>;
+  ComplianceRuleVersionInput: ComplianceRuleVersionInput;
   Contract: ResolverTypeWrapper<Contract>;
   ContractCertificate: ResolverTypeWrapper<ContractCertificate>;
   ContractCertificateLine: ResolverTypeWrapper<ContractCertificateLine>;
@@ -5626,6 +5820,7 @@ export type ResolversTypes = ResolversObject<{
   LeadUpdateInput: LeadUpdateInput;
   LegalEntity: ResolverTypeWrapper<LegalEntity>;
   LegalEntityInput: LegalEntityInput;
+  LegalJurisdiction: ResolverTypeWrapper<LegalJurisdiction>;
   LocationFlag: LocationFlag;
   MaintenanceStatus: MaintenanceStatus;
   MatchStatementInput: MatchStatementInput;
@@ -5837,6 +6032,15 @@ export type ResolversParentTypes = ResolversObject<{
   CompanySummary: CompanySummary;
   CompleteActionInput: CompleteActionInput;
   CompleteMaintenanceInput: CompleteMaintenanceInput;
+  ComplianceEvidence: ComplianceEvidence;
+  ComplianceEvidenceInput: ComplianceEvidenceInput;
+  ComplianceReport: ComplianceReport;
+  ComplianceReview: ComplianceReview;
+  ComplianceReviewInput: ComplianceReviewInput;
+  ComplianceRule: ComplianceRule;
+  ComplianceRuleInput: ComplianceRuleInput;
+  ComplianceRuleVersion: ComplianceRuleVersion;
+  ComplianceRuleVersionInput: ComplianceRuleVersionInput;
   Contract: Contract;
   ContractCertificate: ContractCertificate;
   ContractCertificateLine: ContractCertificateLine;
@@ -5945,6 +6149,7 @@ export type ResolversParentTypes = ResolversObject<{
   LeadUpdateInput: LeadUpdateInput;
   LegalEntity: LegalEntity;
   LegalEntityInput: LegalEntityInput;
+  LegalJurisdiction: LegalJurisdiction;
   MatchStatementInput: MatchStatementInput;
   MaterialCategory: MaterialCategory;
   MaterialCategoryInput: MaterialCategoryInput;
@@ -6418,6 +6623,69 @@ export type CompanySummaryResolvers<ContextType = Context, ParentType extends Re
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   projectCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   userCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type ComplianceEvidenceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ComplianceEvidence'] = ResolversParentTypes['ComplianceEvidence']> = ResolversObject<{
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  expiresAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  fileKey?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  issuedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  legalEntityId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  projectId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  recordedByName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type ComplianceReportResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ComplianceReport'] = ResolversParentTypes['ComplianceReport']> = ResolversObject<{
+  expiredEvidence?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  generatedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  missingEvidence?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  reviewRequired?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  rules?: Resolver<Array<ResolversTypes['ComplianceRule']>, ParentType, ContextType>;
+  totalRules?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  verifiedRules?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type ComplianceReviewResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ComplianceReview'] = ResolversParentTypes['ComplianceReview']> = ResolversObject<{
+  credentials?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  note?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  outcome?: Resolver<ResolversTypes['ComplianceReviewOutcome'], ParentType, ContextType>;
+  reviewedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  reviewerName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type ComplianceRuleResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ComplianceRule'] = ResolversParentTypes['ComplianceRule']> = ResolversObject<{
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  jurisdiction?: Resolver<ResolversTypes['LegalJurisdiction'], ParentType, ContextType>;
+  legalEntityId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  versions?: Resolver<Array<ResolversTypes['ComplianceRuleVersion']>, ParentType, ContextType>;
+}>;
+
+export type ComplianceRuleVersionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ComplianceRuleVersion'] = ResolversParentTypes['ComplianceRuleVersion']> = ResolversObject<{
+  applicability?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  effectiveFrom?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  effectiveTo?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  evidence?: Resolver<Array<ResolversTypes['ComplianceEvidence']>, ParentType, ContextType>;
+  evidenceType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lastVerifiedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  legalSource?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  provision?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  publicationDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  responsibleRole?: Resolver<ResolversTypes['Role'], ParentType, ContextType>;
+  reviewStatus?: Resolver<ResolversTypes['ComplianceReviewStatus'], ParentType, ContextType>;
+  reviews?: Resolver<Array<ResolversTypes['ComplianceReview']>, ParentType, ContextType>;
+  sourceUrl?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  version?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  workflowCode?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 }>;
 
 export type ContractResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Contract'] = ResolversParentTypes['Contract']> = ResolversObject<{
@@ -7009,6 +7277,13 @@ export type LegalEntityResolvers<ContextType = Context, ParentType extends Resol
   vrn?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 }>;
 
+export type LegalJurisdictionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['LegalJurisdiction'] = ResolversParentTypes['LegalJurisdiction']> = ResolversObject<{
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  isActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type MaterialCategoryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['MaterialCategory'] = ResolversParentTypes['MaterialCategory']> = ResolversObject<{
   code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
@@ -7087,6 +7362,8 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   createBudgetLine?: Resolver<ResolversTypes['BudgetLine'], ParentType, ContextType, RequireFields<MutationCreateBudgetLineArgs, 'input'>>;
   createCertificate?: Resolver<ResolversTypes['ContractCertificate'], ParentType, ContextType, RequireFields<MutationCreateCertificateArgs, 'input'>>;
   createClient?: Resolver<ResolversTypes['Client'], ParentType, ContextType, RequireFields<MutationCreateClientArgs, 'input'>>;
+  createComplianceRule?: Resolver<ResolversTypes['ComplianceRule'], ParentType, ContextType, RequireFields<MutationCreateComplianceRuleArgs, 'input'>>;
+  createComplianceRuleVersion?: Resolver<ResolversTypes['ComplianceRuleVersion'], ParentType, ContextType, RequireFields<MutationCreateComplianceRuleVersionArgs, 'input'>>;
   createContract?: Resolver<ResolversTypes['Contract'], ParentType, ContextType, RequireFields<MutationCreateContractArgs, 'input'>>;
   createCostCenter?: Resolver<ResolversTypes['CostCenter'], ParentType, ContextType, RequireFields<MutationCreateCostCenterArgs, 'input'>>;
   createCostCode?: Resolver<ResolversTypes['CostCode'], ParentType, ContextType, RequireFields<MutationCreateCostCodeArgs, 'input'>>;
@@ -7161,6 +7438,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   receivePurchaseOrder?: Resolver<ResolversTypes['GoodsReceivedNote'], ParentType, ContextType, RequireFields<MutationReceivePurchaseOrderArgs, 'input'>>;
   receiveStock?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationReceiveStockArgs, 'input'>>;
   recordAttendance?: Resolver<ResolversTypes['Attendance'], ParentType, ContextType, RequireFields<MutationRecordAttendanceArgs, 'input'>>;
+  recordComplianceEvidence?: Resolver<ResolversTypes['ComplianceEvidence'], ParentType, ContextType, RequireFields<MutationRecordComplianceEvidenceArgs, 'input'>>;
   recordReceipt?: Resolver<ResolversTypes['Receipt'], ParentType, ContextType, RequireFields<MutationRecordReceiptArgs, 'input'>>;
   recordToolboxTalk?: Resolver<ResolversTypes['HseToolboxTalk'], ParentType, ContextType, RequireFields<MutationRecordToolboxTalkArgs, 'input'>>;
   refreshSession?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRefreshSessionArgs, 'device'>>;
@@ -7178,6 +7456,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   resetPassword?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationResetPasswordArgs, 'code' | 'newPassword'>>;
   reverseJournalEntry?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationReverseJournalEntryArgs, 'id' | 'reason'>>;
   reverseStockMovement?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationReverseStockMovementArgs, 'id' | 'reason'>>;
+  reviewComplianceRule?: Resolver<ResolversTypes['ComplianceReview'], ParentType, ContextType, RequireFields<MutationReviewComplianceRuleArgs, 'input'>>;
   reviewReport?: Resolver<ResolversTypes['ProgressReport'], ParentType, ContextType, RequireFields<MutationReviewReportArgs, 'approve' | 'id'>>;
   reviseQuotation?: Resolver<ResolversTypes['CrmQuotation'], ParentType, ContextType, RequireFields<MutationReviseQuotationArgs, 'id'>>;
   revokeRole?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRevokeRoleArgs, 'id'>>;
@@ -7537,6 +7816,9 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   companies?: Resolver<Array<ResolversTypes['CompanySummary']>, ParentType, ContextType, Partial<QueryCompaniesArgs>>;
   companyDetail?: Resolver<ResolversTypes['CompanyDetail'], ParentType, ContextType, RequireFields<QueryCompanyDetailArgs, 'companyId'>>;
   companyOverview?: Resolver<ResolversTypes['CompanyOverview'], ParentType, ContextType>;
+  complianceJurisdictions?: Resolver<Array<ResolversTypes['LegalJurisdiction']>, ParentType, ContextType>;
+  complianceReport?: Resolver<ResolversTypes['ComplianceReport'], ParentType, ContextType, Partial<QueryComplianceReportArgs>>;
+  complianceRules?: Resolver<Array<ResolversTypes['ComplianceRule']>, ParentType, ContextType, Partial<QueryComplianceRulesArgs>>;
   contract?: Resolver<Maybe<ResolversTypes['Contract']>, ParentType, ContextType, RequireFields<QueryContractArgs, 'id'>>;
   contractCertificates?: Resolver<Array<ResolversTypes['ContractCertificate']>, ParentType, ContextType, Partial<QueryContractCertificatesArgs>>;
   contracts?: Resolver<Array<ResolversTypes['Contract']>, ParentType, ContextType, Partial<QueryContractsArgs>>;
@@ -8060,6 +8342,11 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   CompanyDetail?: CompanyDetailResolvers<ContextType>;
   CompanyOverview?: CompanyOverviewResolvers<ContextType>;
   CompanySummary?: CompanySummaryResolvers<ContextType>;
+  ComplianceEvidence?: ComplianceEvidenceResolvers<ContextType>;
+  ComplianceReport?: ComplianceReportResolvers<ContextType>;
+  ComplianceReview?: ComplianceReviewResolvers<ContextType>;
+  ComplianceRule?: ComplianceRuleResolvers<ContextType>;
+  ComplianceRuleVersion?: ComplianceRuleVersionResolvers<ContextType>;
   Contract?: ContractResolvers<ContextType>;
   ContractCertificate?: ContractCertificateResolvers<ContextType>;
   ContractCertificateLine?: ContractCertificateLineResolvers<ContextType>;
@@ -8111,6 +8398,7 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   JournalEntry?: JournalEntryResolvers<ContextType>;
   JournalLine?: JournalLineResolvers<ContextType>;
   LegalEntity?: LegalEntityResolvers<ContextType>;
+  LegalJurisdiction?: LegalJurisdictionResolvers<ContextType>;
   MaterialCategory?: MaterialCategoryResolvers<ContextType>;
   Media?: MediaResolvers<ContextType>;
   MfaSetupPayload?: MfaSetupPayloadResolvers<ContextType>;
