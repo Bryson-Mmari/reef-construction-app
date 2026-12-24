@@ -127,6 +127,24 @@ enum ComplianceReviewOutcome {
   LEGAL_REVIEW_REQUIRED
 }
 
+enum HseSafetyInspectionStatus {
+  PASSED
+  ACTION_REQUIRED
+}
+
+enum HsePpeStatus {
+  ISSUED
+  RETURNED
+}
+
+enum HseEnvironmentCategory {
+  AIR
+  WATER
+  NOISE
+  WASTE
+  OTHER
+}
+
 // ---------- Company and users ----------
 
 model Company {
@@ -226,6 +244,9 @@ model Company {
   hseToolboxTalks               HseToolboxTalk[]
   hseToolboxAttendance          HseToolboxAttendance[]
   hseIncidents                  HseIncident[]
+  hseSafetyInspections          HseSafetyInspection[]
+  hsePpeIssues                  HsePpeIssue[]
+  hseEnvironmentReadings        HseEnvironmentReading[]
   bankStatements    BankStatement[]
   bankStatementLines BankStatementLine[]
   taxProfiles       TaxProfile[]
@@ -296,6 +317,9 @@ model User {
   complianceRulesCreated  ComplianceRule[] @relation("ComplianceRuleAuthor")
   complianceEvidenceRecorded ComplianceEvidence[] @relation("ComplianceEvidenceRecorder")
   complianceReviews ComplianceReview[] @relation("ComplianceReviewer")
+  hseSafetyInspections HseSafetyInspection[] @relation("HseInspectionPerformer")
+  hsePpeIssuesIssued HsePpeIssue[] @relation("HsePpeIssuer")
+  hseEnvironmentReadings HseEnvironmentReading[] @relation("HseEnvironmentRecorder")
   timesheetsApproved      Timesheet[]        @relation("TimesheetApprover")
   comments                Comment[]          @relation("CommentAuthor")
   mentions                Mention[]          @relation("MentionUser")
@@ -749,6 +773,74 @@ model HseIncident {
   @@unique([companyId, number])
   @@index([companyId, projectId, status])
   @@map("hse_incident")
+}
+
+model HseSafetyInspection {
+  id          String                    @id @default(uuid())
+  companyId   String
+  projectId   String
+  number      String
+  title       String
+  inspectedAt DateTime
+  status      HseSafetyInspectionStatus
+  notes       String?
+  answers     Json
+  inspectorId String
+  createdAt   DateTime                  @default(now())
+
+  company   Company @relation(fields: [companyId], references: [id])
+  project   Project @relation(fields: [projectId], references: [id])
+  inspector User    @relation("HseInspectionPerformer", fields: [inspectorId], references: [id])
+
+  @@unique([companyId, number])
+  @@index([companyId, projectId, inspectedAt])
+  @@map("hse_safety_inspection")
+}
+
+model HsePpeIssue {
+  id                String      @id @default(uuid())
+  companyId         String
+  projectId         String
+  item              String
+  quantity          Int
+  recipientName     String
+  issuedAt          DateTime
+  expectedReturnAt  DateTime?
+  returnedAt        DateTime?
+  returnCondition   String?
+  status            HsePpeStatus @default(ISSUED)
+  notes             String?
+  issuedById        String
+  createdAt         DateTime    @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
+  issuedBy User   @relation("HsePpeIssuer", fields: [issuedById], references: [id])
+
+  @@index([companyId, projectId, status, issuedAt])
+  @@map("hse_ppe_issue")
+}
+
+model HseEnvironmentReading {
+  id           String                @id @default(uuid())
+  companyId    String
+  projectId    String
+  category     HseEnvironmentCategory
+  metric       String
+  value        String
+  unit         String?
+  measuredAt   DateTime
+  location     String?
+  notes        String?
+  recordedById String
+  createdAt    DateTime              @default(now())
+
+  company    Company @relation(fields: [companyId], references: [id])
+  project    Project @relation(fields: [projectId], references: [id])
+  recordedBy User    @relation("HseEnvironmentRecorder", fields: [recordedById], references: [id])
+
+  @@index([companyId, projectId, category, measuredAt])
+  @@map("hse_environment_reading")
 }
 
 // ---------- Quality and corrective actions ----------
@@ -3014,6 +3106,9 @@ model Project {
   hseRisks              HseRiskAssessment[]
   hseToolboxTalks       HseToolboxTalk[]
   hseIncidents          HseIncident[]
+  hseSafetyInspections  HseSafetyInspection[]
+  hsePpeIssues          HsePpeIssue[]
+  hseEnvironmentReadings HseEnvironmentReading[]
   complianceEvidence    ComplianceEvidence[]
   warehouses       Warehouse[]
   stockMovements   StockMovement[]

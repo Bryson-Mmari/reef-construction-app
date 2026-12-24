@@ -167,6 +167,59 @@ describe('HSE', () => {
     expect(closed.data!.closeIncident.closeNote).toBe('Investigated and fixed');
   });
 
+  it('records safety inspections, PPE issue and return, and environmental observations', async () => {
+    const inspection = await gql(
+      `mutation($input: HseSafetyInspectionInput!) {
+        recordHseSafetyInspection(input: $input) { number status answers { question passed } inspectorName }
+      }`,
+      { input: {
+        projectId: ctx.project.id,
+        title: 'Temporary works safety check',
+        answers: [
+          { question: 'Access route is clear', passed: true },
+          { question: 'Edge protection is complete', passed: false, note: 'One opening needs a guard rail' },
+        ],
+      } },
+      ctx.engineer,
+    );
+    expect(inspection.errors).toBeUndefined();
+    expect(inspection.data!.recordHseSafetyInspection).toMatchObject({ status: 'ACTION_REQUIRED', inspectorName: 'ENGINEER User 2' });
+    expect(inspection.data!.recordHseSafetyInspection.number).toMatch(/^HSI-/);
+
+    const issued = await gql(
+      `mutation($input: HsePpeIssueInput!) { issuePpe(input: $input) { id status item recipientName quantity } }`,
+      { input: { projectId: ctx.project.id, item: 'Safety harness', quantity: 1, recipientName: 'Asha M.' } },
+      ctx.engineer,
+    );
+    expect(issued.errors).toBeUndefined();
+    expect(issued.data!.issuePpe.status).toBe('ISSUED');
+
+    const returned = await gql(
+      `mutation($input: HsePpeReturnInput!) { returnPpe(input: $input) { status returnCondition } }`,
+      { input: { id: issued.data!.issuePpe.id, returnCondition: 'Serviceable' } },
+      ctx.engineer,
+    );
+    expect(returned.data!.returnPpe).toMatchObject({ status: 'RETURNED', returnCondition: 'Serviceable' });
+
+    const reading = await gql(
+      `mutation($input: HseEnvironmentReadingInput!) {
+        recordEnvironmentalMonitoring(input: $input) { category metric value unit recordedByName }
+      }`,
+      { input: {
+        projectId: ctx.project.id, category: 'NOISE', metric: 'Boundary reading',
+        value: '67', unit: 'dBA', location: 'North boundary',
+      } },
+      ctx.engineer,
+    );
+    expect(reading.errors).toBeUndefined();
+    expect(reading.data!.recordEnvironmentalMonitoring).toMatchObject({ category: 'NOISE', value: '67', unit: 'dBA' });
+
+    const hidden = await gql(`query { hsePpeIssues { id } hseSafetyInspections { id } hseEnvironmentReadings { id } }`, {}, ctx.otherOwner);
+    expect(hidden.data!.hsePpeIssues).toHaveLength(0);
+    expect(hidden.data!.hseSafetyInspections).toHaveLength(0);
+    expect(hidden.data!.hseEnvironmentReadings).toHaveLength(0);
+  });
+
   it('refuses a worker and hides other companies', async () => {
     const denied = await gql(
       `mutation($input: HseIncidentInput!) { reportIncident(input: $input) { id } }`,

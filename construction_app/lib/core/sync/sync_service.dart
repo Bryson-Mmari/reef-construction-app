@@ -74,6 +74,14 @@ class SyncService {
           await api.query(transferStockMutation, {'input': vars});
         } else if (entry.operation == 'ADJUST_STOCK') {
           await api.query(adjustStockMutation, {'input': vars});
+        } else if (entry.operation == 'RECORD_HSE_INSPECTION') {
+          await api.query(recordHseInspectionMutation, {'input': vars});
+        } else if (entry.operation == 'ISSUE_PPE') {
+          await api.query(issuePpeMutation, {'input': vars});
+        } else if (entry.operation == 'RETURN_PPE') {
+          await api.query(returnPpeMutation, {'input': vars});
+        } else if (entry.operation == 'RECORD_ENVIRONMENT') {
+          await api.query(recordEnvironmentMutation, {'input': vars});
         }
         await outbox.done(entry.id);
         sent++;
@@ -139,6 +147,24 @@ class SyncService {
     });
   }
 }
+
+const recordHseInspectionMutation = '''
+mutation(\$input: HseSafetyInspectionInput!) {
+  recordHseSafetyInspection(input: \$input) { id }
+}''';
+
+const issuePpeMutation = '''
+mutation(\$input: HsePpeIssueInput!) { issuePpe(input: \$input) { id } }
+''';
+
+const returnPpeMutation = '''
+mutation(\$input: HsePpeReturnInput!) { returnPpe(input: \$input) { id } }
+''';
+
+const recordEnvironmentMutation = '''
+mutation(\$input: HseEnvironmentReadingInput!) {
+  recordEnvironmentalMonitoring(input: \$input) { id }
+}''';
 
 final syncServiceProvider = Provider<SyncService>(
   (ref) => SyncService(

@@ -52,6 +52,45 @@ const incidentInput = z.object({
   regulatoryNotified: z.boolean().optional(),
 });
 
+const safetyInspectionInput = z.object({
+  projectId: z.string().uuid(),
+  title: z.string().min(3).max(200),
+  inspectedAt: dateString.optional().nullable(),
+  notes: z.string().max(2000).optional().nullable(),
+  answers: z.array(z.object({
+    question: z.string().min(2).max(300),
+    passed: z.boolean(),
+    note: z.string().max(1000).optional().nullable(),
+  })).min(1).max(100),
+});
+
+const ppeInput = z.object({
+  projectId: z.string().uuid(),
+  item: z.string().min(2).max(200),
+  quantity: z.number().int().min(1).max(10000),
+  recipientName: z.string().min(2).max(200),
+  issuedAt: dateString.optional().nullable(),
+  expectedReturnAt: dateString.optional().nullable(),
+  notes: z.string().max(1000).optional().nullable(),
+});
+
+const ppeReturnInput = z.object({
+  id: z.string().uuid(),
+  returnedAt: dateString.optional().nullable(),
+  returnCondition: z.string().min(2).max(500),
+});
+
+const environmentInput = z.object({
+  projectId: z.string().uuid(),
+  category: z.enum(['AIR', 'WATER', 'NOISE', 'WASTE', 'OTHER']),
+  metric: z.string().min(2).max(200),
+  value: z.string().min(1).max(100),
+  unit: z.string().max(40).optional().nullable(),
+  measuredAt: dateString.optional().nullable(),
+  location: z.string().max(200).optional().nullable(),
+  notes: z.string().max(2000).optional().nullable(),
+});
+
 const closeInput = z.object({ id: z.string().uuid(), note: z.string().min(3).max(1000) });
 const idInput = z.object({ id: z.string().uuid() });
 
@@ -107,6 +146,53 @@ export const hseResolvers = {
           ...(user.role === 'ENGINEER' ? { projectId: { in: user.projectIds } } : {}),
         },
         orderBy: { occurredAt: 'desc' },
+        ...page(args),
+      });
+    },
+
+    hseSafetyInspections: async (_: unknown, args: any, ctx: Context) => {
+      const user = reader(ctx);
+      if (args?.projectId) await loadProject(ctx, args.projectId);
+      return ctx.prisma.hseSafetyInspection.findMany({
+        where: {
+          companyId: user.companyId,
+          ...(args?.projectId ? { projectId: args.projectId } : {}),
+          ...(user.role === 'ENGINEER' ? { projectId: { in: user.projectIds } } : {}),
+        },
+        include: { project: true, inspector: true },
+        orderBy: { inspectedAt: 'desc' },
+        ...page(args),
+      });
+    },
+
+    hsePpeIssues: async (_: unknown, args: any, ctx: Context) => {
+      const user = reader(ctx);
+      if (args?.projectId) await loadProject(ctx, args.projectId);
+      return ctx.prisma.hsePpeIssue.findMany({
+        where: {
+          companyId: user.companyId,
+          ...(args?.projectId ? { projectId: args.projectId } : {}),
+          ...(args?.status ? { status: args.status } : {}),
+          ...(user.role === 'ENGINEER' ? { projectId: { in: user.projectIds } } : {}),
+        },
+        include: { project: true, issuedBy: true },
+        orderBy: { issuedAt: 'desc' },
+        ...page(args),
+      });
+    },
+
+    hseEnvironmentReadings: async (_: unknown, args: any, ctx: Context) => {
+      const user = reader(ctx);
+      if (args?.projectId) await loadProject(ctx, args.projectId);
+      return ctx.prisma.hseEnvironmentReading.findMany({
+        where: {
+          companyId: user.companyId,
+          ...(args?.projectId ? { projectId: args.projectId } : {}),
+          ...(args?.category ? { category: args.category } : {}),
+          ...(user.role === 'ENGINEER' ? { projectId: { in: user.projectIds } } : {}),
+        },
+        include: { project: true, recordedBy: true },
+        orderBy: { measuredAt: 'desc' },
         ...page(args),
       });
     },
@@ -232,6 +318,83 @@ export const hseResolvers = {
       return incident;
     },
 
+    recordHseSafetyInspection: async (_: unknown, { input }: any, ctx: Context) => {
+      const user = writer(ctx);
+      const data = parseInput(safetyInspectionInput, input);
+      const project = await loadProject(ctx, data.projectId);
+      return withTx(ctx, async (tx) => {
+        const number = await nextNumber(tx, user.companyId, 'HSE_SAFETY_INSPECTION', new Date().getFullYear(), 'HSI-');
+        return tx.hseSafetyInspection.create({
+          data: {
+            companyId: user.companyId,
+            projectId: project.id,
+            number,
+            title: data.title,
+            inspectedAt: new Date(data.inspectedAt ?? new Date().toISOString().slice(0, 10)),
+            status: data.answers.every((answer) => answer.passed) ? 'PASSED' : 'ACTION_REQUIRED',
+            notes: data.notes ?? null,
+            answers: data.answers,
+            inspectorId: user.userId,
+          },
+          include: { project: true, inspector: true },
+        });
+      });
+    },
+
+    issuePpe: async (_: unknown, { input }: any, ctx: Context) => {
+      const user = writer(ctx);
+      const data = parseInput(ppeInput, input);
+      const project = await loadProject(ctx, data.projectId);
+      return ctx.prisma.hsePpeIssue.create({
+        data: {
+          companyId: user.companyId,
+          projectId: project.id,
+          item: data.item,
+          quantity: data.quantity,
+          recipientName: data.recipientName,
+          issuedAt: new Date(data.issuedAt ?? new Date().toISOString().slice(0, 10)),
+          expectedReturnAt: data.expectedReturnAt ? new Date(data.expectedReturnAt) : null,
+          notes: data.notes ?? null,
+          issuedById: user.userId,
+        },
+        include: { project: true, issuedBy: true },
+      });
+    },
+
+    returnPpe: async (_: unknown, { input }: any, ctx: Context) => {
+      const user = writer(ctx);
+      const data = parseInput(ppeReturnInput, input);
+      const row = await ctx.prisma.hsePpeIssue.findFirst({ where: { id: data.id, companyId: user.companyId } });
+      if (!row) throw new GraphQLError('PPE issue not found');
+      if (row.status !== 'ISSUED') throw new GraphQLError('This PPE issue was already returned');
+      return ctx.prisma.hsePpeIssue.update({
+        where: { id: row.id },
+        data: { status: 'RETURNED', returnedAt: new Date(data.returnedAt ?? new Date().toISOString().slice(0, 10)), returnCondition: data.returnCondition },
+        include: { project: true, issuedBy: true },
+      });
+    },
+
+    recordEnvironmentalMonitoring: async (_: unknown, { input }: any, ctx: Context) => {
+      const user = writer(ctx);
+      const data = parseInput(environmentInput, input);
+      const project = await loadProject(ctx, data.projectId);
+      return ctx.prisma.hseEnvironmentReading.create({
+        data: {
+          companyId: user.companyId,
+          projectId: project.id,
+          category: data.category,
+          metric: data.metric,
+          value: data.value,
+          unit: data.unit ?? null,
+          measuredAt: new Date(data.measuredAt ?? new Date().toISOString().slice(0, 10)),
+          location: data.location ?? null,
+          notes: data.notes ?? null,
+          recordedById: user.userId,
+        },
+        include: { project: true, recordedBy: true },
+      });
+    },
+
     investigateIncident: async (_: unknown, args: any, ctx: Context) => {
       const user = writer(ctx);
       const { id } = parseInput(idInput, args);
@@ -308,5 +471,26 @@ export const hseResolvers = {
       ctx.prisma.correctiveAction.findMany({
         where: { sourceType: 'INCIDENT', sourceId: i.id },
       }),
+  },
+
+  HseSafetyInspection: {
+    inspectedAt: (inspection: any) => inspection.inspectedAt.toISOString(),
+    createdAt: (inspection: any) => inspection.createdAt.toISOString(),
+    project: (inspection: any, _: unknown, ctx: Context) => inspection.project ?? ctx.prisma.project.findUniqueOrThrow({ where: { id: inspection.projectId } }),
+    inspectorName: (inspection: any) => inspection.inspector ? [inspection.inspector.firstName, inspection.inspector.lastName].filter(Boolean).join(' ') : 'Unknown',
+  },
+
+  HsePpeIssue: {
+    issuedAt: (issue: any) => issue.issuedAt.toISOString(),
+    expectedReturnAt: (issue: any) => issue.expectedReturnAt?.toISOString() ?? null,
+    returnedAt: (issue: any) => issue.returnedAt?.toISOString() ?? null,
+    project: (issue: any, _: unknown, ctx: Context) => issue.project ?? ctx.prisma.project.findUniqueOrThrow({ where: { id: issue.projectId } }),
+    issuedByName: (issue: any) => issue.issuedBy ? [issue.issuedBy.firstName, issue.issuedBy.lastName].filter(Boolean).join(' ') : 'Unknown',
+  },
+
+  HseEnvironmentReading: {
+    measuredAt: (reading: any) => reading.measuredAt.toISOString(),
+    project: (reading: any, _: unknown, ctx: Context) => reading.project ?? ctx.prisma.project.findUniqueOrThrow({ where: { id: reading.projectId } }),
+    recordedByName: (reading: any) => reading.recordedBy ? [reading.recordedBy.firstName, reading.recordedBy.lastName].filter(Boolean).join(' ') : 'Unknown',
   },
 };

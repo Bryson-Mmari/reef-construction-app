@@ -53,6 +53,12 @@ class ProfileScreen extends ConsumerWidget {
             title: Text(l10n.inspections),
             onTap: () => context.push('/inspections'),
           ),
+        if (canField)
+          ListTile(
+            leading: const Icon(Icons.health_and_safety_outlined),
+            title: const Text('HSE field records'),
+            onTap: () => context.push('/hse-field'),
+          ),
         if (canReadCompliance)
           ListTile(
             leading: const Icon(Icons.gavel_outlined),

@@ -3653,6 +3653,24 @@ export const typeDefs = `#graphql
     CLOSED
   }
 
+  enum HseSafetyInspectionStatus {
+    PASSED
+    ACTION_REQUIRED
+  }
+
+  enum HsePpeStatus {
+    ISSUED
+    RETURNED
+  }
+
+  enum HseEnvironmentCategory {
+    AIR
+    WATER
+    NOISE
+    WASTE
+    OTHER
+  }
+
   type HseHazard {
     id: ID!
     description: String!
@@ -3706,6 +3724,53 @@ export const typeDefs = `#graphql
     actions: [CorrectiveAction!]!
   }
 
+  type HseInspectionAnswer {
+    question: String!
+    passed: Boolean!
+    note: String
+  }
+
+  type HseSafetyInspection {
+    id: ID!
+    number: String!
+    title: String!
+    inspectedAt: String
+    status: HseSafetyInspectionStatus!
+    notes: String
+    project: Project!
+    answers: [HseInspectionAnswer!]!
+    inspectorName: String!
+    createdAt: String!
+  }
+
+  type HsePpeIssue {
+    id: ID!
+    item: String!
+    quantity: Int!
+    recipientName: String!
+    issuedAt: String!
+    expectedReturnAt: String
+    returnedAt: String
+    returnCondition: String
+    status: HsePpeStatus!
+    notes: String
+    project: Project!
+    issuedByName: String!
+  }
+
+  type HseEnvironmentReading {
+    id: ID!
+    category: HseEnvironmentCategory!
+    metric: String!
+    value: String!
+    unit: String
+    measuredAt: String!
+    location: String
+    notes: String
+    project: Project!
+    recordedByName: String!
+  }
+
   input HseHazardInput {
     description: String!
     likelihood: Int!
@@ -3742,6 +3807,47 @@ export const typeDefs = `#graphql
     regulatoryNotified: Boolean
   }
 
+  input HseInspectionAnswerInput {
+    question: String!
+    passed: Boolean!
+    note: String
+  }
+
+  input HseSafetyInspectionInput {
+    projectId: ID!
+    title: String!
+    inspectedAt: String!
+    notes: String
+    answers: [HseInspectionAnswerInput!]!
+  }
+
+  input HsePpeIssueInput {
+    projectId: ID!
+    item: String!
+    quantity: Int!
+    recipientName: String!
+    issuedAt: String
+    expectedReturnAt: String
+    notes: String
+  }
+
+  input HsePpeReturnInput {
+    id: ID!
+    returnedAt: String
+    returnCondition: String!
+  }
+
+  input HseEnvironmentReadingInput {
+    projectId: ID!
+    category: HseEnvironmentCategory!
+    metric: String!
+    value: String!
+    unit: String
+    measuredAt: String
+    location: String
+    notes: String
+  }
+
   input CloseIncidentInput {
     id: ID!
     note: String!
@@ -3756,6 +3862,9 @@ export const typeDefs = `#graphql
       skip: Int
       take: Int
     ): [HseIncident!]!
+    hseSafetyInspections(projectId: ID, skip: Int, take: Int): [HseSafetyInspection!]!
+    hsePpeIssues(projectId: ID, status: HsePpeStatus, skip: Int, take: Int): [HsePpeIssue!]!
+    hseEnvironmentReadings(projectId: ID, category: HseEnvironmentCategory, skip: Int, take: Int): [HseEnvironmentReading!]!
   }
 
   extend type Mutation {
@@ -3765,6 +3874,10 @@ export const typeDefs = `#graphql
     reportIncident(input: HseIncidentInput!): HseIncident!
     investigateIncident(id: ID!): HseIncident!
     closeIncident(input: CloseIncidentInput!): HseIncident!
+    recordHseSafetyInspection(input: HseSafetyInspectionInput!): HseSafetyInspection!
+    issuePpe(input: HsePpeIssueInput!): HsePpeIssue!
+    returnPpe(input: HsePpeReturnInput!): HsePpeIssue!
+    recordEnvironmentalMonitoring(input: HseEnvironmentReadingInput!): HseEnvironmentReading!
   }
 
   # ---------- Jurisdiction compliance ----------

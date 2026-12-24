@@ -1649,6 +1649,39 @@ export type HseAttendeeInput = {
   name?: InputMaybe<Scalars['String']['input']>;
 };
 
+export enum HseEnvironmentCategory {
+  Air = 'AIR',
+  Noise = 'NOISE',
+  Other = 'OTHER',
+  Waste = 'WASTE',
+  Water = 'WATER'
+}
+
+export type HseEnvironmentReading = {
+  __typename?: 'HseEnvironmentReading';
+  category: HseEnvironmentCategory;
+  id: Scalars['ID']['output'];
+  location?: Maybe<Scalars['String']['output']>;
+  measuredAt: Scalars['String']['output'];
+  metric: Scalars['String']['output'];
+  notes?: Maybe<Scalars['String']['output']>;
+  project: Project;
+  recordedByName: Scalars['String']['output'];
+  unit?: Maybe<Scalars['String']['output']>;
+  value: Scalars['String']['output'];
+};
+
+export type HseEnvironmentReadingInput = {
+  category: HseEnvironmentCategory;
+  location?: InputMaybe<Scalars['String']['input']>;
+  measuredAt?: InputMaybe<Scalars['String']['input']>;
+  metric: Scalars['String']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
+  projectId: Scalars['ID']['input'];
+  unit?: InputMaybe<Scalars['String']['input']>;
+  value: Scalars['String']['input'];
+};
+
 export type HseHazard = {
   __typename?: 'HseHazard';
   controls?: Maybe<Scalars['String']['output']>;
@@ -1705,6 +1738,56 @@ export enum HseIncidentType {
   Property = 'PROPERTY'
 }
 
+export type HseInspectionAnswer = {
+  __typename?: 'HseInspectionAnswer';
+  note?: Maybe<Scalars['String']['output']>;
+  passed: Scalars['Boolean']['output'];
+  question: Scalars['String']['output'];
+};
+
+export type HseInspectionAnswerInput = {
+  note?: InputMaybe<Scalars['String']['input']>;
+  passed: Scalars['Boolean']['input'];
+  question: Scalars['String']['input'];
+};
+
+export type HsePpeIssue = {
+  __typename?: 'HsePpeIssue';
+  expectedReturnAt?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  issuedAt: Scalars['String']['output'];
+  issuedByName: Scalars['String']['output'];
+  item: Scalars['String']['output'];
+  notes?: Maybe<Scalars['String']['output']>;
+  project: Project;
+  quantity: Scalars['Int']['output'];
+  recipientName: Scalars['String']['output'];
+  returnCondition?: Maybe<Scalars['String']['output']>;
+  returnedAt?: Maybe<Scalars['String']['output']>;
+  status: HsePpeStatus;
+};
+
+export type HsePpeIssueInput = {
+  expectedReturnAt?: InputMaybe<Scalars['String']['input']>;
+  issuedAt?: InputMaybe<Scalars['String']['input']>;
+  item: Scalars['String']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
+  projectId: Scalars['ID']['input'];
+  quantity: Scalars['Int']['input'];
+  recipientName: Scalars['String']['input'];
+};
+
+export type HsePpeReturnInput = {
+  id: Scalars['ID']['input'];
+  returnCondition: Scalars['String']['input'];
+  returnedAt?: InputMaybe<Scalars['String']['input']>;
+};
+
+export enum HsePpeStatus {
+  Issued = 'ISSUED',
+  Returned = 'RETURNED'
+}
+
 export type HseRiskAssessment = {
   __typename?: 'HseRiskAssessment';
   activity?: Maybe<Scalars['String']['output']>;
@@ -1727,6 +1810,33 @@ export type HseRiskInput = {
 export enum HseRiskStatus {
   Approved = 'APPROVED',
   Draft = 'DRAFT'
+}
+
+export type HseSafetyInspection = {
+  __typename?: 'HseSafetyInspection';
+  answers: Array<HseInspectionAnswer>;
+  createdAt: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  inspectedAt?: Maybe<Scalars['String']['output']>;
+  inspectorName: Scalars['String']['output'];
+  notes?: Maybe<Scalars['String']['output']>;
+  number: Scalars['String']['output'];
+  project: Project;
+  status: HseSafetyInspectionStatus;
+  title: Scalars['String']['output'];
+};
+
+export type HseSafetyInspectionInput = {
+  answers: Array<HseInspectionAnswerInput>;
+  inspectedAt: Scalars['String']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
+  projectId: Scalars['ID']['input'];
+  title: Scalars['String']['input'];
+};
+
+export enum HseSafetyInspectionStatus {
+  ActionRequired = 'ACTION_REQUIRED',
+  Passed = 'PASSED'
 }
 
 export enum HseSeverity {
@@ -2188,6 +2298,7 @@ export type Mutation = {
   importStatement: Scalars['ID']['output'];
   investigateIncident: HseIncident;
   invoiceCertificate: CustomerInvoice;
+  issuePpe: HsePpeIssue;
   issueStock: StockMovement;
   joinWithCode: AuthPayload;
   logEquipmentUsage: EquipmentUsageLog;
@@ -2216,6 +2327,8 @@ export type Mutation = {
   receiveStock: StockMovement;
   recordAttendance: Attendance;
   recordComplianceEvidence: ComplianceEvidence;
+  recordEnvironmentalMonitoring: HseEnvironmentReading;
+  recordHseSafetyInspection: HseSafetyInspection;
   recordReceipt: Receipt;
   recordToolboxTalk: HseToolboxTalk;
   refreshSession: AuthPayload;
@@ -2231,6 +2344,7 @@ export type Mutation = {
   requestInspection: QmsInspection;
   requestPasswordReset: RequestResetResult;
   resetPassword: Scalars['Boolean']['output'];
+  returnPpe: HsePpeIssue;
   reverseJournalEntry: JournalEntry;
   reverseStockMovement: StockMovement;
   reviewComplianceRule: ComplianceReview;
@@ -2833,6 +2947,11 @@ export type MutationInvoiceCertificateArgs = {
 };
 
 
+export type MutationIssuePpeArgs = {
+  input: HsePpeIssueInput;
+};
+
+
 export type MutationIssueStockArgs = {
   input: IssueStockInput;
 };
@@ -2963,6 +3082,16 @@ export type MutationRecordComplianceEvidenceArgs = {
 };
 
 
+export type MutationRecordEnvironmentalMonitoringArgs = {
+  input: HseEnvironmentReadingInput;
+};
+
+
+export type MutationRecordHseSafetyInspectionArgs = {
+  input: HseSafetyInspectionInput;
+};
+
+
 export type MutationRecordReceiptArgs = {
   input: ReceiptInput;
 };
@@ -3036,6 +3165,11 @@ export type MutationRequestPasswordResetArgs = {
 export type MutationResetPasswordArgs = {
   code: Scalars['String']['input'];
   newPassword: Scalars['String']['input'];
+};
+
+
+export type MutationReturnPpeArgs = {
+  input: HsePpeReturnInput;
 };
 
 
@@ -3955,8 +4089,11 @@ export type Query = {
   goodsReceivedNote?: Maybe<GoodsReceivedNote>;
   goodsReceivedNotes: Array<GoodsReceivedNote>;
   health: Scalars['String']['output'];
+  hseEnvironmentReadings: Array<HseEnvironmentReading>;
   hseIncidents: Array<HseIncident>;
+  hsePpeIssues: Array<HsePpeIssue>;
   hseRisks: Array<HseRiskAssessment>;
+  hseSafetyInspections: Array<HseSafetyInspection>;
   hseToolboxTalks: Array<HseToolboxTalk>;
   iamRoles: Array<IamRole>;
   incomeStatement: IncomeStatement;
@@ -4357,6 +4494,14 @@ export type QueryGoodsReceivedNotesArgs = {
 };
 
 
+export type QueryHseEnvironmentReadingsArgs = {
+  category?: InputMaybe<HseEnvironmentCategory>;
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryHseIncidentsArgs = {
   projectId?: InputMaybe<Scalars['ID']['input']>;
   skip?: InputMaybe<Scalars['Int']['input']>;
@@ -4365,7 +4510,22 @@ export type QueryHseIncidentsArgs = {
 };
 
 
+export type QueryHsePpeIssuesArgs = {
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<HsePpeStatus>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryHseRisksArgs = {
+  projectId?: InputMaybe<Scalars['ID']['input']>;
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryHseSafetyInspectionsArgs = {
   projectId?: InputMaybe<Scalars['ID']['input']>;
   skip?: InputMaybe<Scalars['Int']['input']>;
   take?: InputMaybe<Scalars['Int']['input']>;
@@ -5780,15 +5940,27 @@ export type ResolversTypes = ResolversObject<{
   GoodsReceivedNoteLine: ResolverTypeWrapper<GoodsReceivedNoteLine>;
   GrnLineInput: GrnLineInput;
   HseAttendeeInput: HseAttendeeInput;
+  HseEnvironmentCategory: HseEnvironmentCategory;
+  HseEnvironmentReading: ResolverTypeWrapper<HseEnvironmentReading>;
+  HseEnvironmentReadingInput: HseEnvironmentReadingInput;
   HseHazard: ResolverTypeWrapper<HseHazard>;
   HseHazardInput: HseHazardInput;
   HseIncident: ResolverTypeWrapper<HseIncident>;
   HseIncidentInput: HseIncidentInput;
   HseIncidentStatus: HseIncidentStatus;
   HseIncidentType: HseIncidentType;
+  HseInspectionAnswer: ResolverTypeWrapper<HseInspectionAnswer>;
+  HseInspectionAnswerInput: HseInspectionAnswerInput;
+  HsePpeIssue: ResolverTypeWrapper<HsePpeIssue>;
+  HsePpeIssueInput: HsePpeIssueInput;
+  HsePpeReturnInput: HsePpeReturnInput;
+  HsePpeStatus: HsePpeStatus;
   HseRiskAssessment: ResolverTypeWrapper<HseRiskAssessment>;
   HseRiskInput: HseRiskInput;
   HseRiskStatus: HseRiskStatus;
+  HseSafetyInspection: ResolverTypeWrapper<HseSafetyInspection>;
+  HseSafetyInspectionInput: HseSafetyInspectionInput;
+  HseSafetyInspectionStatus: HseSafetyInspectionStatus;
   HseSeverity: HseSeverity;
   HseToolboxAttendance: ResolverTypeWrapper<HseToolboxAttendance>;
   HseToolboxInput: HseToolboxInput;
@@ -6117,12 +6289,21 @@ export type ResolversParentTypes = ResolversObject<{
   GoodsReceivedNoteLine: GoodsReceivedNoteLine;
   GrnLineInput: GrnLineInput;
   HseAttendeeInput: HseAttendeeInput;
+  HseEnvironmentReading: HseEnvironmentReading;
+  HseEnvironmentReadingInput: HseEnvironmentReadingInput;
   HseHazard: HseHazard;
   HseHazardInput: HseHazardInput;
   HseIncident: HseIncident;
   HseIncidentInput: HseIncidentInput;
+  HseInspectionAnswer: HseInspectionAnswer;
+  HseInspectionAnswerInput: HseInspectionAnswerInput;
+  HsePpeIssue: HsePpeIssue;
+  HsePpeIssueInput: HsePpeIssueInput;
+  HsePpeReturnInput: HsePpeReturnInput;
   HseRiskAssessment: HseRiskAssessment;
   HseRiskInput: HseRiskInput;
+  HseSafetyInspection: HseSafetyInspection;
+  HseSafetyInspectionInput: HseSafetyInspectionInput;
   HseToolboxAttendance: HseToolboxAttendance;
   HseToolboxInput: HseToolboxInput;
   HseToolboxTalk: HseToolboxTalk;
@@ -7129,6 +7310,19 @@ export type GoodsReceivedNoteLineResolvers<ContextType = Context, ParentType ext
   unitCost?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
+export type HseEnvironmentReadingResolvers<ContextType = Context, ParentType extends ResolversParentTypes['HseEnvironmentReading'] = ResolversParentTypes['HseEnvironmentReading']> = ResolversObject<{
+  category?: Resolver<ResolversTypes['HseEnvironmentCategory'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  location?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  measuredAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  metric?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  project?: Resolver<ResolversTypes['Project'], ParentType, ContextType>;
+  recordedByName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  unit?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  value?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
 export type HseHazardResolvers<ContextType = Context, ParentType extends ResolversParentTypes['HseHazard'] = ResolversParentTypes['HseHazard']> = ResolversObject<{
   controls?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -7154,6 +7348,27 @@ export type HseIncidentResolvers<ContextType = Context, ParentType extends Resol
   type?: Resolver<ResolversTypes['HseIncidentType'], ParentType, ContextType>;
 }>;
 
+export type HseInspectionAnswerResolvers<ContextType = Context, ParentType extends ResolversParentTypes['HseInspectionAnswer'] = ResolversParentTypes['HseInspectionAnswer']> = ResolversObject<{
+  note?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  passed?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  question?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type HsePpeIssueResolvers<ContextType = Context, ParentType extends ResolversParentTypes['HsePpeIssue'] = ResolversParentTypes['HsePpeIssue']> = ResolversObject<{
+  expectedReturnAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  issuedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  issuedByName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  item?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  project?: Resolver<ResolversTypes['Project'], ParentType, ContextType>;
+  quantity?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  recipientName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  returnCondition?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  returnedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['HsePpeStatus'], ParentType, ContextType>;
+}>;
+
 export type HseRiskAssessmentResolvers<ContextType = Context, ParentType extends ResolversParentTypes['HseRiskAssessment'] = ResolversParentTypes['HseRiskAssessment']> = ResolversObject<{
   activity?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   approvedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -7162,6 +7377,19 @@ export type HseRiskAssessmentResolvers<ContextType = Context, ParentType extends
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['HseRiskStatus'], ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+}>;
+
+export type HseSafetyInspectionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['HseSafetyInspection'] = ResolversParentTypes['HseSafetyInspection']> = ResolversObject<{
+  answers?: Resolver<Array<ResolversTypes['HseInspectionAnswer']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  inspectedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  inspectorName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  project?: Resolver<ResolversTypes['Project'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['HseSafetyInspectionStatus'], ParentType, ContextType>;
   title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
@@ -7411,6 +7639,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   importStatement?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationImportStatementArgs, 'input'>>;
   investigateIncident?: Resolver<ResolversTypes['HseIncident'], ParentType, ContextType, RequireFields<MutationInvestigateIncidentArgs, 'id'>>;
   invoiceCertificate?: Resolver<ResolversTypes['CustomerInvoice'], ParentType, ContextType, RequireFields<MutationInvoiceCertificateArgs, 'id'>>;
+  issuePpe?: Resolver<ResolversTypes['HsePpeIssue'], ParentType, ContextType, RequireFields<MutationIssuePpeArgs, 'input'>>;
   issueStock?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationIssueStockArgs, 'input'>>;
   joinWithCode?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationJoinWithCodeArgs, 'input'>>;
   logEquipmentUsage?: Resolver<ResolversTypes['EquipmentUsageLog'], ParentType, ContextType, RequireFields<MutationLogEquipmentUsageArgs, 'input'>>;
@@ -7439,6 +7668,8 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   receiveStock?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationReceiveStockArgs, 'input'>>;
   recordAttendance?: Resolver<ResolversTypes['Attendance'], ParentType, ContextType, RequireFields<MutationRecordAttendanceArgs, 'input'>>;
   recordComplianceEvidence?: Resolver<ResolversTypes['ComplianceEvidence'], ParentType, ContextType, RequireFields<MutationRecordComplianceEvidenceArgs, 'input'>>;
+  recordEnvironmentalMonitoring?: Resolver<ResolversTypes['HseEnvironmentReading'], ParentType, ContextType, RequireFields<MutationRecordEnvironmentalMonitoringArgs, 'input'>>;
+  recordHseSafetyInspection?: Resolver<ResolversTypes['HseSafetyInspection'], ParentType, ContextType, RequireFields<MutationRecordHseSafetyInspectionArgs, 'input'>>;
   recordReceipt?: Resolver<ResolversTypes['Receipt'], ParentType, ContextType, RequireFields<MutationRecordReceiptArgs, 'input'>>;
   recordToolboxTalk?: Resolver<ResolversTypes['HseToolboxTalk'], ParentType, ContextType, RequireFields<MutationRecordToolboxTalkArgs, 'input'>>;
   refreshSession?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRefreshSessionArgs, 'device'>>;
@@ -7454,6 +7685,7 @@ export type MutationResolvers<ContextType = Context, ParentType extends Resolver
   requestInspection?: Resolver<ResolversTypes['QmsInspection'], ParentType, ContextType, RequireFields<MutationRequestInspectionArgs, 'input'>>;
   requestPasswordReset?: Resolver<ResolversTypes['RequestResetResult'], ParentType, ContextType, RequireFields<MutationRequestPasswordResetArgs, 'identifier'>>;
   resetPassword?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationResetPasswordArgs, 'code' | 'newPassword'>>;
+  returnPpe?: Resolver<ResolversTypes['HsePpeIssue'], ParentType, ContextType, RequireFields<MutationReturnPpeArgs, 'input'>>;
   reverseJournalEntry?: Resolver<ResolversTypes['JournalEntry'], ParentType, ContextType, RequireFields<MutationReverseJournalEntryArgs, 'id' | 'reason'>>;
   reverseStockMovement?: Resolver<ResolversTypes['StockMovement'], ParentType, ContextType, RequireFields<MutationReverseStockMovementArgs, 'id' | 'reason'>>;
   reviewComplianceRule?: Resolver<ResolversTypes['ComplianceReview'], ParentType, ContextType, RequireFields<MutationReviewComplianceRuleArgs, 'input'>>;
@@ -7848,8 +8080,11 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   goodsReceivedNote?: Resolver<Maybe<ResolversTypes['GoodsReceivedNote']>, ParentType, ContextType, RequireFields<QueryGoodsReceivedNoteArgs, 'id'>>;
   goodsReceivedNotes?: Resolver<Array<ResolversTypes['GoodsReceivedNote']>, ParentType, ContextType, Partial<QueryGoodsReceivedNotesArgs>>;
   health?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  hseEnvironmentReadings?: Resolver<Array<ResolversTypes['HseEnvironmentReading']>, ParentType, ContextType, Partial<QueryHseEnvironmentReadingsArgs>>;
   hseIncidents?: Resolver<Array<ResolversTypes['HseIncident']>, ParentType, ContextType, Partial<QueryHseIncidentsArgs>>;
+  hsePpeIssues?: Resolver<Array<ResolversTypes['HsePpeIssue']>, ParentType, ContextType, Partial<QueryHsePpeIssuesArgs>>;
   hseRisks?: Resolver<Array<ResolversTypes['HseRiskAssessment']>, ParentType, ContextType, Partial<QueryHseRisksArgs>>;
+  hseSafetyInspections?: Resolver<Array<ResolversTypes['HseSafetyInspection']>, ParentType, ContextType, Partial<QueryHseSafetyInspectionsArgs>>;
   hseToolboxTalks?: Resolver<Array<ResolversTypes['HseToolboxTalk']>, ParentType, ContextType, Partial<QueryHseToolboxTalksArgs>>;
   iamRoles?: Resolver<Array<ResolversTypes['IamRole']>, ParentType, ContextType, Partial<QueryIamRolesArgs>>;
   incomeStatement?: Resolver<ResolversTypes['IncomeStatement'], ParentType, ContextType, Partial<QueryIncomeStatementArgs>>;
@@ -8384,9 +8619,13 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   FiscalYear?: FiscalYearResolvers<ContextType>;
   GoodsReceivedNote?: GoodsReceivedNoteResolvers<ContextType>;
   GoodsReceivedNoteLine?: GoodsReceivedNoteLineResolvers<ContextType>;
+  HseEnvironmentReading?: HseEnvironmentReadingResolvers<ContextType>;
   HseHazard?: HseHazardResolvers<ContextType>;
   HseIncident?: HseIncidentResolvers<ContextType>;
+  HseInspectionAnswer?: HseInspectionAnswerResolvers<ContextType>;
+  HsePpeIssue?: HsePpeIssueResolvers<ContextType>;
   HseRiskAssessment?: HseRiskAssessmentResolvers<ContextType>;
+  HseSafetyInspection?: HseSafetyInspectionResolvers<ContextType>;
   HseToolboxAttendance?: HseToolboxAttendanceResolvers<ContextType>;
   HseToolboxTalk?: HseToolboxTalkResolvers<ContextType>;
   IamPermission?: IamPermissionResolvers<ContextType>;

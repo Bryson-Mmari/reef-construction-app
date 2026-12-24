@@ -226,6 +226,9 @@ export const resolvers = {
   HseToolboxTalk: hseResolvers.HseToolboxTalk,
   HseToolboxAttendance: hseResolvers.HseToolboxAttendance,
   HseIncident: hseResolvers.HseIncident,
+  HseSafetyInspection: hseResolvers.HseSafetyInspection,
+  HsePpeIssue: hseResolvers.HsePpeIssue,
+  HseEnvironmentReading: hseResolvers.HseEnvironmentReading,
   Comment: collaborationResolvers.Comment,
   ActivityEntry: collaborationResolvers.ActivityEntry,
 };
