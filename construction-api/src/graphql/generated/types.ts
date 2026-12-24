@@ -1569,11 +1569,12 @@ export type ExecutiveDashboard = {
   currency: Scalars['String']['output'];
   expenses: Scalars['String']['output'];
   from: Scalars['String']['output'];
-  grossProfit: Scalars['String']['output'];
   inventoryValue: Scalars['String']['output'];
+  netProfit: Scalars['String']['output'];
   openIncidents: Scalars['Int']['output'];
   openNcrs: Scalars['Int']['output'];
   payables: Scalars['String']['output'];
+  portfolio: Array<ProjectPortfolioRow>;
   receivables: Scalars['String']['output'];
   reconciliation: ReportReconciliation;
   revenue: Scalars['String']['output'];
@@ -3874,6 +3875,20 @@ export enum ProjectPhase {
   Signing = 'SIGNING'
 }
 
+export type ProjectPortfolioRow = {
+  __typename?: 'ProjectPortfolioRow';
+  budget: Scalars['String']['output'];
+  certifiedRevenue: Scalars['String']['output'];
+  contractValue: Scalars['String']['output'];
+  cost: Scalars['String']['output'];
+  marginPct: Scalars['Float']['output'];
+  name: Scalars['String']['output'];
+  phase: ProjectPhase;
+  profit: Scalars['String']['output'];
+  progressPercent: Scalars['Float']['output'];
+  projectId: Scalars['ID']['output'];
+};
+
 export type ProjectProfitability = {
   __typename?: 'ProjectProfitability';
   cost: Scalars['String']['output'];
@@ -6141,6 +6156,7 @@ export type ResolversTypes = ResolversObject<{
   ProjectMember: ResolverTypeWrapper<ProjectMember>;
   ProjectMilestone: ResolverTypeWrapper<ProjectMilestone>;
   ProjectPhase: ProjectPhase;
+  ProjectPortfolioRow: ResolverTypeWrapper<ProjectPortfolioRow>;
   ProjectProfitability: ResolverTypeWrapper<ProjectProfitability>;
   ProjectRef: ResolverTypeWrapper<ProjectRef>;
   ProjectType: ProjectType;
@@ -6476,6 +6492,7 @@ export type ResolversParentTypes = ResolversObject<{
   ProjectInput: ProjectInput;
   ProjectMember: ProjectMember;
   ProjectMilestone: ProjectMilestone;
+  ProjectPortfolioRow: ProjectPortfolioRow;
   ProjectProfitability: ProjectProfitability;
   ProjectRef: ProjectRef;
   ProjectUpdateInput: ProjectUpdateInput;
@@ -7393,11 +7410,12 @@ export type ExecutiveDashboardResolvers<ContextType = Context, ParentType extend
   currency?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   expenses?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   from?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
-  grossProfit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   inventoryValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  netProfit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   openIncidents?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   openNcrs?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   payables?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  portfolio?: Resolver<Array<ResolversTypes['ProjectPortfolioRow']>, ParentType, ContextType>;
   receivables?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   reconciliation?: Resolver<ResolversTypes['ReportReconciliation'], ParentType, ContextType>;
   revenue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -8033,6 +8051,19 @@ export type ProjectMilestoneResolvers<ContextType = Context, ParentType extends 
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   weight?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+}>;
+
+export type ProjectPortfolioRowResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectPortfolioRow'] = ResolversParentTypes['ProjectPortfolioRow']> = ResolversObject<{
+  budget?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  certifiedRevenue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  contractValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  cost?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  marginPct?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  phase?: Resolver<ResolversTypes['ProjectPhase'], ParentType, ContextType>;
+  profit?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  progressPercent?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  projectId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
 }>;
 
 export type ProjectProfitabilityResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ProjectProfitability'] = ResolversParentTypes['ProjectProfitability']> = ResolversObject<{
@@ -8829,6 +8860,7 @@ export type Resolvers<ContextType = Context> = ResolversObject<{
   ProjectActivityDependency?: ProjectActivityDependencyResolvers<ContextType>;
   ProjectMember?: ProjectMemberResolvers<ContextType>;
   ProjectMilestone?: ProjectMilestoneResolvers<ContextType>;
+  ProjectPortfolioRow?: ProjectPortfolioRowResolvers<ContextType>;
   ProjectProfitability?: ProjectProfitabilityResolvers<ContextType>;
   ProjectRef?: ProjectRefResolvers<ContextType>;
   ProjectWbsNode?: ProjectWbsNodeResolvers<ContextType>;

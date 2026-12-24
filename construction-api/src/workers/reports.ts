@@ -8,7 +8,13 @@ const addFrequency = (date: Date, frequency: string) => {
   const next = new Date(date);
   if (frequency === 'DAILY') next.setDate(next.getDate() + 1);
   else if (frequency === 'WEEKLY') next.setDate(next.getDate() + 7);
-  else next.setMonth(next.getMonth() + 1);
+  else {
+    const day = next.getDate();
+    next.setDate(1);
+    next.setMonth(next.getMonth() + 1);
+    const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+    next.setDate(Math.min(day, lastDay));
+  }
   return next;
 };
 
@@ -57,12 +63,20 @@ export const drainReportSchedulesOnce = async (limit = 10) => {
       ) as any;
       const values: [string, unknown][] = [
         ['Period from', dashboard.from], ['Period to', dashboard.to], ['Currency', dashboard.currency],
-        ['Revenue', dashboard.revenue], ['Expenses', dashboard.expenses], ['Gross profit', dashboard.grossProfit],
+        ['Revenue', dashboard.revenue], ['Expenses', dashboard.expenses], ['Net profit', dashboard.netProfit],
         ['Cash position', dashboard.cashPosition], ['Receivables', dashboard.receivables], ['Payables', dashboard.payables],
         ['Inventory value', dashboard.inventoryValue], ['Active projects', dashboard.activeProjects],
         ['Open incidents', dashboard.openIncidents], ['Open NCRs', dashboard.openNcrs],
         ['Trial balance difference', dashboard.reconciliation.trialBalanceDifference],
         ['Inventory variance', dashboard.reconciliation.inventoryVariance],
+        ...dashboard.portfolio.flatMap((project: any) => [
+          [`${project.name} · phase`, project.phase],
+          [`${project.name} · progress`, project.progressPercent],
+          [`${project.name} · contract value`, project.contractValue],
+          [`${project.name} · certified`, project.certifiedRevenue],
+          [`${project.name} · period cost`, project.cost],
+          [`${project.name} · period profit`, project.profit],
+        ]),
       ];
       const csv = [['Metric', 'Value'], ...values].map((row) => row.map(csvCell).join(',')).join('\r\n');
       await sendMail(

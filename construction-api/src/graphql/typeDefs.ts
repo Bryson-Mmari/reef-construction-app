@@ -121,7 +121,7 @@ export const typeDefs = `#graphql
     activeProjects: Int!
     revenue: String!
     expenses: String!
-    grossProfit: String!
+    netProfit: String!
     cashPosition: String!
     receivables: String!
     payables: String!
@@ -129,6 +129,20 @@ export const typeDefs = `#graphql
     openIncidents: Int!
     openNcrs: Int!
     reconciliation: ReportReconciliation!
+    portfolio: [ProjectPortfolioRow!]!
+  }
+
+  type ProjectPortfolioRow {
+    projectId: ID!
+    name: String!
+    phase: ProjectPhase!
+    progressPercent: Float!
+    contractValue: String!
+    certifiedRevenue: String!
+    cost: String!
+    profit: String!
+    marginPct: Float!
+    budget: String!
   }
 
   enum ReportTemplate { EXECUTIVE_DASHBOARD }

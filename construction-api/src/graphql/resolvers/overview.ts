@@ -54,7 +54,7 @@ export const overviewResolvers = {
         ...lineWhere,
         entry: { ...lineWhere.entry, date: { gte: from, lte: to } },
       };
-      const [accounts, allLines, periodLines, stock, activeProjects, openIncidents, openNcrs, ar, ap] =
+      const [accounts, allLines, periodLines, stock, activeProjects, openIncidents, openNcrs, ar, ap, projects] =
         await Promise.all([
           ctx.prisma.account.findMany({ where: { companyId }, select: { id: true, code: true, type: true } }),
           ctx.prisma.journalLine.groupBy({ by: ['accountId'], where: lineWhere, _sum: { debit: true, credit: true } }),
@@ -65,7 +65,43 @@ export const overviewResolvers = {
           ctx.prisma.qmsNcr.count({ where: { companyId, status: { not: 'CLOSED' } } }),
           ctx.prisma.customerInvoice.findMany({ where: { companyId, status: { in: ['POSTED', 'PARTIALLY_PAID'] } }, select: { total: true, paidAmount: true } }),
           ctx.prisma.supplierInvoice.findMany({ where: { companyId, status: { in: ['POSTED', 'PARTIALLY_PAID'] } }, select: { total: true, paidAmount: true } }),
+          ctx.prisma.project.findMany({
+            where: { companyId },
+            orderBy: { createdAt: 'desc' },
+            take: 100,
+            select: {
+              id: true, name: true, phase: true, totalBudget: true,
+              tasks: { select: { progressPercent: true } },
+              contracts: {
+                where: { status: { in: ['ACTIVE', 'COMPLETED'] } },
+                select: {
+                  value: true,
+                  variations: { where: { status: 'APPROVED' }, select: { amount: true } },
+                  certificates: {
+                    where: { status: { in: ['APPROVED', 'INVOICED'] } },
+                    select: { netAmount: true },
+                  },
+                },
+              },
+            },
+          }),
         ]);
+
+      const projectIds = projects.map((project) => project.id);
+      const [projectCosts, projectRevenue] = projectIds.length
+        ? await Promise.all([
+            ctx.prisma.journalLine.groupBy({
+              by: ['projectId'],
+              where: { ...monthLineWhere, projectId: { in: projectIds }, account: { type: 'EXPENSE' } },
+              _sum: { debit: true, credit: true },
+            }),
+            ctx.prisma.journalLine.groupBy({
+              by: ['projectId'],
+              where: { ...monthLineWhere, projectId: { in: projectIds }, account: { type: 'REVENUE' } },
+              _sum: { debit: true, credit: true },
+            }),
+          ])
+        : [[], []];
 
       const accountById = new Map(accounts.map((account) => [account.id, account]));
       const balanceByCode = new Map<string, any>();
@@ -95,6 +131,36 @@ export const overviewResolvers = {
         rows.reduce((sum, row) => sum.add(row.total.sub(row.paidAmount)), toDecimal(0));
       const inventoryValue = stock._sum.value ?? toDecimal(0);
       const inventoryGlValue = balanceByCode.get('1200') ?? toDecimal(0);
+      const portfolio = projects.map((project) => {
+        const costLine = projectCosts.find((line) => line.projectId === project.id);
+        const revenueLine = projectRevenue.find((line) => line.projectId === project.id);
+        const cost = (costLine?._sum.debit ?? toDecimal(0)).sub(costLine?._sum.credit ?? toDecimal(0));
+        const projectRevenueValue = (revenueLine?._sum.credit ?? toDecimal(0)).sub(revenueLine?._sum.debit ?? toDecimal(0));
+        const contractValue = project.contracts.reduce((sum, contract) => {
+          const variations = contract.variations.reduce((amount, variation) => amount.add(variation.amount), toDecimal(0));
+          return sum.add(contract.value).add(variations);
+        }, toDecimal(0));
+        const certifiedRevenue = project.contracts.reduce(
+          (sum, contract) => sum.add(contract.certificates.reduce((amount, certificate) => amount.add(certificate.netAmount), toDecimal(0))),
+          toDecimal(0),
+        );
+        const progressPercent = project.tasks.length
+          ? project.tasks.reduce((sum, task) => sum + task.progressPercent, 0) / project.tasks.length
+          : 0;
+        const profit = projectRevenueValue.sub(cost);
+        return {
+          projectId: project.id,
+          name: project.name,
+          phase: project.phase,
+          progressPercent,
+          contractValue: contractValue.toString(),
+          certifiedRevenue: certifiedRevenue.toString(),
+          cost: cost.toString(),
+          profit: profit.toString(),
+          marginPct: projectRevenueValue.eq(0) ? 0 : Number(profit.div(projectRevenueValue).mul(100).toString()),
+          budget: project.totalBudget.toString(),
+        };
+      });
       return {
         asOf: asOf.toISOString().slice(0, 10),
         from: from.toISOString().slice(0, 10),
@@ -103,13 +169,14 @@ export const overviewResolvers = {
         activeProjects,
         revenue: revenue.toString(),
         expenses: expenses.toString(),
-        grossProfit: revenue.sub(expenses).toString(),
+        netProfit: revenue.sub(expenses).toString(),
         cashPosition: ['1000', '1010', '1020'].reduce((sum, code) => sum.add(balanceByCode.get(code) ?? toDecimal(0)), toDecimal(0)).toString(),
         receivables: outstanding(ar).toString(),
         payables: outstanding(ap).toString(),
         inventoryValue: inventoryValue.toString(),
         openIncidents,
         openNcrs,
+        portfolio,
         reconciliation: {
           trialBalanceDifference: trialDebit.sub(trialCredit).toString(),
           inventoryGlValue: inventoryGlValue.toString(),
