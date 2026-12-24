@@ -37,7 +37,7 @@ but UI or workflow is incomplete, **No** = does not exist.
 | Site map | n/a | Yes | No | Leaflet `SiteMap.vue`. |
 | English / Swahili UI | No | No | Partial | Mobile ARB files only; web is English only. |
 | Offline queue / sync | No | n/a | No | Not designed yet. |
-| Analytics / dashboards beyond counts | Partial | Partial | No | Overview counts and Chart.js budget chart. |
+| Analytics / dashboards beyond counts | Partial | Partial | No | Phase 7 adds an owner/accountant executive scorecard with posted-ledger KPIs, stock-to-GL and trial-balance reconciliation, audited CSV export, and recurring emailed CSV schedules. Existing finance, cost, inventory, payroll, HSE and quality reports remain available in their module pages; the full blueprint report catalog and materialized read-model refresh pipeline are still incomplete. |
 | Audit log | Yes | Yes (super admin) | No | Company-level audit UI does not exist. |
 | Procurement / inventory / payroll / HSE | No | No | No | No models, resolvers or screens. |
 

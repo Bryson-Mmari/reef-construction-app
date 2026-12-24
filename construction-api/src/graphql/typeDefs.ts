@@ -105,6 +105,69 @@ export const typeDefs = `#graphql
     reportsThisWeek: Int!
   }
 
+  type ReportReconciliation {
+    trialBalanceDifference: String!
+    inventoryGlValue: String!
+    inventoryVariance: String!
+    trialBalanceBalanced: Boolean!
+    inventoryBalanced: Boolean!
+  }
+
+  type ExecutiveDashboard {
+    asOf: String!
+    from: String!
+    to: String!
+    currency: String!
+    activeProjects: Int!
+    revenue: String!
+    expenses: String!
+    grossProfit: String!
+    cashPosition: String!
+    receivables: String!
+    payables: String!
+    inventoryValue: String!
+    openIncidents: Int!
+    openNcrs: Int!
+    reconciliation: ReportReconciliation!
+  }
+
+  enum ReportTemplate { EXECUTIVE_DASHBOARD }
+  enum ReportFrequency { DAILY WEEKLY MONTHLY }
+  enum ReportDeliveryStatus { SENT FAILED }
+
+  type ReportDelivery {
+    id: ID!
+    status: ReportDeliveryStatus!
+    recipients: [String!]!
+    error: String
+    deliveredAt: String!
+  }
+
+  type ReportSchedule {
+    id: ID!
+    name: String!
+    template: ReportTemplate!
+    recipients: [String!]!
+    filters: String!
+    frequency: ReportFrequency!
+    format: String!
+    language: String!
+    active: Boolean!
+    nextRunAt: String!
+    lastRunAt: String
+    createdAt: String!
+    deliveries: [ReportDelivery!]!
+  }
+
+  input ReportScheduleInput {
+    name: String!
+    template: ReportTemplate!
+    recipients: [String!]!
+    filters: String
+    frequency: ReportFrequency!
+    language: String
+  }
+
   type QueueReport {
     id: ID!
     projectId: ID!
@@ -124,6 +187,8 @@ export const typeDefs = `#graphql
     health: String!
     me: User
     companyOverview: CompanyOverview!
+    executiveDashboard(from: String, to: String, asOf: String): ExecutiveDashboard!
+    reportSchedules: [ReportSchedule!]!
     projects(skip: Int, take: Int): [Project!]!
     project(id: ID!): Project
     tasks(skip: Int, take: Int): [Task!]!
@@ -1483,6 +1548,9 @@ export const typeDefs = `#graphql
   }
 
   extend type Mutation {
+    logReportExport(template: String!, filters: String): Boolean!
+    scheduleReport(input: ReportScheduleInput!): ReportSchedule!
+    cancelReportSchedule(id: ID!): Boolean!
     createAccount(input: AccountInput!): Account!
     updateAccount(id: ID!, input: AccountUpdateInput!): Account!
     postJournalEntry(input: PostJournalEntryInput!): JournalEntry!

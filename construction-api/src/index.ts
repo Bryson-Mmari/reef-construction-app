@@ -12,6 +12,7 @@ import { fileRoutes } from './routes/files.js';
 import { reportRoutes } from './routes/reports.js';
 import { startOverdueJob } from './jobs/overdue.js';
 import { startOutbox } from './workers/outbox.js';
+import { startReportScheduleWorker } from './workers/reports.js';
 import { securityHeaders, corsPolicy } from './security/headers.js';
 import { generalLimit, uploadLimit } from './security/limits.js';
 import { parseCookies, ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE } from './lib/cookies.js';
@@ -95,6 +96,7 @@ const httpServer = app.listen(port, () => {
   console.log(`API ready at http://localhost:${port}/graphql`);
   startOverdueJob();
   startOutbox();
+  startReportScheduleWorker();
 });
 
 // Finish open requests before exiting, so a new version replaces this one cleanly.

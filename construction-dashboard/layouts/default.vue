@@ -78,6 +78,7 @@ const links = computed(() => {
     { to: '/finance/banking', label: 'Bank and mobile money', icon: BuildingLibraryIcon, show: auth.canSeeMoney },
     { to: '/finance/journal', label: 'Journal', icon: BookOpenIcon, show: auth.canSeeMoney },
     { to: '/finance/reports', label: 'Finance reports', icon: ChartBarIcon, show: auth.canSeeMoney },
+    { to: '/reports/schedules', label: 'Scheduled reports', icon: ChartBarIcon, show: ['OWNER', 'ACCOUNTANT'].includes(auth.role ?? '') },
     { to: '/admin/accounting', label: 'Accounting settings', icon: BanknotesIcon, show: auth.canSeeMoney },
     { to: '/admin/tax', label: 'Tax settings', icon: CalculatorIcon, show: auth.canSeeMoney },
     { to: '/approvals', label: 'Approvals', icon: CheckCircleIcon, show: true },

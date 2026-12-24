@@ -145,6 +145,17 @@ enum HseEnvironmentCategory {
   OTHER
 }
 
+enum ReportScheduleFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum ReportScheduleStatus {
+  SENT
+  FAILED
+}
+
 // ---------- Company and users ----------
 
 model Company {
@@ -257,6 +268,8 @@ model Company {
   complianceRuleVersions ComplianceRuleVersion[]
   complianceEvidence ComplianceEvidence[]
   complianceReviews ComplianceReview[]
+  reportSchedules ReportSchedule[]
+  reportDeliveries ReportDelivery[]
 }
 
 model User {
@@ -316,6 +329,7 @@ model User {
   employee                Employee?
   complianceRulesCreated  ComplianceRule[] @relation("ComplianceRuleAuthor")
   complianceEvidenceRecorded ComplianceEvidence[] @relation("ComplianceEvidenceRecorder")
+  reportSchedules           ReportSchedule[] @relation("ReportScheduleOwner")
   complianceReviews ComplianceReview[] @relation("ComplianceReviewer")
   hseSafetyInspections HseSafetyInspection[] @relation("HseInspectionPerformer")
   hsePpeIssuesIssued HsePpeIssue[] @relation("HsePpeIssuer")
@@ -357,6 +371,49 @@ model LegalEntity {
   @@unique([companyId, code])
   @@index([companyId])
   @@map("org_legal_entity")
+}
+
+model ReportSchedule {
+  id          String                  @id @default(uuid())
+  companyId   String
+  ownerId     String
+  name        String
+  template    String                  @default("EXECUTIVE_DASHBOARD")
+  recipients  String[]
+  filters     Json                    @default("{}")
+  frequency   ReportScheduleFrequency
+  format      String                  @default("CSV")
+  language    String                  @default("en")
+  active      Boolean                 @default(true)
+  nextRunAt   DateTime                @default(now())
+  lastRunAt   DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  company    Company          @relation(fields: [companyId], references: [id])
+  owner      User             @relation("ReportScheduleOwner", fields: [ownerId], references: [id])
+  deliveries ReportDelivery[]
+
+  @@index([companyId, active, nextRunAt])
+  @@index([ownerId, createdAt])
+  @@map("rpt_schedule")
+}
+
+model ReportDelivery {
+  id          String               @id @default(uuid())
+  companyId   String
+  scheduleId  String
+  status      ReportScheduleStatus
+  recipients  String[]
+  error       String?
+  deliveredAt DateTime             @default(now())
+
+  company  Company        @relation(fields: [companyId], references: [id])
+  schedule ReportSchedule @relation(fields: [scheduleId], references: [id])
+
+  @@index([companyId, deliveredAt])
+  @@index([scheduleId, deliveredAt])
+  @@map("rpt_delivery")
 }
 
 model Branch {

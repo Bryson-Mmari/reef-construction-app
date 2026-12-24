@@ -17,12 +17,18 @@ const transporter = hasSmtp
     })
   : nodemailer.createTransport({ jsonTransport: true });
 
-export const sendMail = async (to: string, subject: string, text: string) => {
+export const sendMail = async (
+  to: string,
+  subject: string,
+  text: string,
+  attachments?: { filename: string; content: string; contentType?: string }[]
+) => {
   const info = await transporter.sendMail({
     from: process.env.MAIL_FROM || 'Construction App <no-reply@localhost>',
     to,
     subject,
     text,
+    ...(attachments?.length ? { attachments } : {}),
   });
   if (!hasSmtp) {
     console.log(`[mail:json] ${subject} -> ${to}\n${text}`);
