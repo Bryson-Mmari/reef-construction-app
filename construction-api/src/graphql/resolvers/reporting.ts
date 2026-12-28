@@ -7,7 +7,7 @@ import { recordActivity } from '../../lib/activity.js';
 
 const scheduleInput = z.object({
   name: z.string().trim().min(2).max(100),
-  template: z.literal('EXECUTIVE_DASHBOARD'),
+  template: z.enum(['EXECUTIVE_DASHBOARD', 'TRIAL_BALANCE', 'INCOME_STATEMENT', 'AR_AGING', 'AP_AGING']),
   recipients: z.array(z.string().email().max(200)).min(1).max(20),
   filters: z.string().max(1000).optional().nullable(),
   frequency: z.enum(['DAILY', 'WEEKLY', 'MONTHLY']),

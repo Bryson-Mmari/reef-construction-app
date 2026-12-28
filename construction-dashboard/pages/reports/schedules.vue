@@ -10,6 +10,7 @@ const saving = ref(false);
 const error = ref('');
 const form = reactive({
   name: 'Executive scorecard',
+  template: 'EXECUTIVE_DASHBOARD',
   recipients: '',
   frequency: 'WEEKLY',
   from: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10),
@@ -43,7 +44,7 @@ const create = async () => {
     }`, {
       input: {
         name: form.name,
-        template: 'EXECUTIVE_DASHBOARD',
+        template: form.template,
         recipients,
         frequency: form.frequency,
         filters: JSON.stringify({ from: form.from, to: form.to }),
@@ -81,6 +82,7 @@ onMounted(load);
     <p v-if="error" class="rounded-lg bg-red-50 p-3 text-sm text-danger">{{ error }}</p>
     <form v-if="canManage" class="card grid gap-3 md:grid-cols-2 xl:grid-cols-5" @submit.prevent="create">
       <label class="text-sm">Report name<input v-model="form.name" class="input mt-1" required minlength="2" maxlength="100" /></label>
+      <label class="text-sm">Template<select v-model="form.template" class="input mt-1"><option value="EXECUTIVE_DASHBOARD">Executive scorecard</option><option value="TRIAL_BALANCE">Trial balance</option><option value="INCOME_STATEMENT">Income statement</option><option value="AR_AGING">Receivables aging</option><option value="AP_AGING">Payables aging</option></select></label>
       <label class="text-sm xl:col-span-2">Email recipients<input v-model="form.recipients" class="input mt-1" placeholder="finance@example.com, owner@example.com" required /></label>
       <label class="text-sm">Frequency<select v-model="form.frequency" class="input mt-1"><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option></select></label>
       <div class="grid grid-cols-2 gap-2">

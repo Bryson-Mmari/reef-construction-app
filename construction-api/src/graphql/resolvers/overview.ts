@@ -14,7 +14,7 @@ export const overviewResolvers = {
           extensions: { code: 'FORBIDDEN' },
         });
       }
-      if (!['EXECUTIVE_DASHBOARD'].includes(template)) {
+      if (!['EXECUTIVE_DASHBOARD', 'TRIAL_BALANCE', 'INCOME_STATEMENT', 'AR_AGING', 'AP_AGING'].includes(template)) {
         throw new GraphQLError('Unsupported report export');
       }
       if (typeof filters === 'string' && filters.length > 1000) {
@@ -71,7 +71,9 @@ export const overviewResolvers = {
             take: 100,
             select: {
               id: true, name: true, phase: true, totalBudget: true,
+              startDate: true, endDate: true,
               tasks: { select: { progressPercent: true } },
+              activities: { select: { progressPct: true, weight: true } },
               contracts: {
                 where: { status: { in: ['ACTIVE', 'COMPLETED'] } },
                 select: {
@@ -144,9 +146,28 @@ export const overviewResolvers = {
           (sum, contract) => sum.add(contract.certificates.reduce((amount, certificate) => amount.add(certificate.netAmount), toDecimal(0))),
           toDecimal(0),
         );
-        const progressPercent = project.tasks.length
-          ? project.tasks.reduce((sum, task) => sum + task.progressPercent, 0) / project.tasks.length
-          : 0;
+        const activityWeight = project.activities.reduce((sum, activity) => sum + activity.weight, 0);
+        const progressPercent = activityWeight > 0
+          ? project.activities.reduce((sum, activity) => sum + activity.progressPct * activity.weight, 0) / activityWeight
+          : project.tasks.length
+            ? project.tasks.reduce((sum, task) => sum + task.progressPercent, 0) / project.tasks.length
+            : 0;
+        let health = 'UNPLANNED';
+        if (project.phase === 'COMPLETED') {
+          health = 'GREEN';
+        } else if (project.startDate && project.endDate && project.endDate >= project.startDate) {
+          const duration = project.endDate.getTime() - project.startDate.getTime();
+          const elapsed = Math.max(0, Math.min(duration, asOf.getTime() - project.startDate.getTime()));
+          const plannedProgress = duration === 0 ? 100 : (elapsed / duration) * 100;
+          const progressVariance = progressPercent - plannedProgress;
+          health = asOf > project.endDate && progressPercent < 100
+            ? 'RED'
+            : progressVariance >= -10
+              ? 'GREEN'
+              : progressVariance >= -20
+                ? 'AMBER'
+                : 'RED';
+        }
         const profit = projectRevenueValue.sub(cost);
         return {
           projectId: project.id,
@@ -159,6 +180,7 @@ export const overviewResolvers = {
           profit: profit.toString(),
           marginPct: projectRevenueValue.eq(0) ? 0 : Number(profit.div(projectRevenueValue).mul(100).toString()),
           budget: project.totalBudget.toString(),
+          health,
         };
       });
       return {

@@ -15,7 +15,7 @@ const EXECUTIVE = `query($from: String, $to: String, $asOf: String) {
     asOf from to currency activeProjects revenue expenses netProfit cashPosition
     receivables payables inventoryValue openIncidents openNcrs
     reconciliation { trialBalanceDifference inventoryGlValue inventoryVariance trialBalanceBalanced inventoryBalanced }
-    portfolio { projectId name phase progressPercent contractValue certifiedRevenue cost profit marginPct budget }
+    portfolio { projectId name phase progressPercent contractValue certifiedRevenue cost profit marginPct budget health }
   }
 }`;
 
@@ -64,6 +64,7 @@ const exportExecutive = async () => {
     ['Open NCRs', executive.value.openNcrs, 'count'],
     ...executive.value.portfolio.flatMap((project: any) => [
       [`${project.name} · phase`, project.phase, ''],
+      [`${project.name} · health`, project.health, ''],
       [`${project.name} · progress`, project.progressPercent, 'percent'],
       [`${project.name} · contract value`, project.contractValue, executive.value.currency],
       [`${project.name} · certified`, project.certifiedRevenue, executive.value.currency],
@@ -156,11 +157,11 @@ const firstName = computed(() => auth.user?.firstName || 'there');
         <div v-if="executive?.portfolio?.length" class="overflow-x-auto border-t pt-4">
           <h3 class="mb-2 font-semibold">Project portfolio · latest 100 projects</h3>
           <table class="min-w-full text-sm">
-            <thead class="text-left text-xs uppercase text-gray-500"><tr><th class="py-2">Project</th><th>Phase</th><th class="text-right">Progress</th><th class="text-right">Contract</th><th class="text-right">Certified</th><th class="text-right">Period cost</th><th class="text-right">Period profit</th></tr></thead>
+            <thead class="text-left text-xs uppercase text-gray-500"><tr><th class="py-2">Project</th><th>Phase</th><th>Health</th><th class="text-right">Progress</th><th class="text-right">Contract</th><th class="text-right">Certified</th><th class="text-right">Period cost</th><th class="text-right">Period profit</th></tr></thead>
             <tbody class="divide-y">
               <tr v-for="project in executive.portfolio" :key="project.projectId">
                 <td class="py-2"><NuxtLink class="font-medium underline" :to="`/projects/${project.projectId}`">{{ project.name }}</NuxtLink></td>
-                <td>{{ words(project.phase) }}</td><td class="text-right">{{ Math.round(project.progressPercent) }}%</td>
+                <td>{{ words(project.phase) }}</td><td><StatusBadge :status="project.health" /></td><td class="text-right">{{ Math.round(project.progressPercent) }}%</td>
                 <td class="text-right">{{ format.money(project.contractValue, executive.currency) }}</td>
                 <td class="text-right">{{ format.money(project.certifiedRevenue, executive.currency) }}</td>
                 <td class="text-right">{{ format.money(project.cost, executive.currency) }}</td>

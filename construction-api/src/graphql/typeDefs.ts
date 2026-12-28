@@ -143,9 +143,10 @@ export const typeDefs = `#graphql
     profit: String!
     marginPct: Float!
     budget: String!
+    health: String!
   }
 
-  enum ReportTemplate { EXECUTIVE_DASHBOARD }
+  enum ReportTemplate { EXECUTIVE_DASHBOARD TRIAL_BALANCE INCOME_STATEMENT AR_AGING AP_AGING }
   enum ReportFrequency { DAILY WEEKLY MONTHLY }
   enum ReportDeliveryStatus { SENT FAILED }
 
@@ -3816,7 +3817,7 @@ export const typeDefs = `#graphql
     id: ID!
     number: String!
     title: String!
-    inspectedAt: String
+    inspectedAt: String!
     status: HseSafetyInspectionStatus!
     notes: String
     project: Project!
@@ -3898,7 +3899,7 @@ export const typeDefs = `#graphql
   input HseSafetyInspectionInput {
     projectId: ID!
     title: String!
-    inspectedAt: String!
+    inspectedAt: String
     notes: String
     answers: [HseInspectionAnswerInput!]!
   }

@@ -142,10 +142,15 @@ type ProjectPortfolioRow {
   profit: String!
   marginPct: Float!
   budget: String!
+  health: String!
 }
 
 enum ReportTemplate {
   EXECUTIVE_DASHBOARD
+  TRIAL_BALANCE
+  INCOME_STATEMENT
+  AR_AGING
+  AP_AGING
 }
 
 enum ReportFrequency {
@@ -3566,7 +3571,7 @@ type HseSafetyInspection {
   id: ID!
   number: String!
   title: String!
-  inspectedAt: String
+  inspectedAt: String!
   status: HseSafetyInspectionStatus!
   notes: String
   project: Project!
@@ -3648,7 +3653,7 @@ input HseInspectionAnswerInput {
 input HseSafetyInspectionInput {
   projectId: ID!
   title: String!
-  inspectedAt: String!
+  inspectedAt: String
   notes: String
   answers: [HseInspectionAnswerInput!]!
 }

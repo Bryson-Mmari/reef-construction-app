@@ -1837,7 +1837,7 @@ export type HseSafetyInspection = {
   answers: Array<HseInspectionAnswer>;
   createdAt: Scalars['String']['output'];
   id: Scalars['ID']['output'];
-  inspectedAt?: Maybe<Scalars['String']['output']>;
+  inspectedAt: Scalars['String']['output'];
   inspectorName: Scalars['String']['output'];
   notes?: Maybe<Scalars['String']['output']>;
   number: Scalars['String']['output'];
@@ -1848,7 +1848,7 @@ export type HseSafetyInspection = {
 
 export type HseSafetyInspectionInput = {
   answers: Array<HseInspectionAnswerInput>;
-  inspectedAt: Scalars['String']['input'];
+  inspectedAt?: InputMaybe<Scalars['String']['input']>;
   notes?: InputMaybe<Scalars['String']['input']>;
   projectId: Scalars['ID']['input'];
   title: Scalars['String']['input'];
@@ -3881,6 +3881,7 @@ export type ProjectPortfolioRow = {
   certifiedRevenue: Scalars['String']['output'];
   contractValue: Scalars['String']['output'];
   cost: Scalars['String']['output'];
+  health: Scalars['String']['output'];
   marginPct: Scalars['Float']['output'];
   name: Scalars['String']['output'];
   phase: ProjectPhase;
@@ -5078,7 +5079,11 @@ export enum ReportStatus {
 }
 
 export enum ReportTemplate {
-  ExecutiveDashboard = 'EXECUTIVE_DASHBOARD'
+  ApAging = 'AP_AGING',
+  ArAging = 'AR_AGING',
+  ExecutiveDashboard = 'EXECUTIVE_DASHBOARD',
+  IncomeStatement = 'INCOME_STATEMENT',
+  TrialBalance = 'TRIAL_BALANCE'
 }
 
 export type RequestResetResult = {
@@ -7539,7 +7544,7 @@ export type HseSafetyInspectionResolvers<ContextType = Context, ParentType exten
   answers?: Resolver<Array<ResolversTypes['HseInspectionAnswer']>, ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-  inspectedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  inspectedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   inspectorName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   notes?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   number?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -8058,6 +8063,7 @@ export type ProjectPortfolioRowResolvers<ContextType = Context, ParentType exten
   certifiedRevenue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   contractValue?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   cost?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  health?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   marginPct?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   phase?: Resolver<ResolversTypes['ProjectPhase'], ParentType, ContextType>;
