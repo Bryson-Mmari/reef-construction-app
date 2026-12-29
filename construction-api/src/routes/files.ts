@@ -1,16 +1,18 @@
 import { Router } from 'express';
 import multer from 'multer';
-import crypto from 'crypto';
-import { subject } from '@casl/ability';
 import { accessibleBy } from '@casl/prisma';
 import { prisma } from '../lib/prisma.js';
 import { buildContext } from '../context.js';
 import { storage } from '../storage/index.js';
-import { detectType, maxBytes, FileKind } from '../storage/rules.js';
+import { maxBytes, FileKind } from '../storage/rules.js';
+import {
+  KINDS,
+  UploadHttpError,
+  assertUploadAllowed,
+  finalizeUpload,
+} from '../lib/fileUpload.js';
 
 export const fileRoutes = Router();
-
-const KINDS: FileKind[] = ['document', 'receipt', 'photo', 'video'];
 
 // The kind is sent in the query string, so the size limit applies while the
 // file is still arriving instead of after it is all in memory.
@@ -35,15 +37,6 @@ const uploadByKind = (req: any, res: any, next: any) => {
   });
 };
 
-// Which permission the upload needs, by kind
-const permissionFor = (kind: FileKind) =>
-  ({
-    document: ['create', 'Document'],
-    receipt: ['create', 'Expense'],
-    photo: ['create', 'ProgressReport'],
-    video: ['create', 'ProgressReport'],
-  } as const)[kind];
-
 fileRoutes.post('/upload', uploadByKind, async (req, res) => {
   try {
     const ctx = await buildContext({ req, res });
@@ -60,66 +53,21 @@ fileRoutes.post('/upload', uploadByKind, async (req, res) => {
     }
 
     // The project must be reachable by this user
-    const project = await prisma.project.findFirst({
-      where: { id: projectId, companyId: ctx.user.companyId },
+    const project = await assertUploadAllowed(ctx, kind, projectId);
+    const idempotencyKey = String(req.headers['idempotency-key'] || '').trim() || null;
+    const result = await finalizeUpload({
+      ctx,
+      kind,
+      projectId: project.id,
+      buffer: req.file.buffer,
+      originalName: req.file.originalname,
+      idempotencyKey,
     });
-    if (!project) return res.status(404).json({ error: 'Project not found' });
-
-    const [action, subjectName] = permissionFor(kind);
-    const allowed = ctx.ability.can(
-      action,
-      subject(subjectName, {
-        companyId: project.companyId,
-        projectId: project.id,
-        // Progress reports are owned by their author, so include the caller
-        // when the rule checks it.
-        authorId: ctx.user.userId,
-        id: project.id,
-        clientId: project.clientId,
-      } as any)
-    );
-    const isMember = ctx.user.projectIds.includes(project.id);
-    if (
-      !allowed ||
-      (ctx.user.role !== 'OWNER' && !isMember && !ctx.user.companyWide)
-    ) {
-      return res
-        .status(403)
-        .json({ error: 'You cannot add files to this project' });
-    }
-
-    if (req.file.size > maxBytes(kind)) {
-      return res.status(413).json({ error: 'File is too large' });
-    }
-
-    const type = await detectType(req.file.buffer, kind);
-    if (!type) {
-      return res.status(415).json({ error: 'This file type is not allowed' });
-    }
-
-    const key = `${project.companyId}/${project.id}/${kind}s/${crypto.randomUUID()}.${type.ext}`;
-    await storage.save(key, req.file.buffer, type.mime);
-
-    await prisma.storedFile.create({
-      data: {
-        companyId: project.companyId,
-        projectId: project.id,
-        key,
-        originalName: req.file.originalname.slice(0, 200),
-        contentType: type.mime,
-        sizeBytes: req.file.size,
-        kind,
-        uploadedBy: ctx.user.userId,
-        driver: process.env.STORAGE_DRIVER === 's3' ? 's3' : 'local',
-      },
-    });
-
-    return res.json({
-      fileUrl: key,
-      contentType: type.mime,
-      sizeBytes: req.file.size,
-    });
+    return res.json(result);
   } catch (err) {
+    if (err instanceof UploadHttpError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     console.error(err);
     return res.status(500).json({ error: 'Upload failed' });
   }

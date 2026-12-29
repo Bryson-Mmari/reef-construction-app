@@ -138,7 +138,7 @@ const cancel = (id: string) => {
                     {{ p.companyWideAccess ? 'Limit to projects' : 'Give all projects' }}
                   </button>
                   <button
-                    v-if="p.id !== auth.userId"
+                    v-if="p.id !== auth.user?.id"
                     class="btn-ghost"
                     :class="p.isActive ? 'text-danger' : ''"
                     @click="toggleActive(p)"

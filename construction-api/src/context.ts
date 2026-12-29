@@ -26,7 +26,7 @@ export type Context = {
   user: ContextUser | null;
   ability: AppAbility | null;
   superAdmin: { id: string } | null;
-  requestInfo: { ip: string | null; userAgent: string | null };
+  requestInfo: { ip: string | null; userAgent: string | null; idempotencyKey: string | null };
   res: any | null;
   cookies: Record<string, string>;
   inTransaction: boolean;
@@ -159,6 +159,8 @@ export const buildContext = async ({
       req.socket?.remoteAddress ||
       null,
     userAgent: (req.headers['user-agent'] as string | undefined) || null,
+    idempotencyKey:
+      (req.headers['idempotency-key'] as string | undefined)?.trim() || null,
   };
 
   // Super admins travel in their own header with their own secret. A normal

@@ -10,6 +10,14 @@ import { toDecimal } from '../../lib/money.js';
 import { withTx } from '../../lib/tenant.js';
 import { page } from '../../lib/pagination.js';
 import { writeMovement } from '../../lib/stock.js';
+import { recordActivity } from '../../lib/activity.js';
+import {
+  asDraftQuantity,
+  draftError,
+  isDomainDraftError,
+  shapeBalance,
+  type StockDraftResult,
+} from '../../lib/stockDraft.js';
 
 const READERS = ['OWNER', 'ENGINEER', 'SUPERVISOR', 'ACCOUNTANT'];
 const WRITERS = ['OWNER', 'ENGINEER', 'SUPERVISOR'];
@@ -100,7 +108,7 @@ const checkWarehouse = async (ctx: Context, companyId: string, warehouseId: stri
   const w = await ctx.prisma.warehouse.findFirst({
     where: { id: warehouseId, companyId },
   });
-  if (!w) throw new GraphQLError('Warehouse not found');
+  if (!w) throw new GraphQLError('Warehouse not found', { extensions: { code: 'NOT_FOUND' } });
   if (w.projectId) await loadProject(ctx, w.projectId);
   return w;
 };
@@ -109,8 +117,161 @@ const checkItem = async (ctx: Context, companyId: string, itemId: string) => {
   const item = await ctx.prisma.stockItem.findFirst({
     where: { id: itemId, companyId, isActive: true },
   });
-  if (!item) throw new GraphQLError('Stock item not found');
+  if (!item) throw new GraphQLError('Stock item not found', { extensions: { code: 'NOT_FOUND' } });
   return item;
+};
+
+const runReceive = async (ctx: Context, user: any, data: any) => {
+  const warehouse = await checkWarehouse(ctx, user.companyId, data.warehouseId);
+  await checkItem(ctx, user.companyId, data.itemId);
+  if (data.projectId) await loadProject(ctx, data.projectId);
+  if (data.costCodeId) {
+    const c = await ctx.prisma.costCode.findFirst({
+      where: { id: data.costCodeId, companyId: user.companyId },
+    });
+    if (!c) throw new GraphQLError('Cost code not found', { extensions: { code: 'NOT_FOUND' } });
+  }
+  if (data.boqItemId) {
+    const b = await ctx.prisma.boqItem.findFirst({
+      where: { id: data.boqItemId, companyId: user.companyId },
+    });
+    if (!b) throw new GraphQLError('BOQ item not found', { extensions: { code: 'NOT_FOUND' } });
+  }
+
+  const movement = await withTx(ctx, (tx) =>
+    writeMovement(tx, {
+      companyId: user.companyId,
+      warehouseId: warehouse.id,
+      itemId: data.itemId,
+      type: 'RECEIPT',
+      quantity: toDecimal(data.quantity),
+      unitCost: toDecimal(data.unitCost),
+      projectId: data.projectId ?? warehouse.projectId ?? null,
+      boqItemId: data.boqItemId ?? null,
+      costCodeId: data.costCodeId ?? null,
+      reference: data.reference ?? null,
+      note: data.note ?? null,
+      occurredAt: data.occurredAt ? new Date(data.occurredAt) : undefined,
+      createdById: user.userId,
+    })
+  );
+  return { movement, movements: [movement], warehouseId: warehouse.id, itemId: data.itemId, quantity: String(data.quantity) };
+};
+
+const runIssue = async (ctx: Context, user: any, data: any) => {
+  const warehouse = await checkWarehouse(ctx, user.companyId, data.warehouseId);
+  await checkItem(ctx, user.companyId, data.itemId);
+  if (data.projectId) await loadProject(ctx, data.projectId);
+
+  const qty = toDecimal(data.quantity);
+  const wastage = data.wastageQty ? toDecimal(data.wastageQty) : toDecimal(0);
+  if (wastage.gt(qty)) {
+    throw new GraphQLError('Wastage cannot be more than the quantity issued', { extensions: { code: 'BAD_REQUEST' } });
+  }
+  if (data.boqItemId) {
+    const boqItem = await ctx.prisma.boqItem.findFirst({
+      where: {
+        id: data.boqItemId,
+        companyId: user.companyId,
+        ...(data.projectId ? { boq: { projectId: data.projectId } } : {}),
+      },
+    });
+    if (!boqItem) throw new GraphQLError('BOQ item not found', { extensions: { code: 'NOT_FOUND' } });
+  }
+
+  const movement = await withTx(ctx, async (tx) => {
+    const movement = await writeMovement(tx, {
+      companyId: user.companyId,
+      warehouseId: warehouse.id,
+      itemId: data.itemId,
+      type: 'ISSUE',
+      quantity: qty.neg(),
+      unitCost: null, // the current average cost
+      projectId: data.projectId ?? warehouse.projectId ?? null,
+      boqItemId: data.boqItemId ?? null,
+      costCodeId: data.costCodeId ?? null,
+      reference: data.reference ?? null,
+      note: data.note ?? null,
+      wastageQty: wastage,
+      occurredAt: data.occurredAt ? new Date(data.occurredAt) : undefined,
+      createdById: user.userId,
+    });
+
+    // Wastage is part of the issue but not part of usable consumption.
+    if (data.boqItemId) {
+      await tx.boqItem.update({
+        where: { id: data.boqItemId },
+        data: {
+          consumedQty: { increment: qty.sub(wastage) },
+          wastedQty: { increment: wastage },
+        },
+      });
+    }
+    return movement;
+  });
+  return { movement, movements: [movement], warehouseId: warehouse.id, itemId: data.itemId, quantity: String(data.quantity) };
+};
+
+const runTransfer = async (ctx: Context, user: any, data: any) => {
+  if (data.fromWarehouseId === data.toWarehouseId) {
+    throw new GraphQLError('Choose two different warehouses', { extensions: { code: 'BAD_REQUEST' } });
+  }
+  await checkWarehouse(ctx, user.companyId, data.fromWarehouseId);
+  await checkWarehouse(ctx, user.companyId, data.toWarehouseId);
+  await checkItem(ctx, user.companyId, data.itemId);
+
+  const movements = await withTx(ctx, async (tx) => {
+    const group = crypto.randomUUID();
+    const out = await writeMovement(tx, {
+      companyId: user.companyId,
+      warehouseId: data.fromWarehouseId,
+      itemId: data.itemId,
+      type: 'TRANSFER_OUT',
+      quantity: toDecimal(data.quantity).neg(),
+      unitCost: null,
+      reference: data.reference ?? null,
+      note: data.note ?? null,
+      transferGroupId: group,
+      createdById: user.userId,
+    });
+    const inn = await writeMovement(tx, {
+      companyId: user.companyId,
+      warehouseId: data.toWarehouseId,
+      itemId: data.itemId,
+      type: 'TRANSFER_IN',
+      quantity: toDecimal(data.quantity),
+      unitCost: out.unitCost,
+      reference: data.reference ?? null,
+      note: data.note ?? null,
+      transferGroupId: group,
+      createdById: user.userId,
+    });
+    return [out, inn];
+  });
+  return { movements, warehouseId: data.fromWarehouseId, itemId: data.itemId, quantity: String(data.quantity) };
+};
+
+const runAdjust = async (ctx: Context, user: any, data: any) => {
+  const warehouse = await checkWarehouse(ctx, user.companyId, data.warehouseId);
+  await checkItem(ctx, user.companyId, data.itemId);
+
+  const delta = new Prisma.Decimal(data.quantityDelta);
+  if (delta.eq(0)) throw new GraphQLError('The adjustment is zero', { extensions: { code: 'BAD_REQUEST' } });
+
+  const movement = await withTx(ctx, (tx) =>
+    writeMovement(tx, {
+      companyId: user.companyId,
+      warehouseId: warehouse.id,
+      itemId: data.itemId,
+      type: 'ADJUSTMENT',
+      quantity: delta,
+      unitCost: data.unitCost ? toDecimal(data.unitCost) : null,
+      projectId: warehouse.projectId ?? null,
+      note: data.reason,
+      createdById: user.userId,
+    })
+  );
+  return { movement, movements: [movement], warehouseId: warehouse.id, itemId: data.itemId, quantity: String(data.quantityDelta) };
 };
 
 export const inventoryResolvers = {
@@ -176,7 +337,7 @@ export const inventoryResolvers = {
         const parent = await ctx.prisma.materialCategory.findFirst({
           where: { id: data.parentId, companyId: user.companyId },
         });
-        if (!parent) throw new GraphQLError('Parent category not found');
+        if (!parent) throw new GraphQLError('Parent category not found', { extensions: { code: 'NOT_FOUND' } });
       }
       try {
         return await ctx.prisma.materialCategory.create({
@@ -202,7 +363,7 @@ export const inventoryResolvers = {
         const b = await ctx.prisma.branch.findFirst({
           where: { id: data.branchId, companyId: user.companyId },
         });
-        if (!b) throw new GraphQLError('Branch not found');
+        if (!b) throw new GraphQLError('Branch not found', { extensions: { code: 'NOT_FOUND' } });
       }
       try {
         return await ctx.prisma.warehouse.create({
@@ -232,7 +393,7 @@ export const inventoryResolvers = {
         const c = await ctx.prisma.materialCategory.findFirst({
           where: { id: data.categoryId, companyId: user.companyId },
         });
-        if (!c) throw new GraphQLError('Category not found');
+        if (!c) throw new GraphQLError('Category not found', { extensions: { code: 'NOT_FOUND' } });
       }
       try {
         return await ctx.prisma.stockItem.create({
@@ -260,158 +421,190 @@ export const inventoryResolvers = {
     receiveStock: async (_: unknown, { input }: any, ctx: Context) => {
       const user = writer(ctx);
       const data = parseInput(receiveInput, input);
-      const warehouse = await checkWarehouse(ctx, user.companyId, data.warehouseId);
-      await checkItem(ctx, user.companyId, data.itemId);
-      if (data.projectId) await loadProject(ctx, data.projectId);
-      if (data.costCodeId) {
-        const c = await ctx.prisma.costCode.findFirst({
-          where: { id: data.costCodeId, companyId: user.companyId },
-        });
-        if (!c) throw new GraphQLError('Cost code not found');
-      }
-      if (data.boqItemId) {
-        const b = await ctx.prisma.boqItem.findFirst({
-          where: { id: data.boqItemId, companyId: user.companyId },
-        });
-        if (!b) throw new GraphQLError('BOQ item not found');
-      }
-
-      return withTx(ctx, (tx) =>
-        writeMovement(tx, {
-          companyId: user.companyId,
-          warehouseId: warehouse.id,
-          itemId: data.itemId,
-          type: 'RECEIPT',
-          quantity: toDecimal(data.quantity),
-          unitCost: toDecimal(data.unitCost),
-          projectId: data.projectId ?? warehouse.projectId ?? null,
-          boqItemId: data.boqItemId ?? null,
-          costCodeId: data.costCodeId ?? null,
-          reference: data.reference ?? null,
-          note: data.note ?? null,
-          occurredAt: data.occurredAt ? new Date(data.occurredAt) : undefined,
-          createdById: user.userId,
-        })
-      );
+      return (await runReceive(ctx, user, data)).movement;
     },
 
     issueStock: async (_: unknown, { input }: any, ctx: Context) => {
       const user = writer(ctx);
       const data = parseInput(issueInput, input);
-      const warehouse = await checkWarehouse(ctx, user.companyId, data.warehouseId);
-      await checkItem(ctx, user.companyId, data.itemId);
-      if (data.projectId) await loadProject(ctx, data.projectId);
-
-      const qty = toDecimal(data.quantity);
-      const wastage = data.wastageQty ? toDecimal(data.wastageQty) : toDecimal(0);
-      if (wastage.gt(qty)) {
-        throw new GraphQLError('Wastage cannot be more than the quantity issued');
-      }
-      if (data.boqItemId) {
-        const boqItem = await ctx.prisma.boqItem.findFirst({
-          where: {
-            id: data.boqItemId,
-            companyId: user.companyId,
-            ...(data.projectId ? { boq: { projectId: data.projectId } } : {}),
-          },
-        });
-        if (!boqItem) throw new GraphQLError('BOQ item not found');
-      }
-
-      return withTx(ctx, async (tx) => {
-        const movement = await writeMovement(tx, {
-          companyId: user.companyId,
-          warehouseId: warehouse.id,
-          itemId: data.itemId,
-          type: 'ISSUE',
-          quantity: qty.neg(),
-          unitCost: null, // the current average cost
-          projectId: data.projectId ?? warehouse.projectId ?? null,
-          boqItemId: data.boqItemId ?? null,
-          costCodeId: data.costCodeId ?? null,
-          reference: data.reference ?? null,
-          note: data.note ?? null,
-          wastageQty: wastage,
-          occurredAt: data.occurredAt ? new Date(data.occurredAt) : undefined,
-          createdById: user.userId,
-        });
-
-        // Wastage is part of the issue but not part of usable consumption.
-        if (data.boqItemId) {
-          await tx.boqItem.update({
-            where: { id: data.boqItemId },
-            data: {
-              consumedQty: { increment: qty.sub(wastage) },
-              wastedQty: { increment: wastage },
-            },
-          });
-        }
-        return movement;
-      });
+      return (await runIssue(ctx, user, data)).movement;
     },
 
     transferStock: async (_: unknown, { input }: any, ctx: Context) => {
       const user = writer(ctx);
       const data = parseInput(transferInput, input);
-      if (data.fromWarehouseId === data.toWarehouseId) {
-        throw new GraphQLError('Choose two different warehouses');
-      }
-      await checkWarehouse(ctx, user.companyId, data.fromWarehouseId);
-      await checkWarehouse(ctx, user.companyId, data.toWarehouseId);
-      await checkItem(ctx, user.companyId, data.itemId);
-
-      return withTx(ctx, async (tx) => {
-        const group = crypto.randomUUID();
-        const out = await writeMovement(tx, {
-          companyId: user.companyId,
-          warehouseId: data.fromWarehouseId,
-          itemId: data.itemId,
-          type: 'TRANSFER_OUT',
-          quantity: toDecimal(data.quantity).neg(),
-          unitCost: null,
-          reference: data.reference ?? null,
-          note: data.note ?? null,
-          transferGroupId: group,
-          createdById: user.userId,
-        });
-        const inn = await writeMovement(tx, {
-          companyId: user.companyId,
-          warehouseId: data.toWarehouseId,
-          itemId: data.itemId,
-          type: 'TRANSFER_IN',
-          quantity: toDecimal(data.quantity),
-          unitCost: out.unitCost,
-          reference: data.reference ?? null,
-          note: data.note ?? null,
-          transferGroupId: group,
-          createdById: user.userId,
-        });
-        return [out, inn];
-      });
+      return (await runTransfer(ctx, user, data)).movements;
     },
 
     adjustStock: async (_: unknown, { input }: any, ctx: Context) => {
       const user = writer(ctx);
       const data = parseInput(adjustInput, input);
-      const warehouse = await checkWarehouse(ctx, user.companyId, data.warehouseId);
-      await checkItem(ctx, user.companyId, data.itemId);
+      return (await runAdjust(ctx, user, data)).movement;
+    },
 
-      const delta = new Prisma.Decimal(data.quantityDelta);
-      if (delta.eq(0)) throw new GraphQLError('The adjustment is zero');
+    submitStockDraft: async (_: unknown, { input }: any, ctx: Context) => {
+      const user = writer(ctx);
+      const kind = input?.kind as 'RECEIVE' | 'ISSUE' | 'TRANSFER' | 'ADJUST';
+      const rawWarehouseId = input?.warehouseId ?? input?.fromWarehouseId ?? '';
+      const rawItemId = input?.itemId ?? '';
+      const rawQuantity = asDraftQuantity(input);
 
-      return withTx(ctx, (tx) =>
-        writeMovement(tx, {
-          companyId: user.companyId,
-          warehouseId: warehouse.id,
-          itemId: data.itemId,
-          type: 'ADJUSTMENT',
-          quantity: delta,
-          unitCost: data.unitCost ? toDecimal(data.unitCost) : null,
-          projectId: warehouse.projectId ?? null,
-          note: data.reason,
-          createdById: user.userId,
-        })
-      );
+      let data: any;
+      try {
+        if (kind === 'RECEIVE') {
+          data = parseInput(receiveInput, {
+            warehouseId: input.warehouseId,
+            itemId: input.itemId,
+            quantity: input.quantity,
+            unitCost: input.unitCost,
+            projectId: input.projectId ?? null,
+            boqItemId: input.boqItemId ?? null,
+            costCodeId: input.costCodeId ?? null,
+            reference: input.reference ?? null,
+            note: input.note ?? null,
+            occurredAt: input.occurredAt ?? null,
+          });
+        } else if (kind === 'ISSUE') {
+          data = parseInput(issueInput, {
+            warehouseId: input.warehouseId,
+            itemId: input.itemId,
+            quantity: input.quantity,
+            wastageQty: input.wastageQty ?? null,
+            projectId: input.projectId ?? null,
+            boqItemId: input.boqItemId ?? null,
+            costCodeId: input.costCodeId ?? null,
+            reference: input.reference ?? null,
+            note: input.note ?? null,
+            occurredAt: input.occurredAt ?? null,
+          });
+        } else if (kind === 'TRANSFER') {
+          data = parseInput(transferInput, {
+            fromWarehouseId: input.fromWarehouseId ?? input.warehouseId,
+            toWarehouseId: input.toWarehouseId,
+            itemId: input.itemId,
+            quantity: input.quantity,
+            reference: input.reference ?? null,
+            note: input.note ?? null,
+          });
+        } else if (kind === 'ADJUST') {
+          data = parseInput(adjustInput, {
+            warehouseId: input.warehouseId,
+            itemId: input.itemId,
+            quantityDelta: input.quantityDelta ?? input.quantity,
+            unitCost: input.unitCost ?? null,
+            reason: input.reason,
+          });
+        } else {
+          return {
+            outcome: 'REJECTED',
+            code: 'BAD_REQUEST',
+            message: 'Unknown stock draft kind',
+            kind: (kind ?? 'RECEIVE') as any,
+            warehouseId: rawWarehouseId,
+            itemId: rawItemId,
+            quantity: rawQuantity,
+            balance: null,
+            movementIds: [],
+            replayed: false,
+          } as StockDraftResult;
+        }
+      } catch (err) {
+        const result = draftError({
+          outcome: 'REJECTED',
+          err,
+          kind,
+          warehouseId: rawWarehouseId,
+          itemId: rawItemId,
+          quantity: rawQuantity,
+        });
+        await recordActivity(ctx, {
+          action: 'sync.conflict',
+          entityType: 'StockDraft',
+          entityId: ctx.requestInfo.idempotencyKey ?? crypto.randomUUID(),
+          projectId: input?.projectId ?? undefined,
+          reason: result.message ?? undefined,
+          after: { outcome: result.outcome, code: result.code, kind, warehouseId: rawWarehouseId, itemId: rawItemId, quantity: rawQuantity },
+        }).catch(() => {});
+        return result;
+      }
+
+      const warehouseId = kind === 'TRANSFER' ? data.fromWarehouseId : data.warehouseId;
+      const itemId = data.itemId;
+      const quantity = kind === 'ADJUST' ? String(data.quantityDelta) : String(data.quantity);
+
+      try {
+        let run: { movements: any[]; warehouseId: string; itemId: string; quantity: string };
+        if (kind === 'RECEIVE') run = await runReceive(ctx, user, data);
+        else if (kind === 'ISSUE') run = await runIssue(ctx, user, data);
+        else if (kind === 'TRANSFER') run = await runTransfer(ctx, user, data);
+        else run = await runAdjust(ctx, user, data);
+
+        const balance = await ctx.prisma.stockBalance.findUnique({
+          where: { warehouseId_itemId: { warehouseId: run.warehouseId, itemId: run.itemId } },
+        });
+        const movementIds = run.movements.map((m: any) => m.id);
+        await recordActivity(ctx, {
+          action: 'sync.push',
+          entityType: 'StockDraft',
+          entityId: movementIds[0] ?? crypto.randomUUID(),
+          projectId: (data as any).projectId ?? undefined,
+          after: { kind, warehouseId: run.warehouseId, itemId: run.itemId, quantity: run.quantity, movementIds },
+        }).catch(() => {});
+        return {
+          outcome: 'ACCEPTED',
+          code: null,
+          message: null,
+          kind,
+          warehouseId: run.warehouseId,
+          itemId: run.itemId,
+          quantity: run.quantity,
+          balance: shapeBalance(balance),
+          movementIds,
+          replayed: false,
+        } as StockDraftResult;
+      } catch (err) {
+        if (err instanceof GraphQLError && err.extensions?.code === 'STOCK_INSUFFICIENT') {
+          const balance = await ctx.prisma.stockBalance
+            .findUnique({ where: { warehouseId_itemId: { warehouseId, itemId } } })
+            .catch(() => null);
+          await recordActivity(ctx, {
+            action: 'sync.conflict',
+            entityType: 'StockDraft',
+            entityId: ctx.requestInfo.idempotencyKey ?? crypto.randomUUID(),
+            projectId: (data as any).projectId ?? undefined,
+            reason: err.message,
+            after: { outcome: 'HELD', code: 'STOCK_INSUFFICIENT', kind, warehouseId, itemId, requestedQuantity: quantity },
+          }).catch(() => {});
+          return {
+            outcome: 'HELD',
+            code: 'STOCK_INSUFFICIENT',
+            message: err.message,
+            kind,
+            warehouseId,
+            itemId,
+            quantity,
+            balance: shapeBalance(balance),
+            movementIds: [],
+            replayed: false,
+          } as StockDraftResult;
+        }
+        if (isDomainDraftError(err)) {
+          const balance = await ctx.prisma.stockBalance
+            .findUnique({ where: { warehouseId_itemId: { warehouseId, itemId } } })
+            .catch(() => null);
+          const result = draftError({ outcome: 'REJECTED', err, kind, warehouseId, itemId, quantity, balance });
+          await recordActivity(ctx, {
+            action: 'sync.conflict',
+            entityType: 'StockDraft',
+            entityId: ctx.requestInfo.idempotencyKey ?? crypto.randomUUID(),
+            projectId: (data as any).projectId ?? undefined,
+            reason: result.message ?? undefined,
+            after: { outcome: 'REJECTED', code: result.code, kind, warehouseId, itemId, quantity },
+          }).catch(() => {});
+          return result;
+        }
+        throw err;
+      }
     },
 
     // Corrects a mistake without editing history: an opposite movement.
@@ -421,9 +614,9 @@ export const inventoryResolvers = {
       const original = await ctx.prisma.stockMovement.findFirst({
         where: { id: data.id, companyId: user.companyId },
       });
-      if (!original) throw new GraphQLError('Movement not found');
+      if (!original) throw new GraphQLError('Movement not found', { extensions: { code: 'NOT_FOUND' } });
       if (original.reversalOfId || (await ctx.prisma.stockMovement.findFirst({ where: { reversalOfId: original.id } }))) {
-        throw new GraphQLError('This movement was already reversed');
+        throw new GraphQLError('This movement was already reversed', { extensions: { code: 'CONFLICT' } });
       }
 
       return withTx(ctx, (tx) =>

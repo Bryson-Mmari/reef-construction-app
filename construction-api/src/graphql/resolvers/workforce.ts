@@ -174,7 +174,7 @@ export const workforceResolvers = {
             : field === 'department'
               ? await ctx.prisma.department.findFirst({ where: { id, companyId: user.companyId } })
               : await ctx.prisma.user.findFirst({ where: { id, companyId: user.companyId } });
-        if (!found) throw new GraphQLError(`${field} not found`);
+        if (!found) throw new GraphQLError(`${field} not found`, { extensions: { code: 'NOT_FOUND' } });
       }
 
       try {
@@ -212,7 +212,7 @@ export const workforceResolvers = {
       const existing = await ctx.prisma.employee.findFirst({
         where: { id, companyId: user.companyId },
       });
-      if (!existing) throw new GraphQLError('Employee not found');
+      if (!existing) throw new GraphQLError('Employee not found', { extensions: { code: 'NOT_FOUND' } });
 
       return ctx.prisma.employee.update({
         where: { id },
@@ -245,7 +245,7 @@ export const workforceResolvers = {
       const employee = await ctx.prisma.employee.findFirst({
         where: { id: data.employeeId, companyId: user.companyId, status: 'ACTIVE' },
       });
-      if (!employee) throw new GraphQLError('Employee not found');
+      if (!employee) throw new GraphQLError('Employee not found', { extensions: { code: 'NOT_FOUND' } });
 
       // Managers record anyone. A worker may record only their own day.
       const isManager = WRITERS.includes(user.role);
@@ -253,9 +253,15 @@ export const workforceResolvers = {
       if (!isManager && !isSelf) throw forbid();
       if (!isManager && isSelf) {
         const day = new Date(data.date);
+        if (Number.isNaN(day.getTime())) {
+          throw new GraphQLError('You can only record attendance for today or the past 14 days', { extensions: { code: 'BAD_REQUEST' } });
+        }
         const today = new Date();
-        if (day.toDateString() !== today.toDateString()) {
-          throw new GraphQLError('You can only record attendance for today');
+        const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+        const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const diffDays = Math.round((todayStart.getTime() - dayStart.getTime()) / 86400000);
+        if (diffDays < 0 || diffDays > 14) {
+          throw new GraphQLError('You can only record attendance for today or the past 14 days', { extensions: { code: 'BAD_REQUEST' } });
         }
       }
       if (data.projectId) await loadProject(ctx, data.projectId);
@@ -298,21 +304,21 @@ export const workforceResolvers = {
       const employee = await ctx.prisma.employee.findFirst({
         where: { id: data.employeeId, companyId: user.companyId, status: 'ACTIVE' },
       });
-      if (!employee) throw new GraphQLError('Employee not found');
+      if (!employee) throw new GraphQLError('Employee not found', { extensions: { code: 'NOT_FOUND' } });
 
       const start = new Date(data.periodStart);
       const end = new Date(data.periodEnd);
-      if (start > end) throw new GraphQLError('The period end is before its start');
+      if (start > end) throw new GraphQLError('The period end is before its start', { extensions: { code: 'BAD_REQUEST' } });
 
       for (const l of data.lines) {
         const d = new Date(l.date);
-        if (d < start || d > end) throw new GraphQLError('A line is outside the period');
+        if (d < start || d > end) throw new GraphQLError('A line is outside the period', { extensions: { code: 'BAD_REQUEST' } });
         if (l.projectId) await loadProject(ctx, l.projectId);
         if (l.costCodeId) {
           const c = await ctx.prisma.costCode.findFirst({
             where: { id: l.costCodeId, companyId: user.companyId },
           });
-          if (!c) throw new GraphQLError('Cost code not found');
+          if (!c) throw new GraphQLError('Cost code not found', { extensions: { code: 'NOT_FOUND' } });
         }
       }
 
@@ -362,8 +368,8 @@ export const workforceResolvers = {
       const row = await ctx.prisma.timesheet.findFirst({
         where: { id, companyId: user.companyId },
       });
-      if (!row) throw new GraphQLError('Timesheet not found');
-      if (row.status !== 'DRAFT') throw new GraphQLError('This timesheet is not a draft');
+      if (!row) throw new GraphQLError('Timesheet not found', { extensions: { code: 'NOT_FOUND' } });
+      if (row.status !== 'DRAFT') throw new GraphQLError('This timesheet is not a draft', { extensions: { code: 'CONFLICT' } });
       return ctx.prisma.timesheet.update({
         where: { id },
         data: { status: 'SUBMITTED', submittedAt: new Date() },
@@ -376,9 +382,9 @@ export const workforceResolvers = {
       const row = await ctx.prisma.timesheet.findFirst({
         where: { id, companyId: user.companyId },
       });
-      if (!row) throw new GraphQLError('Timesheet not found');
+      if (!row) throw new GraphQLError('Timesheet not found', { extensions: { code: 'NOT_FOUND' } });
       if (row.status !== 'SUBMITTED') {
-        throw new GraphQLError('Only a submitted timesheet can be approved');
+        throw new GraphQLError('Only a submitted timesheet can be approved', { extensions: { code: 'CONFLICT' } });
       }
       return ctx.prisma.timesheet.update({
         where: { id },

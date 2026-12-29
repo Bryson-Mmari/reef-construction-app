@@ -44,6 +44,138 @@ import { hseResolvers } from './hse.js';
 import { collaborationResolvers } from './collaboration.js';
 import { complianceResolvers } from './compliance.js';
 import { reportingResolvers } from './reporting.js';
+import { syncResolvers } from './sync.js';
+import { setTenant } from '../../lib/tenant.js';
+import { GraphQLError } from 'graphql';
+
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
+
+const reviveDates = (value: any): any => {
+  if (typeof value === 'string') {
+    return ISO_DATETIME.test(value) ? new Date(value) : value;
+  }
+  if (Array.isArray(value)) return value.map(reviveDates);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, reviveDates(v)])
+    );
+  }
+  return value;
+};
+
+const withMutationIdempotency = (fieldName: string, resolver: any) =>
+  async (parent: unknown, args: any, ctx: Context, info: any) => {
+    const key = ctx.requestInfo.idempotencyKey;
+    if (!key || !ctx.user || !resolver) return resolver(parent, args, ctx, info);
+    if (key.length > 200) {
+      throw new GraphQLError('Idempotency-Key must be at most 200 characters', {
+        extensions: { code: 'BAD_USER_INPUT' },
+      });
+    }
+
+    const execute = async (tx: any) => {
+      if (process.env.RLS_ENABLED === 'true' && !ctx.inTransaction) {
+        await setTenant(tx, ctx.user!.companyId, ctx.user!.userId);
+      }
+      const lookup = () =>
+        tx.orgIdempotencyKey.findUnique({
+          where: {
+            companyId_userId_key: {
+              companyId: ctx.user!.companyId,
+              userId: ctx.user!.userId,
+              key,
+            },
+          },
+        });
+      let existing = await lookup();
+      if (existing && existing.expiresAt <= new Date()) {
+        await tx.orgIdempotencyKey.delete({ where: { id: existing.id } });
+        existing = null;
+      }
+      if (existing && existing.fieldName !== fieldName) {
+        throw new GraphQLError('Idempotency-Key was already used for another mutation', {
+          extensions: { code: 'BAD_USER_INPUT' },
+        });
+      }
+      if (existing?.response != null) return reviveDates(existing.response);
+      if (!existing) {
+        await tx.$executeRaw`
+          INSERT INTO org_idempotency_key (id, "companyId", "userId", key, "fieldName", "expiresAt", "createdAt")
+          VALUES (gen_random_uuid()::text, ${ctx.user!.companyId}, ${ctx.user!.userId}, ${key}, ${fieldName}, now() + interval '7 days', now())
+          ON CONFLICT ("companyId", "userId", key) DO NOTHING`;
+        const raced = await lookup();
+        if (raced?.fieldName !== fieldName) {
+          throw new GraphQLError('Idempotency-Key was already used for another mutation', {
+            extensions: { code: 'BAD_USER_INPUT' },
+          });
+        }
+        if (raced?.response != null) return reviveDates(raced.response);
+      }
+
+      const result = await resolver(parent, args, { ...ctx, prisma: tx, inTransaction: true }, info);
+      if (result !== undefined) {
+        const response = JSON.parse(JSON.stringify(result));
+        await tx.orgIdempotencyKey.update({
+          where: {
+            companyId_userId_key: {
+              companyId: ctx.user!.companyId,
+              userId: ctx.user!.userId,
+              key,
+            },
+          },
+          data: { response },
+        });
+      }
+      return result;
+    };
+
+    if (ctx.inTransaction) return execute(ctx.prisma);
+    return ctx.prisma.$transaction((tx: any) => execute(tx));
+  };
+
+const mutationResolvers = {
+  ...overviewResolvers.Mutation,
+  ...reportingResolvers.Mutation,
+  ...syncResolvers.Mutation,
+  ...authResolvers.Mutation,
+  ...projectMutations,
+  ...clientResolvers.Mutation,
+  ...budgetResolvers.Mutation,
+  ...expenseResolvers.Mutation,
+  ...documentResolvers.Mutation,
+  ...stageResolvers.Mutation,
+  ...reportResolvers.Mutation,
+  ...notificationResolvers.Mutation,
+  ...superAdminResolvers.Mutation,
+  ...teamResolvers.Mutation,
+  ...organizationResolvers.Mutation,
+  ...approvalResolvers.Mutation,
+  ...financeSettingsResolvers.Mutation,
+  ...taxResolvers.Mutation,
+  ...iamResolvers.Mutation,
+  ...financeResolvers.Mutation,
+  ...invoiceResolvers.Mutation,
+  ...bankingResolvers.Mutation,
+  ...noteResolvers.Mutation,
+  ...crmResolvers.Mutation,
+  ...quotationResolvers.Mutation,
+  ...contractResolvers.Mutation,
+  ...scheduleResolvers.Mutation,
+  ...boqResolvers.Mutation,
+  ...costControlResolvers.Mutation,
+  ...inventoryResolvers.Mutation,
+  ...procurementResolvers.Mutation,
+  ...goodsReceivedResolvers.Mutation,
+  ...workforceResolvers.Mutation,
+  ...subcontractResolvers.Mutation,
+  ...equipmentResolvers.Mutation,
+  ...siteReportResolvers.Mutation,
+  ...payrollResolvers.Mutation,
+  ...qualityResolvers.Mutation,
+  ...hseResolvers.Mutation,
+  ...collaborationResolvers.Mutation,
+  ...complianceResolvers.Mutation,
+};
 
 export const resolvers = {
   Query: {
@@ -88,6 +220,7 @@ export const resolvers = {
     ...collaborationResolvers.Query,
     ...complianceResolvers.Query,
     ...reportingResolvers.Query,
+    ...syncResolvers.Query,
     me: async (_: unknown, __: unknown, ctx: Context) => {
       if (!ctx.user) return null;
       return ctx.prisma.user.findFirst({
@@ -96,46 +229,12 @@ export const resolvers = {
     },
   },
   Mutation: {
-    ...overviewResolvers.Mutation,
-    ...reportingResolvers.Mutation,
-    ...authResolvers.Mutation,
-    ...projectMutations,
-    ...clientResolvers.Mutation,
-    ...budgetResolvers.Mutation,
-    ...expenseResolvers.Mutation,
-    ...documentResolvers.Mutation,
-    ...stageResolvers.Mutation,
-    ...reportResolvers.Mutation,
-    ...notificationResolvers.Mutation,
-    ...superAdminResolvers.Mutation,
-    ...teamResolvers.Mutation,
-    ...organizationResolvers.Mutation,
-    ...approvalResolvers.Mutation,
-    ...financeSettingsResolvers.Mutation,
-    ...taxResolvers.Mutation,
-    ...iamResolvers.Mutation,
-    ...financeResolvers.Mutation,
-    ...invoiceResolvers.Mutation,
-    ...bankingResolvers.Mutation,
-    ...noteResolvers.Mutation,
-    ...crmResolvers.Mutation,
-    ...quotationResolvers.Mutation,
-    ...contractResolvers.Mutation,
-    ...scheduleResolvers.Mutation,
-    ...boqResolvers.Mutation,
-    ...costControlResolvers.Mutation,
-    ...inventoryResolvers.Mutation,
-    ...procurementResolvers.Mutation,
-    ...goodsReceivedResolvers.Mutation,
-    ...workforceResolvers.Mutation,
-    ...subcontractResolvers.Mutation,
-    ...equipmentResolvers.Mutation,
-    ...siteReportResolvers.Mutation,
-    ...payrollResolvers.Mutation,
-    ...qualityResolvers.Mutation,
-    ...hseResolvers.Mutation,
-    ...collaborationResolvers.Mutation,
-    ...complianceResolvers.Mutation,
+    ...Object.fromEntries(
+      Object.entries(mutationResolvers).map(([field, resolver]) => [
+        field,
+        withMutationIdempotency(field, resolver),
+      ]),
+    ),
   },
   Project: projectFields.Project,
   ComplianceRule: complianceResolvers.ComplianceRule,

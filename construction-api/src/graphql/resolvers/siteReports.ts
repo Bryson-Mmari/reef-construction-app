@@ -68,7 +68,7 @@ const checkLines = async (ctx: Context, projectId: string, lines: any[] = []) =>
     const activity = await ctx.prisma.projectActivity.findFirst({
       where: { id: l.activityId, projectId },
     });
-    if (!activity) throw new GraphQLError('An activity is not in this project');
+    if (!activity) throw new GraphQLError('An activity is not in this project', { extensions: { code: 'NOT_FOUND' } });
   }
 };
 
@@ -160,8 +160,8 @@ export const siteReportResolvers = {
       const row = await ctx.prisma.siteDailyReport.findFirst({
         where: { id, companyId: ctx.user!.companyId },
       });
-      if (!row) throw new GraphQLError('Daily report not found');
-      if (row.status !== 'DRAFT') throw new GraphQLError('Only a draft can be edited');
+      if (!row) throw new GraphQLError('Daily report not found', { extensions: { code: 'NOT_FOUND' } });
+      if (row.status !== 'DRAFT') throw new GraphQLError('Only a draft can be edited', { extensions: { code: 'CONFLICT' } });
       await loadProject(ctx, row.projectId);
       if (data.lines) await checkLines(ctx, row.projectId, data.lines);
 
@@ -200,8 +200,8 @@ export const siteReportResolvers = {
       const row = await ctx.prisma.siteDailyReport.findFirst({
         where: { id, companyId: user.companyId },
       });
-      if (!row) throw new GraphQLError('Daily report not found');
-      if (row.status !== 'DRAFT') throw new GraphQLError('This report is not a draft');
+      if (!row) throw new GraphQLError('Daily report not found', { extensions: { code: 'NOT_FOUND' } });
+      if (row.status !== 'DRAFT') throw new GraphQLError('This report is not a draft', { extensions: { code: 'CONFLICT' } });
       return ctx.prisma.siteDailyReport.update({
         where: { id },
         data: { status: 'SUBMITTED', submittedById: user.userId },
@@ -214,9 +214,9 @@ export const siteReportResolvers = {
       const row = await ctx.prisma.siteDailyReport.findFirst({
         where: { id, companyId: user.companyId },
       });
-      if (!row) throw new GraphQLError('Daily report not found');
+      if (!row) throw new GraphQLError('Daily report not found', { extensions: { code: 'NOT_FOUND' } });
       if (row.status !== 'SUBMITTED') {
-        throw new GraphQLError('Only a submitted report can be approved');
+        throw new GraphQLError('Only a submitted report can be approved', { extensions: { code: 'CONFLICT' } });
       }
       return ctx.prisma.siteDailyReport.update({
         where: { id },

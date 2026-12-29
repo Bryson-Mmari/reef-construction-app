@@ -35,7 +35,7 @@ const makeContext = (schedule: any): Context => {
   user,
   ability: defineAbilityFor(user),
   superAdmin: null,
-  requestInfo: { ip: null, userAgent: 'report-scheduler' },
+  requestInfo: { ip: null, userAgent: 'report-scheduler', idempotencyKey: null },
   res: null,
   cookies: {},
   inTransaction: false,

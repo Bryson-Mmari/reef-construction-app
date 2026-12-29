@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 concurrency:
@@ -16,6 +15,7 @@ jobs:
   api:
     name: API typecheck and tests
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       postgres:
         # PostGIS is required by the migrations
@@ -40,6 +40,10 @@ jobs:
       SUPER_JWT_SECRET: ci-only-super-secret-that-is-different-0002
       NODE_ENV: test
       PUSH_ENABLED: 'false'
+      STORAGE_DRIVER: local
+      LOCAL_UPLOAD_DIR: ./uploads-test
+      RLS_ENABLED: 'false'
+      MFA_ENFORCE_PRIVILEGED: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,6 +61,7 @@ jobs:
   flutter:
     name: Flutter analyze and tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: construction_app
@@ -70,5 +75,23 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
-  # The web app gets a typecheck job once vue-tsc is added and the pnpm
-  # lockfile is committed.
+  web:
+    name: Web typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: construction-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: construction-dashboard/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm build

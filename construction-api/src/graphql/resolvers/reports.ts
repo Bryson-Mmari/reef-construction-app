@@ -61,7 +61,7 @@ export const reportResolvers = {
       const task = await ctx.prisma.task.findFirst({
         where: { id: data.taskId, companyId: user.companyId },
       });
-      if (!task) throw new GraphQLError('Task not found');
+      if (!task) throw new GraphQLError('Task not found', { extensions: { code: 'NOT_FOUND' } });
       const project = await loadProject(ctx, task.projectId);
 
       // Workers report on their own tasks. Managers may report on any task.
@@ -69,12 +69,12 @@ export const reportResolvers = {
         throw forbid();
       }
       if (!['CONSTRUCTION', 'HANDOVER'].includes(project.phase)) {
-        throw new GraphQLError('This project is not in construction');
+        throw new GraphQLError('This project is not in construction', { extensions: { code: 'BAD_REQUEST' } });
       }
 
       const capturedAt = new Date(data.capturedAt);
       if (Number.isNaN(capturedAt.getTime())) {
-        throw new GraphQLError('Invalid capture time');
+        throw new GraphQLError('Invalid capture time', { extensions: { code: 'BAD_REQUEST' } });
       }
       const receivedAt = new Date();
 
@@ -86,10 +86,10 @@ export const reportResolvers = {
           project.id
         );
         if (m.type === 'PHOTO' && file.kind !== 'photo') {
-          throw new GraphQLError('Wrong file kind');
+          throw new GraphQLError('Wrong file kind', { extensions: { code: 'BAD_REQUEST' } });
         }
         if (m.type === 'VIDEO' && file.kind !== 'video') {
-          throw new GraphQLError('Wrong file kind');
+          throw new GraphQLError('Wrong file kind', { extensions: { code: 'BAD_REQUEST' } });
         }
       }
 
@@ -177,15 +177,15 @@ export const reportResolvers = {
       const report = await ctx.prisma.progressReport.findFirst({
         where: { id, companyId: user.companyId },
       });
-      if (!report) throw new GraphQLError('Report not found');
+      if (!report) throw new GraphQLError('Report not found', { extensions: { code: 'NOT_FOUND' } });
       await loadProject(ctx, report.projectId);
 
       if (report.status !== 'PENDING_REVIEW') {
-        throw new GraphQLError('This report was already reviewed');
+        throw new GraphQLError('This report was already reviewed', { extensions: { code: 'CONFLICT' } });
       }
       // A rejection needs a reason, and so does approving an unverified report
       if ((!approve || !report.locationVerified) && !note?.trim()) {
-        throw new GraphQLError('A note is required for this decision');
+        throw new GraphQLError('A note is required for this decision', { extensions: { code: 'BAD_REQUEST' } });
       }
 
       const updated = await withTx(ctx, async (tx) => {

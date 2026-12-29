@@ -110,7 +110,7 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
         can('manage', 'BudgetLine', childMatch);
         can('read', 'Expense', childMatch);
         can('manage', 'Task', childMatch);
-        can(['read', 'update'], 'ProgressReport', childMatch);
+        can(['read', 'create', 'update'], 'ProgressReport', childMatch);
         can('create', 'Invitation', company);
         can('read', 'Client', company);
         return;
@@ -121,7 +121,7 @@ export function defineAbilityFor(u: AbilityUser): AppAbility {
         can('read', 'Document', childMatch);
         can('read', 'Stage', childMatch);
         can('manage', 'Task', childMatch);
-        can(['read', 'update'], 'ProgressReport', childMatch);
+        can(['read', 'create', 'update'], 'ProgressReport', childMatch);
         return;
 
       // Worker: own tasks and own reports

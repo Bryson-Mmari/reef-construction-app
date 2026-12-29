@@ -78,6 +78,7 @@ onMounted(load);
     <div>
       <h1 class="text-2xl font-bold">Scheduled reports</h1>
       <p class="text-sm text-gray-500">Email a recurring executive scorecard as a CSV attachment.</p>
+      <NuxtLink to="/reports" class="mt-1 inline-block text-sm font-semibold underline">← All reports</NuxtLink>
     </div>
     <p v-if="error" class="rounded-lg bg-red-50 p-3 text-sm text-danger">{{ error }}</p>
     <form v-if="canManage" class="card grid gap-3 md:grid-cols-2 xl:grid-cols-5" @submit.prevent="create">

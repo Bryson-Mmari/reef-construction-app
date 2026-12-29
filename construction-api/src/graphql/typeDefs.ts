@@ -146,6 +146,30 @@ export const typeDefs = `#graphql
     health: String!
   }
 
+  type SyncChange {
+    sequence: String!
+    entityType: String!
+    entityId: ID!
+    operation: String!
+    projectId: ID
+    payload: String
+  }
+
+  type SyncDelta {
+    changes: [SyncChange!]!
+    nextSequence: String!
+    hasMore: Boolean!
+  }
+
+  type SyncDeviceStatus {
+    deviceId: String!
+    deviceName: String
+    appVersion: String
+    userName: String!
+    lastSeenAt: String!
+    lastSequence: String!
+  }
+
   enum ReportTemplate { EXECUTIVE_DASHBOARD TRIAL_BALANCE INCOME_STATEMENT AR_AGING AP_AGING }
   enum ReportFrequency { DAILY WEEKLY MONTHLY }
   enum ReportDeliveryStatus { SENT FAILED }
@@ -204,6 +228,8 @@ export const typeDefs = `#graphql
     companyOverview: CompanyOverview!
     executiveDashboard(from: String, to: String, asOf: String): ExecutiveDashboard!
     reportSchedules: [ReportSchedule!]!
+    syncPull(after: String, deviceId: String!, deviceName: String, appVersion: String, take: Int): SyncDelta!
+    mobileSyncDevices: [SyncDeviceStatus!]!
     projects(skip: Int, take: Int): [Project!]!
     project(id: ID!): Project
     tasks(skip: Int, take: Int): [Task!]!
@@ -1566,6 +1592,7 @@ export const typeDefs = `#graphql
     logReportExport(template: String!, filters: String): Boolean!
     scheduleReport(input: ReportScheduleInput!): ReportSchedule!
     cancelReportSchedule(id: ID!): Boolean!
+    acknowledgeSync(deviceId: String!, sequence: String!): Boolean!
     createAccount(input: AccountInput!): Account!
     updateAccount(id: ID!, input: AccountUpdateInput!): Account!
     postJournalEntry(input: PostJournalEntryInput!): JournalEntry!
@@ -4108,5 +4135,155 @@ export const typeDefs = `#graphql
     createComplianceRuleVersion(input: ComplianceRuleVersionInput!): ComplianceRuleVersion!
     recordComplianceEvidence(input: ComplianceEvidenceInput!): ComplianceEvidence!
     reviewComplianceRule(input: ComplianceReviewInput!): ComplianceReview!
+  }
+
+  enum StockDraftKind { RECEIVE ISSUE TRANSFER ADJUST }
+  enum StockDraftOutcome { ACCEPTED HELD REJECTED }
+
+  input StockDraftInput {
+    kind: StockDraftKind!
+    warehouseId: ID
+    fromWarehouseId: ID
+    toWarehouseId: ID
+    itemId: ID!
+    quantity: String
+    unitCost: String
+    quantityDelta: String
+    wastageQty: String
+    reason: String
+    projectId: ID
+    boqItemId: ID
+    costCodeId: ID
+    reference: String
+    note: String
+    occurredAt: String
+  }
+
+  type StockDraftBalance {
+    warehouseId: ID!
+    itemId: ID!
+    quantity: String!
+    value: String!
+    averageCost: String!
+  }
+
+  type StockDraftResult {
+    outcome: StockDraftOutcome!
+    code: String
+    message: String
+    kind: StockDraftKind!
+    warehouseId: ID!
+    itemId: ID!
+    quantity: String!
+    balance: StockDraftBalance
+    movementIds: [ID!]!
+    replayed: Boolean!
+  }
+
+  extend type Mutation {
+    submitStockDraft(input: StockDraftInput!): StockDraftResult!
+  }
+
+  type KpiReconciliationCheck {
+    code: String!
+    label: String!
+    baselineSource: String!
+    baselineValue: String!
+    comparedSource: String!
+    comparedValue: String!
+    variance: String!
+    tolerance: String!
+    reconciled: Boolean!
+    detail: String
+  }
+
+  type KpiReconciliationReport {
+    companyId: ID!
+    from: String
+    to: String
+    generatedAt: String!
+    reconciled: Boolean!
+    checks: [KpiReconciliationCheck!]!
+  }
+
+  type ReportTotal {
+    label: String!
+    value: String!
+  }
+
+  type MaterialReconciliationRow {
+    projectId: ID
+    projectName: String
+    warehouseId: ID
+    warehouseName: String
+    itemId: ID!
+    itemCode: String!
+    itemName: String!
+    uom: String
+    boqPlannedQuantity: String!
+    receivedQuantity: String!
+    issuedQuantity: String!
+    consumedQuantity: String!
+    wastageQuantity: String!
+    returnedQuantity: String!
+    transferNetQuantity: String!
+    adjustmentQuantity: String!
+    closingBalanceQuantity: String!
+    computedClosingQuantity: String!
+    varianceQuantity: String!
+    reconciled: Boolean!
+  }
+
+  type MaterialReconciliationReport {
+    generatedAt: String!
+    reconciled: Boolean!
+    totals: [ReportTotal!]!
+    rows: [MaterialReconciliationRow!]!
+  }
+
+  type ReportCatalogItem {
+    code: String!
+    title: String!
+    category: String!
+    description: String
+    permissions: [String!]!
+    filters: [String!]!
+    supportsCsv: Boolean!
+  }
+
+  type ReportColumn {
+    key: String!
+    label: String!
+    numeric: Boolean!
+  }
+
+  type ReportRunResult {
+    code: String!
+    title: String!
+    columns: [ReportColumn!]!
+    rows: [String!]!
+    totals: [ReportTotal!]!
+    rowCount: Int!
+    generatedAt: String!
+  }
+
+  type ReportReadModelStatus {
+    modelName: String!
+    rows: Int!
+    refreshedAt: String!
+    driftedRows: Int!
+    lastReconciled: Boolean
+  }
+
+  extend type Query {
+    kpiReconciliation(from: String, to: String, projectId: ID): KpiReconciliationReport!
+    materialReconciliation(projectId: ID, warehouseId: ID, itemId: ID, from: String, to: String, skip: Int, take: Int): MaterialReconciliationReport!
+    reportCatalog(category: String, search: String): [ReportCatalogItem!]!
+    runReport(code: String!, params: String, skip: Int, take: Int): ReportRunResult!
+  }
+
+  extend type Mutation {
+    exportReportCsv(code: String!, params: String): String!
+    refreshReportReadModels: [ReportReadModelStatus!]!
   }
 `;

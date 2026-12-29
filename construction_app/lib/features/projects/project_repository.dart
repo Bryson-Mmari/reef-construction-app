@@ -23,14 +23,14 @@ const _stagesQuery = '''
 query(\$id: ID!) {
   stages(projectId: \$id) {
     id name status
-    tasks { id title status progressPercent }
+    tasks { id title status progressPercent assigneeId }
   }
 }''';
 
 const _myTasksQuery = '''
 query {
   myTasks {
-    id title status priority dueDate progressPercent projectId
+    id title status priority dueDate progressPercent projectId stageId assigneeId
   }
 }''';
 

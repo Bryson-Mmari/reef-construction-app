@@ -6,7 +6,7 @@ import { buildContext, Context } from '../../src/context.js';
 const server = new ApolloServer<Context>({ typeDefs, resolvers });
 let started = false;
 
-export type Caller = { token?: string; superToken?: string; res?: any };
+export type Caller = { token?: string; superToken?: string; idempotencyKey?: string; res?: any };
 
 // Sends one GraphQL request as a given user, and returns data and errors
 export const gql = async <T = any>(
@@ -25,6 +25,7 @@ export const gql = async <T = any>(
       ...(caller.superToken
         ? { 'x-super-authorization': `Bearer ${caller.superToken}` }
         : {}),
+      ...(caller.idempotencyKey ? { 'idempotency-key': caller.idempotencyKey } : {}),
     },
     socket: { remoteAddress: '127.0.0.1' },
   };

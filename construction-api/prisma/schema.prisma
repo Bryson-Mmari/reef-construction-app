@@ -270,6 +270,9 @@ model Company {
   complianceReviews ComplianceReview[]
   reportSchedules ReportSchedule[]
   reportDeliveries ReportDelivery[]
+  syncChanges SyncChange[]
+  syncDevices SyncDevice[]
+  idempotencyKeys OrgIdempotencyKey[]
 }
 
 model User {
@@ -330,6 +333,8 @@ model User {
   complianceRulesCreated  ComplianceRule[] @relation("ComplianceRuleAuthor")
   complianceEvidenceRecorded ComplianceEvidence[] @relation("ComplianceEvidenceRecorder")
   reportSchedules           ReportSchedule[] @relation("ReportScheduleOwner")
+  syncDevices               SyncDevice[]
+  idempotencyKeys           OrgIdempotencyKey[]
   complianceReviews ComplianceReview[] @relation("ComplianceReviewer")
   hseSafetyInspections HseSafetyInspection[] @relation("HseInspectionPerformer")
   hsePpeIssuesIssued HsePpeIssue[] @relation("HsePpeIssuer")
@@ -414,6 +419,61 @@ model ReportDelivery {
   @@index([companyId, deliveredAt])
   @@index([scheduleId, deliveredAt])
   @@map("rpt_delivery")
+}
+
+model SyncChange {
+  sequence  BigInt   @id @default(autoincrement())
+  companyId String
+  entityType String
+  entityId  String
+  projectId String?
+  operation String
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, sequence])
+  @@index([companyId, entityType, entityId])
+  @@index([companyId, projectId, sequence])
+  @@map("sync_change")
+}
+
+model SyncDevice {
+  id          String   @id @default(uuid())
+  companyId   String
+  userId      String
+  deviceId    String
+  deviceName  String?
+  appVersion  String?
+  lastSeenAt  DateTime @default(now())
+  lastSequence BigInt  @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@unique([userId, deviceId])
+  @@index([companyId, lastSeenAt])
+  @@map("sync_device")
+}
+
+model OrgIdempotencyKey {
+  id        String   @id @default(cuid())
+  companyId String
+  userId    String
+  key       String
+  fieldName String
+  response  Json?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([companyId, userId, key])
+  @@index([companyId, expiresAt])
+  @@map("org_idempotency_key")
 }
 
 model Branch {
@@ -3578,10 +3638,12 @@ model StoredFile {
   sizeBytes    Int
   kind         String // document, receipt, photo, video
   uploadedBy   String
+  idempotencyKey String?
   driver       String   @default("local") // local or s3, used by the migration script
   createdAt    DateTime @default(now())
 
   @@index([companyId, projectId])
+  @@unique([companyId, uploadedBy, idempotencyKey])
 }
 
 // ---------- Outbox and activity ----------
@@ -3676,5 +3738,42 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id])
 
   @@unique([userId, type])
+}
+
+model MediaUploadSession {
+  id             String   @id @default(uuid())
+  companyId      String
+  projectId      String
+  uploadedBy     String
+  kind           String
+  originalName   String
+  contentType    String?
+  sizeBytes      Int
+  chunkSize      Int
+  receivedBytes  Int      @default(0)
+  sha256         String?
+  idempotencyKey String
+  status         String   @default("UPLOADING")
+  storedFileKey  String?
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([companyId, uploadedBy, idempotencyKey])
+  @@index([companyId, status, expiresAt])
+  @@map("media_upload_session")
+}
+
+model ReportReadModel {
+  id          String   @id @default(uuid())
+  companyId   String
+  modelName   String
+  grainKey    String
+  values      Json
+  refreshedAt DateTime @default(now())
+
+  @@unique([companyId, modelName, grainKey])
+  @@index([companyId, modelName])
+  @@map("rpt_read_model")
 }
 

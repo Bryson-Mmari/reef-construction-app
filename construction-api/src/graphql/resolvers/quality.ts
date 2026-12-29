@@ -180,7 +180,7 @@ export const qualityResolvers = {
       const checklist = await ctx.prisma.qmsChecklist.findFirst({
         where: { id: data.checklistId, companyId: user.companyId, isActive: true },
       });
-      if (!checklist) throw new GraphQLError('Checklist not found');
+      if (!checklist) throw new GraphQLError('Checklist not found', { extensions: { code: 'NOT_FOUND' } });
 
       return withTx(ctx, async (tx) => {
         const number = await nextNumber(
@@ -209,9 +209,9 @@ export const qualityResolvers = {
       const inspection = await ctx.prisma.qmsInspection.findFirst({
         where: { id: data.id, companyId: user.companyId },
       });
-      if (!inspection) throw new GraphQLError('Inspection not found');
+      if (!inspection) throw new GraphQLError('Inspection not found', { extensions: { code: 'NOT_FOUND' } });
       if (inspection.status !== 'REQUESTED') {
-        throw new GraphQLError('This inspection was already performed');
+        throw new GraphQLError('This inspection was already performed', { extensions: { code: 'CONFLICT' } });
       }
       await loadProject(ctx, inspection.projectId);
 
@@ -220,7 +220,7 @@ export const qualityResolvers = {
       });
       const answered = new Set(data.answers.map((a) => a.itemId));
       if (items.some((i) => !answered.has(i.id))) {
-        throw new GraphQLError('Answer every checklist item');
+        throw new GraphQLError('Answer every checklist item', { extensions: { code: 'BAD_REQUEST' } });
       }
 
       const totalWeight = items.reduce((s, i) => s + i.weight, 0);
@@ -261,13 +261,13 @@ export const qualityResolvers = {
         const inspection = await ctx.prisma.qmsInspection.findFirst({
           where: { id: data.inspectionId, companyId: user.companyId, projectId: project.id },
         });
-        if (!inspection) throw new GraphQLError('Inspection not found');
+        if (!inspection) throw new GraphQLError('Inspection not found', { extensions: { code: 'NOT_FOUND' } });
       }
       if (data.assignedToId) {
         const person = await ctx.prisma.user.findFirst({
           where: { id: data.assignedToId, companyId: user.companyId, isActive: true },
         });
-        if (!person) throw new GraphQLError('Person not found');
+        if (!person) throw new GraphQLError('Person not found', { extensions: { code: 'NOT_FOUND' } });
       }
 
       return withTx(ctx, async (tx) => {
@@ -301,15 +301,15 @@ export const qualityResolvers = {
       const ncr = await ctx.prisma.qmsNcr.findFirst({
         where: { id: data.id, companyId: user.companyId },
       });
-      if (!ncr) throw new GraphQLError('NCR not found');
-      if (ncr.status === 'CLOSED') throw new GraphQLError('This NCR is already closed');
+      if (!ncr) throw new GraphQLError('NCR not found', { extensions: { code: 'NOT_FOUND' } });
+      if (ncr.status === 'CLOSED') throw new GraphQLError('This NCR is already closed', { extensions: { code: 'CONFLICT' } });
       await loadProject(ctx, ncr.projectId);
 
       const openActions = await ctx.prisma.correctiveAction.count({
         where: { companyId: user.companyId, sourceType: 'NCR', sourceId: ncr.id, status: 'OPEN' },
       });
       if (openActions > 0) {
-        throw new GraphQLError(`${openActions} corrective action(s) must be done first`);
+        throw new GraphQLError(`${openActions} corrective action(s) must be done first`, { extensions: { code: 'BAD_REQUEST' } });
       }
 
       return ctx.prisma.qmsNcr.update({
@@ -326,12 +326,12 @@ export const qualityResolvers = {
         const ncr = await ctx.prisma.qmsNcr.findFirst({
           where: { id: data.sourceId, companyId: user.companyId },
         });
-        if (!ncr) throw new GraphQLError('NCR not found');
+        if (!ncr) throw new GraphQLError('NCR not found', { extensions: { code: 'NOT_FOUND' } });
       } else if (data.sourceType === 'INSPECTION') {
         const inspection = await ctx.prisma.qmsInspection.findFirst({
           where: { id: data.sourceId, companyId: user.companyId },
         });
-        if (!inspection) throw new GraphQLError('Inspection not found');
+        if (!inspection) throw new GraphQLError('Inspection not found', { extensions: { code: 'NOT_FOUND' } });
       } else {
         const incident = await ctx.prisma.hseIncident.findFirst({
           where: { id: data.sourceId, companyId: user.companyId },
@@ -342,7 +342,7 @@ export const qualityResolvers = {
         const person = await ctx.prisma.user.findFirst({
           where: { id: data.ownerId, companyId: user.companyId, isActive: true },
         });
-        if (!person) throw new GraphQLError('Person not found');
+        if (!person) throw new GraphQLError('Person not found', { extensions: { code: 'NOT_FOUND' } });
       }
 
       return ctx.prisma.correctiveAction.create({
@@ -364,8 +364,8 @@ export const qualityResolvers = {
       const action = await ctx.prisma.correctiveAction.findFirst({
         where: { id: data.id, companyId: ctx.user!.companyId },
       });
-      if (!action) throw new GraphQLError('Action not found');
-      if (action.status === 'DONE') throw new GraphQLError('This action is already done');
+      if (!action) throw new GraphQLError('Action not found', { extensions: { code: 'NOT_FOUND' } });
+      if (action.status === 'DONE') throw new GraphQLError('This action is already done', { extensions: { code: 'CONFLICT' } });
       return ctx.prisma.correctiveAction.update({
         where: { id: action.id },
         data: { status: 'DONE', completedAt: new Date(), completionNote: data.note ?? null },

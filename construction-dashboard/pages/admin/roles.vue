@@ -85,6 +85,9 @@ const pickRole = (r: any) => {
   selectedRoleId.value = r.id;
   draftPerms.value = (r.permissions ?? []).map((p: any) => ({ action: p.action, subject: p.subject }));
 };
+const removePerm = (index: number) => {
+  draftPerms.value.splice(index, 1);
+};
 const addPerm = () => {
   if (!draftPerms.value.some((p) => p.action === pick.action && p.subject === pick.subject)) {
     draftPerms.value.push({ action: pick.action, subject: pick.subject });

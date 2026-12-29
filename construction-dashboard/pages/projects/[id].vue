@@ -295,7 +295,7 @@ const pdf = async () => {
                 <td class="py-3">{{ words(m.user.role) }}</td>
                 <td class="py-3 text-right">
                   <button
-                    v-if="auth.canManage && m.user.id !== auth.userId"
+                    v-if="auth.canManage && m.user.id !== auth.user?.id"
                     class="btn-ghost text-danger"
                     @click="removeMember(m)"
                   >

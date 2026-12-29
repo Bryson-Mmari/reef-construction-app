@@ -27,6 +27,7 @@ import {
   CheckBadgeIcon,
   ShieldExclamationIcon,
   BellIcon,
+  DevicePhoneMobileIcon,
   ArrowRightOnRectangleIcon,
   Bars3Icon,
   XMarkIcon,
@@ -73,11 +74,15 @@ const links = computed(() => {
     { to: '/team', label: 'Team', icon: UsersIcon, show: auth.canManage },
     { to: '/admin/organization', label: 'Organization', icon: BuildingOffice2Icon, show: auth.canManage },
     { to: '/admin/roles', label: 'Roles and access', icon: KeyIcon, show: auth.canManage },
+    { to: '/admin/mobile-sync', label: 'Mobile sync', icon: DevicePhoneMobileIcon, show: auth.role === 'OWNER' },
     { to: '/finance/invoices', label: 'Invoices and bills', icon: DocumentTextIcon, show: auth.canSeeMoney },
     { to: '/finance/notes', label: 'Credit and debit notes', icon: ArrowsRightLeftIcon, show: auth.canSeeMoney },
     { to: '/finance/banking', label: 'Bank and mobile money', icon: BuildingLibraryIcon, show: auth.canSeeMoney },
     { to: '/finance/journal', label: 'Journal', icon: BookOpenIcon, show: auth.canSeeMoney },
     { to: '/finance/reports', label: 'Finance reports', icon: ChartBarIcon, show: auth.canSeeMoney },
+    { to: '/reports', label: 'Reports', icon: ChartBarIcon, show: true },
+    { to: '/reports/kpi-reconciliation', label: 'KPI reconciliation', icon: ChartBarIcon, show: auth.canSeeMoney },
+    { to: '/reports/material-reconciliation', label: 'Material reconciliation', icon: ChartBarIcon, show: auth.isStaff },
     { to: '/reports/schedules', label: 'Scheduled reports', icon: ChartBarIcon, show: ['OWNER', 'ACCOUNTANT'].includes(auth.role ?? '') },
     { to: '/admin/accounting', label: 'Accounting settings', icon: BanknotesIcon, show: auth.canSeeMoney },
     { to: '/admin/tax', label: 'Tax settings', icon: CalculatorIcon, show: auth.canSeeMoney },
@@ -88,7 +93,8 @@ const links = computed(() => {
   return all.filter((l) => l.show);
 });
 
-const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to));
+const isActive = (to: string) =>
+  to === '/' || to === '/reports' ? route.path === to : route.path.startsWith(to);
 
 const signOut = async () => {
   await auth.logout();

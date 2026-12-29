@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/api/api_client.dart';
 import '../../core/providers.dart';
 import 'models.dart';
@@ -23,13 +24,12 @@ class AuthState {
     AppUser? user,
     String? savedName,
     bool? biometricEnabled,
-  }) =>
-      AuthState(
-        status ?? this.status,
-        user: user ?? this.user,
-        savedName: savedName ?? this.savedName,
-        biometricEnabled: biometricEnabled ?? this.biometricEnabled,
-      );
+  }) => AuthState(
+    status ?? this.status,
+    user: user ?? this.user,
+    savedName: savedName ?? this.savedName,
+    biometricEnabled: biometricEnabled ?? this.biometricEnabled,
+  );
 }
 
 class AuthController extends Notifier<AuthState> {
@@ -50,7 +50,11 @@ class AuthController extends Notifier<AuthState> {
     final biometric = await store.readBiometric();
     final name = await store.readName();
     if (biometric) {
-      state = AuthState(AuthStatus.locked, savedName: name, biometricEnabled: true);
+      state = AuthState(
+        AuthStatus.locked,
+        savedName: name,
+        biometricEnabled: true,
+      );
       return;
     }
     if (!await _api.tryRefresh()) {
@@ -59,9 +63,12 @@ class AuthController extends Notifier<AuthState> {
     }
     try {
       final me = await _api.me();
-      state = me == null
-          ? const AuthState(AuthStatus.signedOut)
-          : AuthState(AuthStatus.signedIn, user: me);
+      if (me == null) {
+        state = const AuthState(AuthStatus.signedOut);
+      } else {
+        await _bindAccount(me);
+        state = AuthState(AuthStatus.signedIn, user: me);
+      }
     } catch (_) {
       state = const AuthState(AuthStatus.signedOut);
     }
@@ -73,6 +80,7 @@ class AuthController extends Notifier<AuthState> {
     await store.writeRefresh(session.refreshToken);
     await store.writePhone(phone);
     await store.writeName(session.user.fullName);
+    await _bindAccount(session.user);
     state = AuthState(
       AuthStatus.signedIn,
       user: session.user,
@@ -98,6 +106,7 @@ class AuthController extends Notifier<AuthState> {
     await store.writeRefresh(session.refreshToken);
     if (phone != null && phone.trim().isNotEmpty) await store.writePhone(phone);
     await store.writeName(session.user.fullName);
+    await _bindAccount(session.user);
     state = AuthState(
       AuthStatus.signedIn,
       user: session.user,
@@ -118,6 +127,7 @@ class AuthController extends Notifier<AuthState> {
         state = const AuthState(AuthStatus.signedOut);
         return false;
       }
+      await _bindAccount(me);
       state = AuthState(AuthStatus.signedIn, user: me, biometricEnabled: true);
       return true;
     } catch (_) {
@@ -141,9 +151,20 @@ class AuthController extends Notifier<AuthState> {
   Future<void> logout() async {
     await _api.logout();
     await ref.read(tokenStoreProvider).clear();
+    await ref.read(databaseProvider).clearAccountData();
     state = const AuthState(AuthStatus.signedOut);
+  }
+
+  Future<void> _bindAccount(AppUser user) async {
+    final db = ref.read(databaseProvider);
+    final account = '${user.id}:${user.companyId}';
+    if (await db.syncValue('account') != account) {
+      await db.clearAccountData();
+      await db.setSyncValue('account', account);
+    }
   }
 }
 
-final authControllerProvider =
-    NotifierProvider<AuthController, AuthState>(AuthController.new);
+final authControllerProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);

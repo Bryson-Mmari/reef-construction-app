@@ -231,8 +231,8 @@ export const hseResolvers = {
       const row = await ctx.prisma.hseRiskAssessment.findFirst({
         where: { id, companyId: user.companyId },
       });
-      if (!row) throw new GraphQLError('Risk assessment not found');
-      if (row.status !== 'DRAFT') throw new GraphQLError('Already approved');
+      if (!row) throw new GraphQLError('Risk assessment not found', { extensions: { code: 'NOT_FOUND' } });
+      if (row.status !== 'DRAFT') throw new GraphQLError('Already approved', { extensions: { code: 'CONFLICT' } });
       return ctx.prisma.hseRiskAssessment.update({
         where: { id },
         data: { status: 'APPROVED', approvedById: user.userId, approvedAt: new Date() },
@@ -249,7 +249,7 @@ export const hseResolvers = {
         const emp = await ctx.prisma.employee.findFirst({
           where: { id: a.employeeId, companyId: user.companyId },
         });
-        if (!emp) throw new GraphQLError('An attendee is not an employee');
+        if (!emp) throw new GraphQLError('An attendee is not an employee', { extensions: { code: 'NOT_FOUND' } });
       }
 
       return withTx(ctx, async (tx) =>
@@ -365,8 +365,8 @@ export const hseResolvers = {
       const user = writer(ctx);
       const data = parseInput(ppeReturnInput, input);
       const row = await ctx.prisma.hsePpeIssue.findFirst({ where: { id: data.id, companyId: user.companyId } });
-      if (!row) throw new GraphQLError('PPE issue not found');
-      if (row.status !== 'ISSUED') throw new GraphQLError('This PPE issue was already returned');
+      if (!row) throw new GraphQLError('PPE issue not found', { extensions: { code: 'NOT_FOUND' } });
+      if (row.status !== 'ISSUED') throw new GraphQLError('This PPE issue was already returned', { extensions: { code: 'CONFLICT' } });
       return ctx.prisma.hsePpeIssue.update({
         where: { id: row.id },
         data: { status: 'RETURNED', returnedAt: new Date(data.returnedAt ?? new Date().toISOString().slice(0, 10)), returnCondition: data.returnCondition },
@@ -401,8 +401,8 @@ export const hseResolvers = {
       const row = await ctx.prisma.hseIncident.findFirst({
         where: { id, companyId: user.companyId },
       });
-      if (!row) throw new GraphQLError('Incident not found');
-      if (row.status !== 'OPEN') throw new GraphQLError('This incident is already being handled');
+      if (!row) throw new GraphQLError('Incident not found', { extensions: { code: 'NOT_FOUND' } });
+      if (row.status !== 'OPEN') throw new GraphQLError('This incident is already being handled', { extensions: { code: 'CONFLICT' } });
       return ctx.prisma.hseIncident.update({
         where: { id },
         data: { status: 'INVESTIGATING', investigatedById: user.userId },
@@ -415,8 +415,8 @@ export const hseResolvers = {
       const row = await ctx.prisma.hseIncident.findFirst({
         where: { id: data.id, companyId: user.companyId },
       });
-      if (!row) throw new GraphQLError('Incident not found');
-      if (row.status === 'CLOSED') throw new GraphQLError('Already closed');
+      if (!row) throw new GraphQLError('Incident not found', { extensions: { code: 'NOT_FOUND' } });
+      if (row.status === 'CLOSED') throw new GraphQLError('Already closed', { extensions: { code: 'CONFLICT' } });
 
       const openActions = await ctx.prisma.correctiveAction.count({
         where: {
@@ -427,7 +427,7 @@ export const hseResolvers = {
         },
       });
       if (openActions > 0) {
-        throw new GraphQLError(`${openActions} corrective action(s) must be done first`);
+        throw new GraphQLError(`${openActions} corrective action(s) must be done first`, { extensions: { code: 'BAD_REQUEST' } });
       }
 
       return ctx.prisma.hseIncident.update({

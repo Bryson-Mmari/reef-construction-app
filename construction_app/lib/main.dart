@@ -1,8 +1,10 @@
 import 'dart:io';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workmanager/workmanager.dart';
+
 import 'app.dart';
 import 'core/api/api_client.dart';
 import 'core/config.dart';
@@ -20,12 +22,15 @@ const _syncTaskName = 'reef-outbox-sync-task';
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     WidgetsFlutterBinding.ensureInitialized();
-    final store = TokenStore();
-    final api = ApiClient(url: AppConfig.graphqlUrl, store: store);
-    if (!await api.tryRefresh()) return true;
-
     final db = AppDatabase(openAppDatabase());
     try {
+      final accountId = await db.syncValue('account');
+      if (accountId == null) return true;
+
+      final store = TokenStore();
+      final api = ApiClient(url: AppConfig.graphqlUrl, store: store);
+      if (!await api.tryRefresh()) return false;
+
       final sync = SyncService(
         ProjectRepository(api),
         db,
@@ -33,10 +38,15 @@ void callbackDispatcher() {
         OutboxService(db),
       );
       await sync.processOutbox();
+      if (await db.syncValue('account') == accountId) {
+        await sync.pullDelta();
+      }
+      return true;
+    } catch (_) {
+      return false;
     } finally {
       await db.close();
     }
-    return true;
   });
 }
 

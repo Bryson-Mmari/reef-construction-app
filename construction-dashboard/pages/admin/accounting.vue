@@ -104,7 +104,7 @@ const setPeriod = (p: any, status: string) => {
 };
 
 // ---------- Sequences ----------
-const blankSeq = { key: '', year: 0, prefix: '', padding: 4 };
+const blankSeq = { id: undefined as string | undefined, key: '', year: 0, prefix: '', padding: 4 };
 const seq = reactive({ ...blankSeq });
 const createSeq = () =>
   run(

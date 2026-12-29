@@ -9,10 +9,12 @@ import { buildContext, Context } from './context.js';
 import { prisma } from './lib/prisma.js';
 import { checkEnv } from './lib/env.js';
 import { fileRoutes } from './routes/files.js';
+import { mediaUploadRoutes } from './routes/mediaUploads.js';
 import { reportRoutes } from './routes/reports.js';
 import { startOverdueJob } from './jobs/overdue.js';
 import { startOutbox } from './workers/outbox.js';
 import { startReportScheduleWorker } from './workers/reports.js';
+import { startReportReconciliationJob } from './workers/reportReconciliation.js';
 import { securityHeaders, corsPolicy } from './security/headers.js';
 import { generalLimit, uploadLimit } from './security/limits.js';
 import { parseCookies, ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE } from './lib/cookies.js';
@@ -75,6 +77,7 @@ const csrfGuard = (req: any, res: any, next: any) => {
 };
 
 app.use('/files/upload', csrfGuard, uploadLimit);
+app.use('/files/uploads', csrfGuard, mediaUploadRoutes);
 app.use('/files', fileRoutes);
 app.use('/reports', reportRoutes);
 
@@ -97,6 +100,7 @@ const httpServer = app.listen(port, () => {
   startOverdueJob();
   startOutbox();
   startReportScheduleWorker();
+  startReportReconciliationJob();
 });
 
 // Finish open requests before exiting, so a new version replaces this one cleanly.

@@ -72,7 +72,7 @@ const exportExecutive = async () => {
       [`${project.name} · period profit`, project.profit, executive.value.currency],
     ]),
   ];
-  const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+  const csv = rows.map((row) => row.map((value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
   await request(`mutation($template: String!, $filters: String) {
     logReportExport(template: $template, filters: $filters)
   }`, {
@@ -124,6 +124,7 @@ const firstName = computed(() => auth.user?.firstName || 'there');
           <div>
             <h2 class="font-semibold">Executive scorecard</h2>
             <p class="text-xs text-gray-500">Posted ledger and stock balance sources · {{ executive?.currency || 'company currency' }}</p>
+            <NuxtLink to="/reports/kpi-reconciliation" class="mt-1 inline-block text-xs font-semibold underline">KPI reconciliation →</NuxtLink>
           </div>
           <form class="flex flex-wrap items-end gap-2" @submit.prevent="load">
             <label class="text-xs">From<input v-model="dashboardFrom" class="input mt-1" type="date" /></label>
